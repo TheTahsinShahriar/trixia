@@ -62,8 +62,8 @@ export function PlayClient({ id }: { id: string }) {
               </div>
             )}
             <div className="divide-y divide-line border-y border-line">
-              <Mode title="vs Computer" text="Practice against the built-in AI." onClick={() => start("ai")} icon="smart_toy" />
-              <Mode title="Same device" text="Pass and play with someone next to you." onClick={() => start("local")} icon="group" />
+              <Mode title="vs Computer" text="Play against the computer." onClick={() => start("ai")} icon="smart_toy" />
+              <Mode title="Same device" text="Pass and play with a friend next to you." onClick={() => start("local")} icon="group" />
               <div className="py-5 flex flex-col gap-4">
                 <div className="flex items-center gap-4">
                   <span className="w-10 h-10 rounded-lg bg-white/[0.04] flex items-center justify-center text-muted"><Icon name="public" /></span>

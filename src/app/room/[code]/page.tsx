@@ -5,7 +5,7 @@ export const metadata = { title: "Room" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-center text-muted mt-24 font-mono text-sm">Joining room…</p>}>
+    <Suspense fallback={<p className="text-center text-muted mt-24 text-sm">Joining room…</p>}>
       <RoomFromUrl />
     </Suspense>
   );

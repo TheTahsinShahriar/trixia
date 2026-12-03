@@ -50,8 +50,8 @@ export function JoinRoom({ game, compact }: { game?: string; compact?: boolean }
         <button onClick={create} disabled={busy} className="btn-primary"><Icon name="add" size={18} />{busy ? "Creating room…" : "Create a room"}</button>
         <form onSubmit={(e) => { e.preventDefault(); join(); }}
           className="flex h-10 rounded-md border border-line-strong overflow-hidden focus-within:border-white/40 transition-colors">
-          <input value={code} onChange={(e) => { setErr(""); setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); }} maxLength={5} placeholder="ENTER CODE" aria-label="Room code"
-            className={`${compact ? "flex-1 min-w-0" : "w-32"} px-3 bg-transparent font-mono text-sm tracking-[0.2em] outline-none placeholder:text-faint placeholder:tracking-widest`} />
+          <input value={code} onChange={(e) => { setErr(""); setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")); }} maxLength={5} placeholder="Room code" aria-label="Room code"
+            className={`${compact ? "flex-1 min-w-0" : "w-32"} px-3 bg-transparent font-mono text-sm tracking-[0.2em] outline-none placeholder:text-faint placeholder:font-sans placeholder:tracking-normal`} />
           <button className="px-4 border-l border-line-strong text-sm font-medium hover:bg-white/5">Join</button>
         </form>
       </div>

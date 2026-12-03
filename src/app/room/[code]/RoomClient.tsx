@@ -125,7 +125,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
       <Link href="/online" className="btn-secondary">Back</Link>
     </div>
   );
-  if (!room || seat === null) return <p className="text-center text-muted mt-24 font-mono text-sm">Joining {code}…</p>;
+  if (!room || seat === null) return <p className="text-center text-muted mt-24 text-sm">Joining {code}…</p>;
 
   const isHost = seat === 0;
   const playing = seat < room.seats;
@@ -171,7 +171,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
                 <Avatar name={m} size={22} />
                 <span className="truncate">{m}</span>
                 {i === seat && <span className="text-faint">(you)</span>}
-                <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-faint">
+                <span className="ml-auto text-xs text-faint">
                   {i === 0 ? <Icon name="crown" size={16} className="text-amber-400" fill /> : room.game && i >= room.seats ? "watching" : ""}
                 </span>
               </li>

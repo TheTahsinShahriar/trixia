@@ -64,7 +64,7 @@ function Sidebar() {
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-sm font-medium truncate">{p.nickname || "Guest"}</span>
-              <span className="font-mono text-[11px] text-faint shrink-0">LV {level}</span>
+              <span className="text-xs text-faint shrink-0">Level {level}</span>
             </div>
             <div className="mt-1.5 h-1 rounded-full bg-white/[0.07] overflow-hidden">
               <div className="h-full bg-fg/80 rounded-full transition-all" style={{ width: `${((p.xp - floor) / (next - floor)) * 100}%` }} />
@@ -81,7 +81,7 @@ function MobileTop() {
   return (
     <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center border-b border-line bg-bg/80 backdrop-blur-md">
       <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight"><Logo className="w-5 h-5" /> Trixia</Link>
-      <span className="ml-auto font-mono text-xs text-muted flex items-center gap-1">LV {levelOf(p.xp)} · <Icon name="paid" size={16} className="text-amber-400" fill /> {p.coins}</span>
+      <span className="ml-auto text-xs text-muted flex items-center gap-1">Level {levelOf(p.xp)} · <Icon name="paid" size={16} className="text-amber-400" fill /> {p.coins}</span>
     </header>
   );
 }

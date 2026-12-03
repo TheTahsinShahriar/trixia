@@ -73,7 +73,7 @@ export function MatchView({
               <Icon name={outcome.draw ? "handshake" : won || !solo ? "trophy" : "sentiment_dissatisfied"} size={40} fill
                 className={outcome.draw ? "text-muted" : won || !solo ? "text-amber-400" : "text-faint"} />
               <div className="text-xl font-semibold tracking-tight">{title}</div>
-              {earned !== null && <div className="font-mono text-sm text-blue-400">+{earned} XP · +{won ? 10 : 1} coins</div>}
+              {earned !== null && <div className="text-sm text-muted">+{earned} XP · +{won ? 10 : 1} coins</div>}
               <div className="flex gap-2 mt-2">
                 <button onClick={() => setPeek(true)} className="btn-secondary">View board</button>
                 {onRematch ? <button onClick={onRematch} className="btn-primary"><Icon name="replay" size={18} />Play again</button>
