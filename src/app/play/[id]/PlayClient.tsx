@@ -2,6 +2,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { GROUPS, gameMeta, groupOf } from "@/games/registry";
 import { LocalMatch } from "@/components/LocalMatch";
 import { JoinRoom } from "@/components/JoinRoom";
@@ -29,10 +30,14 @@ const SIDES: Record<string, [string, string]> = {
 export function PlayClient({ id }: { id: string }) {
   const meta = gameMeta(id)!;
   const group = GROUPS.find((g) => g.id === groupOf(meta))!;
-  const [mode, setMode] = useState<null | "ai" | "local">(null);
-  const [players, setPlayers] = useState(meta.players?.[0] ?? 2);
+  // `?mode=ai&players=4&side=1` jumps straight back into a saved match (the home page links here).
+  const q = useSearchParams();
+  const qMode = q.get("mode"), qPlayers = Number(q.get("players")), qSide = Number(q.get("side"));
+  const resume = (qMode === "ai" || qMode === "local") && meta.kind === "versus";
+  const [mode, setMode] = useState<null | "ai" | "local">(resume ? (qMode as "ai" | "local") : null);
+  const [players, setPlayers] = useState(resume && meta.players && qPlayers >= meta.players[0] && qPlayers <= meta.players[1] ? qPlayers : meta.players?.[0] ?? 2);
   const [round, setRound] = useState(0);
-  const [side, setSide] = useState(0);
+  const [side, setSide] = useState(resume && (qSide === 0 || qSide === 1) ? qSide : 0);
   const sides = meta.players?.[1] === 2 ? SIDES[id] ?? ["Go first", "Go second"] : null;
   const Puzzle = PUZZLES[id as keyof typeof PUZZLES];
   const start = (m: "ai" | "local") => { setMode(m); setRound((r) => r + 1); };

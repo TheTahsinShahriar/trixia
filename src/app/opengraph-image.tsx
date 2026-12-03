@@ -9,7 +9,7 @@ export const contentType = "image/png";
 export default async function Image() {
   const count = GAMES.length;
   return new ImageResponse(
-    <OgCard title="Your place. Your people. Your games." subtitle={`${count} classic board games and puzzles. Play the computer, pass and play, or share a room code with friends.`} />,
+    <OgCard title="Your place. Your people. Your games." subtitle={`${count} board games, card games and puzzles. Play the computer, pass and play, or share a room code with friends.`} />,
     { ...size, fonts: await ogFonts() },
   );
 }

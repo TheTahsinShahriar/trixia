@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Trixia Café",
     short_name: "Trixia",
-    description: "Your place. Your people. Your games. Free board games and puzzles to play with friends.",
+    description: "Your place. Your people. Your games. Free board games, card games and puzzles to play with friends.",
     start_url: "/",
     scope: "/",
     display: "standalone",

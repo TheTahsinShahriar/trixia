@@ -6,7 +6,7 @@ import "./globals.css";
 const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-const DESCRIPTION = "Free and open-source board games and puzzles. Play the computer, pass and play, or share a room code and play friends online. No ads, no sign-up.";
+const DESCRIPTION = "Free and open-source board games, card games and puzzles. Play the computer, pass and play, or share a room code and play friends online. No ads, no sign-up.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://trixia-cafe.vercel.app"),
