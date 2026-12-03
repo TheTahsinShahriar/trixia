@@ -9,7 +9,8 @@ import { GameStage } from "@/components/GameStage";
 import { GameIcon } from "@/components/GameIcon";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
-import { loadProfile } from "@/lib/profile";
+import { loadProfile, saveProfile } from "@/lib/profile";
+import { every } from "@/lib/ticker";
 import { loadSeat, saveSeat } from "@/lib/room";
 import { play } from "@/lib/sound";
 
@@ -37,17 +38,36 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   const [notice, setNotice] = useState("");
   const prevMembers = useRef<string[] | null>(null);
 
-  // Join (or rejoin with the stored token).
-  useEffect(() => {
-    (async () => {
-      const r = await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "join", token: loadSeat(code), name: loadProfile().nickname || "Guest" }) });
-      const j = await r.json();
-      if (!r.ok) return setError(j.error);
-      saveSeat(code, j.token);
-      setToken(j.token);
-      setSeat(j.seat);
-    })();
+  // First visit to a room: ask for a name. Returning (seat token saved in this browser): rejoin directly.
+  const [asking, setAsking] = useState<null | boolean>(null);
+  const [name, setName] = useState("");
+  const [joining, setJoining] = useState(false);
+  const join = useCallback(async (displayName: string) => {
+    setJoining(true);
+    const r = await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "join", token: loadSeat(code), name: displayName }) });
+    const j = await r.json();
+    setJoining(false);
+    if (!r.ok) return setError(j.error);
+    saveSeat(code, j.token);
+    setToken(j.token);
+    setSeat(j.seat);
+    setAsking(false);
   }, [code]);
+  useEffect(() => {
+    const p = loadProfile();
+    if (loadSeat(code)) queueMicrotask(() => { setAsking(false); join(p.nickname || "Guest"); });
+    else queueMicrotask(() => { setName(p.nickname); setAsking(true); });
+  }, [code, join]);
+
+  const [renaming, setRenaming] = useState(false);
+  const rename = async (n: string) => {
+    setRenaming(false);
+    const clean = n.trim().slice(0, 20);
+    if (!clean) return;
+    saveProfile({ ...loadProfile(), nickname: clean });
+    await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "rename", token, name: clean }) });
+    poll();
+  };
 
   const poll = useCallback(async () => {
     const since = movesRef.current.length ? movesRef.current[movesRef.current.length - 1].idx : -1;
@@ -77,8 +97,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   useEffect(() => {
     if (!token) return;
     poll();
-    const t = setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
-    return () => clearInterval(t);
+    // Keeps polling while the tab is in the background, so turns keep flowing.
+    return every(POLL_MS, poll);
   }, [token, poll]);
 
   const start = useCallback(async (game: string, seats: number) => {
@@ -127,6 +147,19 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
       <Link href="/online" className="btn-secondary">Back</Link>
     </div>
   );
+  if (asking) return (
+    <form onSubmit={(e) => { e.preventDefault(); const n = name.trim().slice(0, 20); if (!n) return; saveProfile({ ...loadProfile(), nickname: n }); join(n); }}
+      className="max-w-sm mx-auto px-6 mt-24 flex flex-col gap-5 fade-up">
+      <div>
+        <div className="label">Room <span className="font-mono text-fg">{code}</span></div>
+        <h1 className="text-3xl font-semibold tracking-tight mt-1">Join the table</h1>
+        <p className="text-muted mt-1.5">Pick a name so your friends know who&apos;s who.</p>
+      </div>
+      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Your name"
+        className="h-11 px-3.5 rounded-md border border-line-strong bg-transparent outline-none focus:border-white/40" />
+      <button className="btn-primary h-11" disabled={!name.trim() || joining}>{joining ? "Joining…" : "Join room"}</button>
+    </form>
+  );
   if (!room || seat === null) return <p className="text-center text-muted mt-24 text-sm">Joining {code}…</p>;
 
   const isHost = seat === 0;
@@ -171,8 +204,20 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
             {room.members.map((m, i) => (
               <li key={i} className="flex items-center gap-2.5 px-4 h-9 text-sm">
                 <Avatar name={m} size={22} />
-                <span className="truncate">{m}</span>
-                {i === seat && <span className="text-faint">(you)</span>}
+                {i === seat && renaming ? (
+                  <input autoFocus defaultValue={m} maxLength={20} aria-label="Your name"
+                    onBlur={(e) => rename(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setRenaming(false); }}
+                    className="min-w-0 flex-1 h-7 px-2 -ml-2 rounded border border-line-strong bg-transparent outline-none focus:border-white/40" />
+                ) : (
+                  <>
+                    <span className="truncate">{m}</span>
+                    {i === seat && (
+                      <button onClick={() => setRenaming(true)} title="Change your name" aria-label="Change your name" className="text-faint hover:text-fg">
+                        <Icon name="edit" size={15} />
+                      </button>
+                    )}
+                  </>
+                )}
                 <span className="ml-auto text-xs text-faint">
                   {i === 0 ? <Icon name="crown" size={16} className="text-amber-400" fill /> : room.game && i >= room.seats ? "watching" : ""}
                 </span>

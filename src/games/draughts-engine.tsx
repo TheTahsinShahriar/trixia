@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 
 // Piece encoding: 0 empty, 1 = seat0 man, 2 = seat0 king, 3 = seat1 man, 4 = seat1 king.
-type S = { n: number; b: number[]; turn: number; quiet: number; last?: number[] };
+type S = { n: number; b: number[]; turn: number; quiet: number; last?: number[]; taken?: { sq: number; p: number; hop: number }[] };
 type M = number[]; // path of squares; first = origin
 
 type Rules = { id: string; n: number; rows: number; flying: boolean; menCaptureBack: boolean; maxCapture: boolean };
@@ -73,12 +73,13 @@ export function makeDraughts(r: Rules) {
     const b = s.b.slice();
     const p = b[m[0]];
     let captured = false;
+    const taken: { sq: number; p: number; hop: number }[] = [];
     for (let k = 0; k < m.length - 1; k++) {
       const a = m[k], c = m[k + 1];
       const ax = a % N, ay = Math.floor(a / N), cx = c % N, cy = Math.floor(c / N);
       const dx = Math.sign(cx - ax), dy = Math.sign(cy - ay);
       for (let x = ax + dx, y = ay + dy; x !== cx; x += dx, y += dy)
-        if (b[y * N + x]) { b[y * N + x] = 0; captured = true; }
+        if (b[y * N + x]) { taken.push({ sq: y * N + x, p: b[y * N + x], hop: k }); b[y * N + x] = 0; captured = true; }
     }
     b[m[0]] = 0;
     const end = m[m.length - 1], ey = Math.floor(end / N);
@@ -86,7 +87,7 @@ export function makeDraughts(r: Rules) {
     if (p === 1 && ey === 0) np = 2;
     if (p === 3 && ey === N - 1) np = 4;
     b[end] = np;
-    return { n: N, b, turn: 1 - s.turn, quiet: captured || !isKing(p) ? 0 : s.quiet + 1, last: m };
+    return { n: N, b, turn: 1 - s.turn, quiet: captured || !isKing(p) ? 0 : s.quiet + 1, last: m, taken };
   }
 
   function outcome(s: S): Outcome {
@@ -157,24 +158,40 @@ export function makeDraughts(r: Rules) {
     };
     const targets = new Set(candidates.map((m) => (path.length ? m[path.length] : m[0])));
     const cells = [...Array(N * N).keys()];
-    // The piece that just moved slides in from where it started (relative cells, flipped with the board).
-    const slideStyle = (i: number): React.CSSProperties | undefined => {
-      const l = state.last;
-      if (!l || l[l.length - 1] !== i) return undefined;
-      const f = flip ? -1 : 1;
-      return { "--dx": ((l[0] % N) - (i % N)) * f, "--dy": (Math.floor(l[0] / N) - Math.floor(i / N)) * f, animationDuration: `${0.22 + (l.length - 2) * 0.14}s` } as React.CSSProperties;
-    };
+    // Move animation: the moved piece travels hop by hop along its path (Web Animations API),
+    // and each captured piece pops out as it is jumped.
+    const HOP_MS = 170;
+    const moving = useRef<HTMLSpanElement>(null);
+    const lastKey = state.last?.join("-") ?? "";
+    useLayoutEffect(() => {
+      const l = state.last, el = moving.current;
+      if (!l || !el) return;
+      const f = flip ? -1 : 1, end = l[l.length - 1];
+      const offset = (sq: number) => `translate(${((sq % N) - (end % N)) * f * 100}%, ${(Math.floor(sq / N) - Math.floor(end / N)) * f * 100}%)`;
+      el.animate(l.map((sq, k) => ({ transform: offset(sq), offset: k / (l.length - 1) })), { duration: HOP_MS * (l.length - 1), easing: "cubic-bezier(.3,.7,.3,1)" });
+    }, [lastKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ghosts = new Map((state.taken ?? []).map((t) => [t.sq, t]));
+
+    const pieceClass = (p: number) => `w-[78%] aspect-square rounded-full border-[3px] flex items-center justify-center text-sm font-bold shadow-md ${
+      owner(p) === 0 ? "bg-[#f4f4f5] border-[#d4d4d8] text-[#3b82f6]" : "bg-[#18181b] border-[#3f3f46] text-amber-400"}`;
+
     return (
-      <div className="grid rounded-lg overflow-hidden border border-line-strong w-[min(100cqw,calc(100cqh-64px),640px)] aspect-square" style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}>
+      <div className="grid rounded-lg overflow-hidden border border-line-strong w-[min(100cqw,calc(100cqh-64px),640px)] aspect-square" style={{ gridTemplateColumns: `repeat(${N}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${N}, minmax(0, 1fr))` }}>
         {(flip ? cells.reverse() : cells).map((i) => {
           const dark = ((i % N) + Math.floor(i / N)) % 2 === 1;
           const p = state.b[i];
           return (
             <button key={i} onClick={() => click(i)} className={`relative flex items-center justify-center ${dark ? "bg-[#3d4650]" : "bg-[#dfe3e6]"}`}>
               {p !== 0 && (
-                <span key={state.last?.join("-")} style={slideStyle(i)} className={`${slideStyle(i) ? "anim-slide" : ""} w-[78%] h-[78%] rounded-full border-[3px] flex items-center justify-center text-sm font-bold shadow-md ${
-                  owner(p) === 0 ? "bg-[#f4f4f5] border-[#d4d4d8] text-[#3b82f6]" : "bg-[#18181b] border-[#3f3f46] text-amber-400"
-                } ${path[path.length - 1] === i ? "ring-2 ring-[#3b82f6] ring-offset-2 ring-offset-[#3d4650]" : ""}`}>{isKing(p) ? "♛" : ""}</span>
+                <span ref={state.last && state.last[state.last.length - 1] === i ? moving : undefined} key={lastKey}
+                  className={`absolute inset-0 flex items-center justify-center ${state.last && state.last[state.last.length - 1] === i ? "z-10" : ""}`}>
+                  <span className={`${pieceClass(p)} ${path[path.length - 1] === i ? "ring-2 ring-[#3b82f6] ring-offset-2 ring-offset-[#3d4650]" : ""}`}>{isKing(p) ? "♛" : ""}</span>
+                </span>
+              )}
+              {p === 0 && ghosts.has(i) && (
+                <span key={`g${lastKey}`} className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className={`${pieceClass(ghosts.get(i)!.p)} anim-pop-out`} style={{ animationDelay: `${(ghosts.get(i)!.hop + 0.5) * HOP_MS}ms` }}>{isKing(ghosts.get(i)!.p) ? "♛" : ""}</span>
+                </span>
               )}
               {targets.has(i) && <span className="absolute w-1/3 h-1/3 rounded-full bg-[#3b82f6]/70 pointer-events-none" />}
             </button>

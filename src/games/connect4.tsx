@@ -90,7 +90,7 @@ function winCells(s: S): number[] {
 export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
   const win = winCells(state);
   return (
-    <div className="bg-raised border border-line-strong p-2.5 sm:p-3 rounded-xl grid grid-cols-7 gap-1.5 sm:gap-2 w-[min(100cqw,calc((100cqh-64px)*7/6),560px)]">
+    <div className="bg-raised border border-line-strong p-2.5 sm:p-3 rounded-xl grid grid-cols-7 grid-rows-6 gap-1.5 sm:gap-2 w-[min(100cqw,calc((100cqh-64px)*7/6),560px)]">
       {state.grid.map((c, i) => (
         <button
           style={i === state.last ? ({ "--rows": Math.floor(i / W) + 1 } as React.CSSProperties) : undefined}

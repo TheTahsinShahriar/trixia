@@ -63,7 +63,7 @@ function Game({ level, onWin, onLevel, onNew }: { level: Level; onWin: () => voi
           <button key={l} onClick={() => onLevel(l)} className={`h-8 px-3 text-sm ${l === level ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{l}</button>
         ))}
       </div>
-      <div className="grid grid-cols-9 w-[min(100cqw,calc(100cqh-120px),480px)] aspect-square rounded-lg overflow-hidden border border-white/30">
+      <div className="grid grid-cols-9 grid-rows-9 w-[min(100cqw,calc(100cqh-120px),480px)] aspect-square rounded-lg overflow-hidden border border-white/30">
         {grid.map((v, i) => {
           const r = Math.floor(i / 9), c = i % 9;
           const wrong = v && v !== sol[i];

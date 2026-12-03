@@ -30,15 +30,23 @@ const ART: Record<string, React.ReactNode> = {
   checkers: <Checker n={6} accent="#ef4444" pieces={[[1, 0, true], [3, 0, true], [0, 1, true], [2, 3, false], [4, 5, false], [1, 4, false]]} />,
   draughts: <Checker n={8} accent="#f59e0b" pieces={[[1, 0, true], [3, 0, true], [5, 0, true], [2, 1, true], [0, 7, false], [2, 7, false], [4, 5, false], [6, 7, false]]} />,
   ludo: (
-    <g transform="translate(48 18)" strokeWidth="0.75">
-      <rect width="64" height="64" fill="none" stroke={S} />
-      {[["#ef4444", 0, 0], ["#22c55e", 38, 0], ["#eab308", 38, 38], ["#3b82f6", 0, 38]].map(([c, x, y]) => (
+    // Mini version of the flat Ludo board: coloured yards, a light cross track and the centre triangles.
+    <g transform="translate(50 20)">
+      <rect width="60" height="60" rx="3" fill="#c3cad1" />
+      <path d="M24 0h12v60H24zM0 24h60v12H0z" fill="#e9ecef" />
+      {[["#e5484d", 0, 0], ["#30a46c", 36, 0], ["#f5b700", 36, 36], ["#3e63dd", 0, 36]].map(([c, x, y]) => (
         <g key={c as string}>
-          <rect x={x as number} y={y as number} width="26" height="26" fill="none" stroke={c as string} />
-          <circle cx={(x as number) + 13} cy={(y as number) + 13} r="4" fill={c as string} />
+          <rect x={x as number} y={y as number} width="24" height="24" rx={3} fill={c as string} />
+          <rect x={(x as number) + 4} y={(y as number) + 4} width="16" height="16" rx="1.5" fill="#f4f5f7" />
+          <circle cx={(x as number) + 12} cy={(y as number) + 12} r="3.6" fill={c as string} stroke="white" strokeWidth="1" />
         </g>
       ))}
-      <path d="M26 26 32 32 38 26M26 38 32 32 38 38" fill="none" stroke={S} />
+      <path d="M4 28h20v4H4z" fill="#e5484d" /><path d="M28 4h4v20h-4z" fill="#30a46c" />
+      <path d="M36 28h20v4H36z" fill="#f5b700" /><path d="M28 36h4v20h-4z" fill="#3e63dd" />
+      <path d="M24 24 30 30 24 36z" fill="#e5484d" /><path d="M24 24 30 30 36 24z" fill="#30a46c" />
+      <path d="M36 24 30 30 36 36z" fill="#f5b700" /><path d="M24 36 30 30 36 36z" fill="#3e63dd" />
+      <circle cx="14" cy="30" r="2.6" fill="#e5484d" stroke="white" strokeWidth="0.9" />
+      <circle cx="30" cy="46" r="2.6" fill="#3e63dd" stroke="white" strokeWidth="0.9" />
     </g>
   ),
   carrom: (

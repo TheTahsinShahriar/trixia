@@ -20,10 +20,12 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
   if (!room) return Response.json({ error: "Room not found or expired" }, { status: 404 });
   const since = Number(new URL(req.url).searchParams.get("since") ?? -1);
   const moves = await q`SELECT idx, seat, data FROM moves WHERE code = ${room.code} AND match = ${room.match} AND idx > ${since} ORDER BY idx`;
+  // Someone still has the room open: keep it alive (at most one write every 5 minutes).
+  await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code} AND updated_at < now() - interval '5 minutes'`;
   return Response.json({ room: publicRoom(room), moves });
 }
 
-/** Actions: join | move | start */
+/** Actions: join | rename | move | start */
 export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   const body = await req.json().catch(() => ({}));
@@ -44,6 +46,14 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
   }
 
   if (seat < 0) return Response.json({ error: "Not in this room" }, { status: 403 });
+
+  if (body.action === "rename") {
+    const name = String(body.name || "").trim().slice(0, 20);
+    if (!name) return Response.json({ error: "Name required" }, { status: 400 });
+    const members = room.members.map((m, i) => (i === seat ? { ...m, name } : m));
+    await q`UPDATE rooms SET members = ${JSON.stringify(members)}, updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
 
   if (body.action === "start") {
     if (seat !== 0) return Response.json({ error: "Only the host picks the game" }, { status: 403 });

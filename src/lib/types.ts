@@ -14,6 +14,8 @@ export interface TurnGame<S, M> {
   outcome(s: S): Outcome;
   /** Pick a move for the computer. */
   ai(s: S): M;
+  /** Optional: how long to wait before the computer moves (e.g. let an animation finish). */
+  aiDelay?(s: S): number;
 }
 
 export interface BoardProps<S, M> {

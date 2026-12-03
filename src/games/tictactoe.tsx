@@ -40,7 +40,7 @@ export const game: TurnGame<S, M> = {
 export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
   const line = LINES.find(([a, b, c]) => state.cells[a] !== null && state.cells[a] === state.cells[b] && state.cells[a] === state.cells[c]) ?? [];
   return (
-    <div className="grid grid-cols-3 gap-px bg-line-strong w-[min(100cqw,calc(100cqh-64px),420px)] aspect-square rounded-xl overflow-hidden border border-line-strong">
+    <div className="grid grid-cols-3 grid-rows-3 gap-px bg-line-strong w-[min(100cqw,calc(100cqh-64px),420px)] aspect-square rounded-xl overflow-hidden border border-line-strong">
       {state.cells.map((c, i) => (
         <button
           key={i}

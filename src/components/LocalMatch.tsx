@@ -2,11 +2,26 @@
 import { useEffect, useState } from "react";
 import { VERSUS } from "@/games/versus";
 import { MatchView } from "./MatchView";
+import { after } from "@/lib/ticker";
 
 export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "ai" | "local"; players: number }) {
   const g = VERSUS[gameId];
-  const [history, setHistory] = useState<unknown[]>(() => [g.game.init(players)]);
+  // Saved per game/mode/players so a reload continues the match.
+  const key = `trixia:match:${gameId}:${mode}:${players}`;
+  const [history, setHistory] = useState<unknown[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch {}
+    return [g.game.init(players)];
+  });
   const [round, setRound] = useState(0);
+  useEffect(() => {
+    try {
+      if (g.game.outcome(history[history.length - 1])) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(history.slice(-200)));
+    } catch {}
+  }, [history, key, g]);
   const state = history[history.length - 1];
   const mySeats = mode === "local" ? [...Array(players).keys()] : [0];
   const thinking = mode === "ai" && !g.game.outcome(state) && g.game.current(state) !== 0;
@@ -14,9 +29,8 @@ export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "a
 
   useEffect(() => {
     if (!thinking) return;
-    // Defer so the board paints the player's move before the AI blocks the thread.
-    const t = setTimeout(() => setHistory((h) => [...h, g.game.apply(h[h.length - 1], g.game.ai(h[h.length - 1]))]), gameId === "carrom" ? 1600 : 450);
-    return () => clearTimeout(t);
+    // Defer so the board paints the player's move first. `after` keeps firing in background tabs.
+    return after(g.game.aiDelay?.(state) ?? 450, () => setHistory((h) => [...h, g.game.apply(h[h.length - 1], g.game.ai(h[h.length - 1]))]));
   }, [state, thinking, g, gameId]);
 
   // Undo back to the previous position where it was the local player's turn.

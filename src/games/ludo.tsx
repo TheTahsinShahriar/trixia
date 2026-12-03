@@ -7,7 +7,7 @@ import { play } from "@/lib/sound";
 type S = { players: number; seats: number[]; tokens: number[][]; turn: number; sixes: number; lastRoll: number | null; winners: number[] };
 type M = { roll: number; token: number | null };
 
-const COLORS = ["#ef4444", "#22c55e", "#eab308", "#3b82f6"]; // muted via opacity on the dark board // red, green, yellow, blue (clockwise)
+const COLORS = ["#e5484d", "#30a46c", "#f5b700", "#3e63dd"]; // red, green, yellow, blue: flat, slightly softened // red, green, yellow, blue (clockwise)
 const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 const FINISH = 57;
 
@@ -120,22 +120,34 @@ function cellOf(seat: number, prog: number, idx: number): [number, number] {
 }
 
 const PIPS: Record<number, [number, number][]> = {
-  1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]],
-  4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
-  6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]],
+  1: [[50, 50]], 2: [[30, 30], [70, 70]], 3: [[30, 30], [50, 50], [70, 70]],
+  4: [[30, 30], [70, 30], [30, 70], [70, 70]], 5: [[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]],
+  6: [[30, 28], [70, 28], [30, 50], [70, 50], [30, 72], [70, 72]],
 };
 
+/** Flat die. While rolling it tumbles and flickers through random faces, then lands on the value. */
 function Die({ value, rolling, color }: { value: number | null; rolling: boolean; color: string }) {
+  const [face, setFace] = useState(1);
+  useEffect(() => {
+    if (!rolling) return;
+    const t = setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 70);
+    return () => clearInterval(t);
+  }, [rolling]);
+  const v = rolling ? face : value;
   return (
-    <svg viewBox="0 0 100 100" className={`w-12 h-12 ${rolling ? "animate-[spin_0.5s_ease-out]" : ""}`}>
-      <rect x="4" y="4" width="92" height="92" rx="20" fill="#f4f4f5" stroke={color} strokeWidth="5" />
-      {(value ? PIPS[value] : []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill="#18181b" />)}
-      {!value && <text x="50" y="62" textAnchor="middle" fontSize="34" fill="#a1a1aa" fontFamily="var(--font-geist-mono)">?</text>}
-    </svg>
+    <div className={`w-12 h-12 ${rolling ? "anim-tumble" : value ? "anim-land" : ""}`} key={rolling ? "r" : `v${value}`}>
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <rect x="3" y="3" width="94" height="94" rx="22" fill="#f4f5f7" stroke={color} strokeWidth="6" />
+        {(v ? PIPS[v] : []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="8.5" fill="#1f2328" />)}
+        {!v && <circle cx="50" cy="50" r="6" fill="#b9c1c9" />}
+      </svg>
+    </div>
   );
 }
 
 const STAR = "M0,-0.32 L0.094,-0.13 L0.304,-0.099 L0.152,0.049 L0.188,0.258 L0,0.16 L-0.188,0.258 L-0.152,0.049 L-0.304,-0.099 L-0.094,-0.13Z";
+// Flat palette, same family as the chess board.
+const BOARD = { cell: "#e9ecef", line: "#c3cad1", star: "#8a97a4", yardInner: "#f4f5f7" };
 
 export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
   const [roll, setRoll] = useState<number | null>(null);
@@ -177,7 +189,7 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
         return;
       }
       setRoll(r);
-    }, 450);
+    }, 650);
   };
   const pick = (i: number) => { if (roll !== null) { onMove({ roll, token: i }); setRoll(null); } };
   const u = 100 / 15;
@@ -193,53 +205,55 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <svg viewBox="-1 -1 102 102" className="w-[min(100cqw,calc(100cqh-140px),620px)] select-none">
-        <rect x="-1" y="-1" width="102" height="102" rx="3" fill="#111" stroke="rgb(255 255 255 / 0.12)" strokeWidth="0.4" />
-        {/* Yards */}
+      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-140px),620px)] select-none rounded-lg border border-line-strong overflow-hidden" style={{ background: BOARD.line }}>
+        {/* Yards: solid colour with a light inset holding four token spots. */}
         {[0, 1, 2, 3].map((s) => {
           const [x, y] = [[0, 0], [9, 0], [9, 9], [0, 9]][s];
           const active = state.seats.includes(s);
           return (
-            <g key={s} opacity={active ? 1 : 0.25}>
-              <rect x={x * u + 0.8} y={y * u + 0.8} width={6 * u - 1.6} height={6 * u - 1.6} rx="2.5" fill={COLORS[s]} fillOpacity="0.14" stroke={COLORS[s]} strokeOpacity="0.6" strokeWidth="0.4" />
-              <rect x={(x + 1) * u} y={(y + 1) * u} width={4 * u} height={4 * u} rx="2" fill="#0a0a0a" />
-              {[0, 1, 2, 3].map((k) => <circle key={k} cx={(YARD[s][0] + (k % 2) * 2 + 0.5) * u} cy={(YARD[s][1] + Math.floor(k / 2) * 2 + 0.5) * u} r={u * 0.42} fill="none" stroke={COLORS[s]} strokeOpacity="0.35" strokeWidth="0.35" />)}
+            <g key={s} opacity={active ? 1 : 0.35}>
+              <rect x={x * u} y={y * u} width={6 * u} height={6 * u} fill={COLORS[s]} />
+              <rect x={(x + 1) * u} y={(y + 1) * u} width={4 * u} height={4 * u} rx="1.6" fill={BOARD.yardInner} />
+              {[0, 1, 2, 3].map((k) => <circle key={k} cx={(YARD[s][0] + (k % 2) * 2 + 0.5) * u} cy={(YARD[s][1] + Math.floor(k / 2) * 2 + 0.5) * u} r={u * 0.4} fill={COLORS[s]} opacity="0.18" />)}
             </g>
           );
         })}
-        {/* Track */}
+        {/* Track: light cells separated by thin lines (the board background shows through). */}
         {TRACK.map(([x, y], i) => {
           const startSeat = [0, 13, 26, 39].indexOf(i);
           return (
             <g key={i}>
-              <rect x={x * u + 0.15} y={y * u + 0.15} width={u - 0.3} height={u - 0.3} rx="0.6"
-                fill={startSeat >= 0 ? COLORS[startSeat] : "#1c1c1c"} fillOpacity={startSeat >= 0 ? 0.55 : 1} />
-              {SAFE.includes(i) && startSeat < 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u})`} fill="rgb(255 255 255 / 0.28)" />}
+              <rect x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={startSeat >= 0 ? COLORS[startSeat] : BOARD.cell} />
+              {SAFE.includes(i) && startSeat < 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill={BOARD.star} />}
+              {startSeat >= 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill="white" opacity="0.85" />}
             </g>
           );
         })}
         {/* Home columns */}
         {[0, 1, 2, 3].map((s) => homeOf(s).map(([x, y], i) => (
-          <rect key={`${s}${i}`} x={x * u + 0.15} y={y * u + 0.15} width={u - 0.3} height={u - 0.3} rx="0.6" fill={COLORS[s]} fillOpacity={0.35 + i * 0.08} />
+          <rect key={`${s}${i}`} x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={COLORS[s]} />
         )))}
         {/* Centre */}
         {[0, 1, 2, 3].map((s) => {
           const c = 7.5 * u, pts = [[[6, 6], [6, 9]], [[6, 6], [9, 6]], [[9, 6], [9, 9]], [[6, 9], [9, 9]]][s];
-          return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={COLORS[s]} fillOpacity="0.7" stroke="#111" strokeWidth="0.4" />;
+          return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={COLORS[s]} />;
         })}
-        {/* Tokens */}
+        {/* Tokens: flat discs. Each hop bounces; a captured token glides back to its yard. */}
         {placed.map((o, k) => {
           const stack = stacks.get(keyOf(o.c))!;
           const n = stack.length, j = stack.indexOf(k);
           const off = n > 1 ? (j - (n - 1) / 2) * (o.p === FINISH ? 0.55 : 0.3) : 0;
           const clickable = !disabled && o.pi === state.turn && opts.includes(o.ti);
           const [x, y] = o.c;
+          const toYard = o.p === -1;
           return (
-            <g key={`${o.pi}-${o.ti}`} onClick={() => clickable && pick(o.ti)} style={{ cursor: clickable ? "pointer" : "default", transition: "transform .13s ease-out", transform: `translate(${(x + 0.5 + off) * u}px, ${(y + 0.5) * u}px)` }}>
-              {clickable && <circle r={u * 0.62} fill="none" stroke="white" strokeWidth="0.45"><animate attributeName="r" values={`${u * 0.5};${u * 0.66};${u * 0.5}`} dur="1.1s" repeatCount="indefinite" /></circle>}
-              <circle r={u * 0.36} cy={u * 0.06} fill="black" opacity="0.45" />
-              <circle r={u * 0.36} fill={COLORS[o.seat]} stroke="#fafafa" strokeWidth="0.45" />
-              <circle r={u * 0.14} cx={-u * 0.09} cy={-u * 0.1} fill="white" opacity="0.45" />
+            <g key={`${o.pi}-${o.ti}`} onClick={() => clickable && pick(o.ti)}
+              style={{ cursor: clickable ? "pointer" : "default", transition: `transform ${toYard ? ".55s cubic-bezier(.45,0,.25,1)" : ".14s ease-out"}`, transform: `translate(${(x + 0.5 + off) * u}px, ${(y + 0.5) * u}px)` }}>
+              {clickable && <circle r={u * 0.56} fill="none" stroke="#1f2328" strokeWidth="0.4"><animate attributeName="r" values={`${u * 0.48};${u * 0.62};${u * 0.48}`} dur="1.1s" repeatCount="indefinite" /></circle>}
+              <g key={o.p} className={o.p >= 0 ? "anim-hop" : ""}>
+                <circle r={u * 0.36} fill={COLORS[o.seat]} stroke="white" strokeWidth={u * 0.1} />
+                <circle r={u * 0.13} fill="white" opacity="0.9" />
+              </g>
             </g>
           );
         })}

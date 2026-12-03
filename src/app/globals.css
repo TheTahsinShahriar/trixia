@@ -78,3 +78,23 @@ button:not(:disabled) {
 .anim-slide { animation: slide-in 0.26s cubic-bezier(.2, .8, .2, 1) both; position: relative; z-index: 10; }
 
 @keyframes pop-out { to { transform: scale(0.2); opacity: 0; } }
+
+/* Ludo: a token bounces on each square it hops onto. */
+@keyframes hop { 0% { transform: scale(1); } 40% { transform: scale(1.28) translateY(-6%); } 100% { transform: scale(1); } }
+.anim-hop { animation: hop 0.18s ease-out; transform-box: fill-box; transform-origin: center; }
+
+/* Dice: tumble while rolling, then a small settle when it lands. */
+@keyframes tumble {
+  0% { transform: rotate(0) translateY(0) scale(1); }
+  25% { transform: rotate(120deg) translateY(-14%) scale(1.08); }
+  50% { transform: rotate(220deg) translateY(0) scale(0.96); }
+  75% { transform: rotate(300deg) translateY(-8%) scale(1.04); }
+  100% { transform: rotate(360deg) translateY(0) scale(1); }
+}
+.anim-tumble { animation: tumble 0.45s linear infinite; }
+@keyframes land { 0% { transform: scale(1.18); } 60% { transform: scale(0.94); } 100% { transform: scale(1); } }
+.anim-land { animation: land 0.25s ease-out; }
+
+/* Captured pieces: stay visible until jumped, then shrink away. */
+@keyframes pop-out-kf { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+.anim-pop-out { animation: pop-out-kf 0.28s ease-in both; }
