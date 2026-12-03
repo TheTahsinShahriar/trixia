@@ -17,11 +17,18 @@ const BallSort = dynamic(() => import("@/games/puzzles/ballsort"), { ssr: false 
 const TileShift = dynamic(() => import("@/games/puzzles/tileshift"), { ssr: false });
 const PUZZLES = { sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift } as const;
 
+// Two-player games let you pick your side against the computer. Seat 0 always moves first.
+const SIDES: Record<string, [string, string]> = {
+  chess: ["White", "Black"], checkers: ["Light", "Dark"], draughts: ["Light", "Dark"], carrom: ["White", "Black"], reversi: ["Black", "White"],
+};
+
 export function PlayClient({ id }: { id: string }) {
   const meta = gameMeta(id)!;
   const [mode, setMode] = useState<null | "ai" | "local">(null);
   const [players, setPlayers] = useState(meta.players?.[0] ?? 2);
   const [round, setRound] = useState(0);
+  const [side, setSide] = useState(0);
+  const sides = meta.players?.[1] === 2 ? SIDES[id] ?? ["Go first", "Go second"] : null;
   const Puzzle = PUZZLES[id as keyof typeof PUZZLES];
   const start = (m: "ai" | "local") => { setMode(m); setRound((r) => r + 1); };
 
@@ -38,7 +45,7 @@ export function PlayClient({ id }: { id: string }) {
       ) : mode ? (
         <GameStage title={<>{meta.name} <span className="text-faint font-normal">· {mode === "ai" ? "vs Computer" : "Same device"}</span></>}
           toolbar={<button onClick={() => setMode(null)} className="h-8 px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5">Change mode</button>}>
-          <LocalMatch key={`${mode}${players}${round}`} gameId={id} mode={mode} players={players} />
+          <LocalMatch key={`${mode}${players}${side}${round}`} gameId={id} mode={mode} players={players} side={mode === "ai" && sides ? side : 0} />
         </GameStage>
       ) : (
         <div className="grid lg:grid-cols-[1fr_1fr] gap-8 lg:gap-14 items-center py-4 lg:py-10">
@@ -58,6 +65,16 @@ export function PlayClient({ id }: { id: string }) {
                     const n = meta.players![0] + i;
                     return <button key={n} onClick={() => setPlayers(n)} className={`w-10 h-8 text-sm font-mono ${n === players ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{n}</button>;
                   })}
+                </div>
+              </div>
+            )}
+            {sides && (
+              <div className="flex items-center justify-between pb-5">
+                <span className="text-sm text-muted">Play as <span className="text-faint">· vs Computer</span></span>
+                <div className="flex rounded-md border border-line overflow-hidden">
+                  {sides.map((label, i) => (
+                    <button key={label} onClick={() => setSide(i)} className={`h-8 px-3 text-sm transition-colors ${i === side ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{label}</button>
+                  ))}
                 </div>
               </div>
             )}

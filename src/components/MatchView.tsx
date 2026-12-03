@@ -5,6 +5,7 @@ import type { Outcome } from "@/lib/types";
 import { reward } from "@/lib/profile";
 import { play, type Sound } from "@/lib/sound";
 import { Icon } from "./Icon";
+import { pickedName } from "@/games/withColors";
 
 const SEAT_NAMES: Record<string, string[]> = {
   chess: ["White", "Black"],
@@ -20,9 +21,12 @@ const SEAT_NAMES: Record<string, string[]> = {
   "dots-boxes": ["Blue", "Red", "Green", "Yellow"],
 };
 
-export function seatLabel(gameId: string, seat: number, state?: { seats?: number[] }) {
+export function seatLabel(gameId: string, seat: number, state?: { seats?: number[]; colors?: number[] }) {
+  const picked = pickedName(state, seat);
+  if (picked) return picked;
   const names = SEAT_NAMES[gameId] ?? [];
-  const idx = gameId === "ludo" && state?.seats ? state.seats[seat] : seat;
+  // Ludo and Snakes & Ladders name seats after the colour each player picked.
+  const idx = gameId === "ludo" && state?.seats ? state.seats[seat] : gameId === "snakes-ladders" && state?.colors ? state.colors[seat] : seat;
   return names[idx] ?? `Player ${seat + 1}`;
 }
 
@@ -37,6 +41,7 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
     }
     case "checkers": case "draughts": return count(next.b) < count(prev.b) ? "capture" : "place";
     case "ludo": {
+      if (next.picking !== prev.picking) return "select";
       const home = (s: any) => s.tokens.flat().filter((p: number) => p === -1).length;
       return home(next) > home(prev) ? "capture" : "place";
     }

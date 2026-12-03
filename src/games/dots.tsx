@@ -63,7 +63,8 @@ export const game: TurnGame<S, M> = {
   },
 };
 
-export function Board({ state, onMove, disabled, players }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, players, colors }: BoardProps<S, M>) {
+  const COL = [0, 1, 2, 3].map((p) => colors?.[p] ?? COLORS[p]);
   const U = 100 / (N + 0.6), o = U * 0.3, at = (k: number) => o + k * U;
   const score = (p: number) => state.boxes.filter((b) => b === p).length;
   const line = (e: number) => {
@@ -75,8 +76,8 @@ export function Board({ state, onMove, disabled, players }: BoardProps<S, M>) {
       <g key={e} className={owner === null && !disabled ? "group cursor-pointer" : ""} onClick={() => owner === null && !disabled && onMove(e)}>
         <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={U * 0.32} />
         {owner === null
-          ? <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={COLORS[state.turn]} strokeWidth="1.3" strokeLinecap="round" className="opacity-0 group-hover:opacity-60 transition-opacity" />
-          : <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={COLORS[owner]} strokeWidth="1.5" strokeLinecap="round"
+          ? <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={COL[state.turn]} strokeWidth="1.3" strokeLinecap="round" className="opacity-0 group-hover:opacity-60 transition-opacity" />
+          : <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={COL[owner]} strokeWidth="1.5" strokeLinecap="round"
               className={e === state.last ? "anim-draw" : ""} pathLength={1} />}
       </g>
     );
@@ -85,7 +86,7 @@ export function Board({ state, onMove, disabled, players }: BoardProps<S, M>) {
     <div className="flex flex-col items-center gap-4">
       <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-80px),540px)] select-none">
         {state.boxes.map((b, i) => b !== null && (
-          <rect key={i} x={at(i % N) + 1} y={at(Math.floor(i / N)) + 1} width={U - 2} height={U - 2} rx="1.5" fill={COLORS[b]} opacity="0.28" className="fade-up" />
+          <rect key={i} x={at(i % N) + 1} y={at(Math.floor(i / N)) + 1} width={U - 2} height={U - 2} rx="1.5" fill={COL[b]} opacity="0.28" className="fade-up" />
         ))}
         {[...Array(E).keys()].map(line)}
         {[...Array((N + 1) ** 2)].map((_, i) => <circle key={i} cx={at(i % (N + 1))} cy={at(Math.floor(i / (N + 1)))} r="1.25" fill="#ededed" />)}
@@ -93,7 +94,7 @@ export function Board({ state, onMove, disabled, players }: BoardProps<S, M>) {
       <div className="flex gap-5 text-sm">
         {[...Array(players).keys()].map((p) => (
           <span key={p} className={`flex items-center gap-2 ${state.turn === p ? "text-fg" : "text-muted"}`}>
-            <span className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS[p] }} />{score(p)}
+            <span className="w-2.5 h-2.5 rounded-full" style={{ background: COL[p] }} />{score(p)}
           </span>
         ))}
       </div>

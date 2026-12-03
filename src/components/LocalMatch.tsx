@@ -5,10 +5,11 @@ import { MatchView } from "./MatchView";
 import { after } from "@/lib/ticker";
 import { randomSeed } from "@/lib/rng";
 
-export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "ai" | "local"; players: number }) {
+/** `side` is the seat you play against the computer (0 moves first). */
+export function LocalMatch({ gameId, mode, players, side = 0 }: { gameId: string; mode: "ai" | "local"; players: number; side?: number }) {
   const g = VERSUS[gameId];
   // Saved per game/mode/players so a reload continues the match.
-  const key = `trixia:match:${gameId}:${mode}:${players}`;
+  const key = `trixia:match:${gameId}:${mode}:${players}${side ? `:s${side}` : ""}`;
   const [history, setHistory] = useState<unknown[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -24,8 +25,8 @@ export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "a
     } catch {}
   }, [history, key, g]);
   const state = history[history.length - 1];
-  const mySeats = mode === "local" ? [...Array(players).keys()] : [0];
-  const thinking = mode === "ai" && !g.game.outcome(state) && g.game.current(state) !== 0;
+  const mySeats = mode === "local" ? [...Array(players).keys()] : [side];
+  const thinking = mode === "ai" && !g.game.outcome(state) && g.game.current(state) !== side;
   const push = (s: unknown) => setHistory((h) => [...h, s]);
 
   useEffect(() => {
@@ -36,14 +37,14 @@ export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "a
 
   // Undo back to the previous position where it was the local player's turn.
   const undo = () => setHistory((h) => {
-    for (let i = h.length - 2; i >= 0; i--) if (mode === "local" || g.game.current(h[i]) === 0) return h.slice(0, i + 1);
+    for (let i = h.length - 2; i >= 0; i--) if (mode === "local" || g.game.current(h[i]) === side) return h.slice(0, i + 1);
     return h;
   });
   const canUndo = history.length > 1 && !thinking && !["ludo", "snakes-ladders", "last-card"].includes(gameId); // dice rolls and draws shouldn't be re-rollable
 
   return (
     <MatchView key={round} g={g} state={state} mySeats={mySeats} players={players} busy={thinking}
-      names={mode === "ai" ? ["You", ...Array(players - 1).fill("Computer")] : undefined}
+      names={mode === "ai" ? [...Array(players).keys()].map((p) => (p === side ? "You" : "Computer")) : undefined}
       onMove={(m) => push(g.game.apply(state, m))}
       onUndo={canUndo ? undo : undefined}
       onRematch={() => { setHistory([g.game.init(players, randomSeed())]); setRound((r) => r + 1); }} />

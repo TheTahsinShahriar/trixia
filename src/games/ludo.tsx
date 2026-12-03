@@ -1,18 +1,24 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SEAT_COLORS } from "@/lib/palette";
+import { SEAT_COLORS, SEAT_DEEP } from "@/lib/palette";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { play } from "@/lib/sound";
+import { ColorPicker } from "@/components/ColorPicker";
 
 // Token progress: -1 = yard, 0..50 = main track (relative to the seat's start), 51..56 = home column, 57 = finished.
-type S = { players: number; seats: number[]; tokens: number[][]; turn: number; sixes: number; lastRoll: number | null; winners: number[] };
-type M = { roll: number; token: number | null };
+// `seats[p]` is the colour/yard player p chose; `picking` is who is choosing a colour (null once everyone has).
+type S = { players: number; seats: number[]; tokens: number[][]; turn: number; sixes: number; lastRoll: number | null; winners: number[]; picking?: number | null };
+type Roll = { roll: number; token: number | null };
+type M = Roll | { color: number };
 
 const COLORS = SEAT_COLORS;
 const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 const FINISH = 57;
 
 const absPos = (seat: number, prog: number) => (prog < 0 || prog > 50 ? -1 : (prog + seat * 13) % 52);
+
+/** A random colour nobody has taken yet. */
+export const pickFree = (taken: number[]) => { const free = [0, 1, 2, 3].filter((c) => !taken.includes(c)); return free[Math.floor(Math.random() * free.length)]; };
 
 export function movable(s: S, roll: number): number[] {
   const t = s.tokens[s.turn];
@@ -32,7 +38,14 @@ function nextTurn(s: S, from: number) {
   return from;
 }
 
-function apply(s: S, m: M): S {
+function apply(s: S, mv: M): S {
+  if ("color" in mv) {
+    if (s.picking == null || mv.color < 0 || mv.color > 3 || s.seats.includes(mv.color)) return s;
+    const seats = s.seats.map((x, i) => (i === s.picking ? mv.color : x));
+    return { ...s, seats, picking: s.picking + 1 < s.players ? s.picking + 1 : null };
+  }
+  if (s.picking != null) return s;
+  const m: Roll = mv;
   const tokens = s.tokens.map((t) => t.slice());
   const winners = s.winners.slice();
   const seat = s.seats[s.turn];
@@ -65,14 +78,16 @@ export const game: TurnGame<S, M> = {
   maxPlayers: 4,
   init: (n) => ({
     players: n,
-    seats: n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3],
+    seats: Array(n).fill(-1),
+    picking: 0,
     tokens: Array.from({ length: n }, () => [-1, -1, -1, -1]),
     turn: 0, sixes: 0, lastRoll: null, winners: [],
   }),
-  current: (s) => s.turn,
+  current: (s) => s.picking ?? s.turn,
   apply,
   outcome: (s): Outcome => (s.winners.length >= s.players - 1 ? { winner: s.winners[0] } : null),
   ai(s) {
+    if (s.picking != null) return { color: pickFree(s.seats) };
     const roll = 1 + Math.floor(Math.random() * 6);
     const opts = movable(s, roll);
     if (!opts.length) return { roll, token: null };
@@ -138,7 +153,7 @@ export function Die({ value, rolling, color }: { value: number | null; rolling: 
   return (
     <div className={`w-12 h-12 ${rolling ? "anim-tumble" : value ? "anim-land" : ""}`} key={rolling ? "r" : `v${value}`}>
       <svg viewBox="0 0 100 100" className="w-full h-full">
-        <rect x="3" y="3" width="94" height="94" rx="22" fill="#f4f5f7" stroke={color} strokeWidth="6" />
+        <rect x="3" y="3" width="94" height="94" rx="22" fill="#eef1f4" stroke={color} strokeWidth="6" />
         {(v ? PIPS[v] : []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="8.5" fill="#1f2328" />)}
         {!v && <circle cx="50" cy="50" r="6" fill="#b9c1c9" />}
       </svg>
@@ -146,11 +161,36 @@ export function Die({ value, rolling, color }: { value: number | null; rolling: 
   );
 }
 
-const STAR = "M0,-0.32 L0.094,-0.13 L0.304,-0.099 L0.152,0.049 L0.188,0.258 L0,0.16 L-0.188,0.258 L-0.152,0.049 L-0.304,-0.099 L-0.094,-0.13Z";
-// Flat palette, same family as the chess board.
-const BOARD = { cell: "#e9ecef", line: "#c3cad1", star: "#8a97a4", yardInner: "#f4f5f7" };
+// Pawn drawn in a 100-unit box centred on the square: head, collar, flared body and base.
+const PAWN_PARTS = (
+  <>
+    <circle cy="-24" r="15" />
+    <path d="M-9-10C-10 4-20 16-25 28H25C20 16 10 4 9-10Z" />
+    <ellipse cy="-9" rx="14" ry="4.5" />
+    <ellipse cy="29" rx="30" ry="9" />
+  </>
+);
 
-export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
+/** A Ludo pawn: white outline layer underneath, colour on top, a darker base for depth and a small highlight. */
+function Pawn({ color, deep, size }: { color: string; deep: string; size: number }) {
+  return (
+    <g transform={`scale(${size}) translate(0 -4)`}>
+      <ellipse cy="37" rx="27" ry="7" fill="black" opacity="0.4" />
+      <g fill="white" stroke="white" strokeWidth="9" strokeLinejoin="round">{PAWN_PARTS}</g>
+      <g fill={color}>{PAWN_PARTS}</g>
+      <ellipse cy="29" rx="30" ry="9" fill={deep} />
+      <ellipse cy="-9" rx="14" ry="4.5" fill={deep} />
+      <circle cx="-5" cy="-29" r="4.5" fill="white" opacity="0.55" />
+    </g>
+  );
+}
+
+const STAR ="M0,-0.32 L0.094,-0.13 L0.304,-0.099 L0.152,0.049 L0.188,0.258 L0,0.16 L-0.188,0.258 L-0.152,0.049 L-0.304,-0.099 L-0.094,-0.13Z";
+// Flat palette, same family as the chess board.
+// Dark board to match the app: charcoal track and yard insets, colour only where it carries meaning.
+const BOARD = { cell: "#2b3036", line: "#16191d", star: "#68737f", yardInner: "#1c1f24" };
+
+export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [roll, setRoll] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
   const opts = roll !== null ? movable(state, roll) : [];
@@ -176,6 +216,8 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
     return () => clearInterval(t);
   }, [state.tokens]);
   const animating = disp.some((row, pi) => row.some((p, ti) => p !== state.tokens[pi][ti]));
+
+  if (state.picking != null) return <ColorPicker taken={state.seats} picking={state.picking} canPick={!disabled && mySeats.includes(state.picking)} names={names} onPick={(color) => onMove({ color })} />;
 
   const doRoll = () => {
     const r = 1 + Math.floor(Math.random() * 6);
@@ -213,9 +255,9 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
           const active = state.seats.includes(s);
           return (
             <g key={s} opacity={active ? 1 : 0.35}>
-              <rect x={x * u} y={y * u} width={6 * u} height={6 * u} fill={COLORS[s]} />
+              <rect x={x * u} y={y * u} width={6 * u} height={6 * u} fill={SEAT_DEEP[s]} />
               <rect x={(x + 1) * u} y={(y + 1) * u} width={4 * u} height={4 * u} rx="1.6" fill={BOARD.yardInner} />
-              {[0, 1, 2, 3].map((k) => <circle key={k} cx={(YARD[s][0] + (k % 2) * 2 + 0.5) * u} cy={(YARD[s][1] + Math.floor(k / 2) * 2 + 0.5) * u} r={u * 0.4} fill={COLORS[s]} opacity="0.18" />)}
+              {[0, 1, 2, 3].map((k) => <circle key={k} cx={(YARD[s][0] + (k % 2) * 2 + 0.5) * u} cy={(YARD[s][1] + Math.floor(k / 2) * 2 + 0.5) * u} r={u * 0.4} fill={SEAT_DEEP[s]} opacity="0.45" />)}
             </g>
           );
         })}
@@ -224,7 +266,7 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
           const startSeat = [0, 13, 26, 39].indexOf(i);
           return (
             <g key={i}>
-              <rect x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={startSeat >= 0 ? COLORS[startSeat] : BOARD.cell} />
+              <rect x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={startSeat >= 0 ? SEAT_DEEP[startSeat] : BOARD.cell} />
               {SAFE.includes(i) && startSeat < 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill={BOARD.star} />}
               {startSeat >= 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill="white" opacity="0.85" />}
             </g>
@@ -232,12 +274,12 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
         })}
         {/* Home columns */}
         {[0, 1, 2, 3].map((s) => homeOf(s).map(([x, y], i) => (
-          <rect key={`${s}${i}`} x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={COLORS[s]} />
+          <rect key={`${s}${i}`} x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={SEAT_DEEP[s]} />
         )))}
         {/* Centre */}
         {[0, 1, 2, 3].map((s) => {
           const c = 7.5 * u, pts = [[[6, 6], [6, 9]], [[6, 6], [9, 6]], [[9, 6], [9, 9]], [[6, 9], [9, 9]]][s];
-          return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={COLORS[s]} />;
+          return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={SEAT_DEEP[s]} />;
         })}
         {/* Tokens: flat discs. Each hop bounces; a captured token glides back to its yard. */}
         {placed.map((o, k) => {
@@ -250,10 +292,9 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
           return (
             <g key={`${o.pi}-${o.ti}`} onClick={() => clickable && pick(o.ti)}
               style={{ cursor: clickable ? "pointer" : "default", transition: `transform ${toYard ? ".55s cubic-bezier(.45,0,.25,1)" : ".14s ease-out"}`, transform: `translate(${(x + 0.5 + off) * u}px, ${(y + 0.5) * u}px)` }}>
-              {clickable && <circle r={u * 0.56} fill="none" stroke="#1f2328" strokeWidth="0.4"><animate attributeName="r" values={`${u * 0.48};${u * 0.62};${u * 0.48}`} dur="1.1s" repeatCount="indefinite" /></circle>}
+              {clickable && <circle r={u * 0.56} fill="none" stroke="white" strokeWidth="0.45"><animate attributeName="r" values={`${u * 0.48};${u * 0.62};${u * 0.48}`} dur="1.1s" repeatCount="indefinite" /></circle>}
               <g key={o.p} className={o.p >= 0 ? "anim-hop" : ""}>
-                <circle r={u * 0.36} fill={COLORS[o.seat]} stroke="white" strokeWidth={u * 0.1} />
-                <circle r={u * 0.13} fill="white" opacity="0.9" />
+                <Pawn color={COLORS[o.seat]} deep={SEAT_DEEP[o.seat]} size={u * 0.0112} />
               </g>
             </g>
           );

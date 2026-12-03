@@ -13,11 +13,12 @@ import * as lastcard from "./lastcard";
 import * as reversi from "./reversi";
 import * as mancala from "./mancala";
 import * as dots from "./dots";
+import { withColors } from "./withColors";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type AnyGame = { game: TurnGame<any, any>; Board: ComponentType<BoardProps<any, any>> };
 
 export const VERSUS: Record<string, AnyGame> = {
-  chess, checkers, draughts, ludo, carrom, "connect-four": connect4, "tic-tac-toe": ttt,
-  "snakes-ladders": snakes, "last-card": lastcard, reversi, mancala, "dots-boxes": dots,
+  chess, checkers, draughts, ludo, carrom, "connect-four": withColors(connect4, [1, 0]), "tic-tac-toe": withColors(ttt, [3, 5]),
+  "snakes-ladders": snakes, "last-card": lastcard, reversi, mancala, "dots-boxes": withColors(dots, [3, 0, 2, 1]),
 };

@@ -2,38 +2,41 @@
 import { useEffect, useState } from "react";
 import type { BoardProps, TurnGame } from "@/lib/types";
 import { play } from "@/lib/sound";
-import { Die } from "./ludo";
+import { Die, pickFree } from "./ludo";
+import { ColorPicker } from "@/components/ColorPicker";
 import { SEAT_COLORS } from "@/lib/palette";
 
 // Snakes & Ladders on a 10×10 board, with several maps. The first move picks the map.
 type Last = { seat: number; roll: number; from: number; land: number; to: number };
-type S = { players: number; pos: number[]; turn: number; map: number | null; last: Last | null; winner: number | null };
-type M = { map: number } | { roll: number };
+// After the map, each player picks a colour in seat order (`picking`); `colors[p]` indexes SEAT_COLORS.
+type S = { players: number; pos: number[]; turn: number; map: number | null; last: Last | null; winner: number | null; colors?: number[]; picking?: number | null };
+type M = { map: number } | { color: number } | { roll: number };
 
 export const MAPS: { name: string; blurb: string; tint: [string, string]; ladders: [number, number][]; snakes: [number, number][] }[] = [
   {
-    name: "Classic", blurb: "The board you grew up with", tint: ["#eef1f4", "#e1e6eb"],
+    name: "Classic", blurb: "The board you grew up with", tint: ["#d9dee4", "#c6ced7"],
     ladders: [[1, 38], [4, 14], [9, 31], [21, 42], [28, 84], [36, 44], [51, 67], [71, 91], [80, 100]],
     snakes: [[16, 6], [47, 26], [49, 11], [56, 53], [62, 19], [64, 60], [87, 24], [93, 73], [95, 75], [98, 78]],
   },
   {
-    name: "Garden", blurb: "Lots of ladders, few snakes", tint: ["#eaf5ec", "#d8ecdc"],
+    name: "Garden", blurb: "Lots of ladders, few snakes", tint: ["#d5e0d7", "#c1d1c5"],
     ladders: [[3, 22], [8, 30], [20, 41], [27, 56], [39, 60], [50, 69], [58, 77], [66, 87], [72, 93], [85, 96]],
     snakes: [[33, 12], [61, 43], [79, 59], [97, 82]],
   },
   {
-    name: "Viper Pit", blurb: "Snakes everywhere", tint: ["#f6ecea", "#ecdad6"],
+    name: "Viper Pit", blurb: "Snakes everywhere", tint: ["#e2d8d4", "#d1c3bd"],
     ladders: [[5, 26], [24, 45], [40, 61], [63, 81], [76, 94]],
     snakes: [[18, 2], [29, 9], [37, 17], [46, 15], [54, 34], [59, 38], [68, 48], [74, 53], [83, 62], [89, 67], [92, 51], [99, 41]],
   },
   {
-    name: "Skyline", blurb: "Huge climbs, huge falls", tint: ["#eaeff8", "#d9e2f2"],
+    name: "Skyline", blurb: "Huge climbs, huge falls", tint: ["#d6dce9", "#c2cbde"],
     ladders: [[2, 58], [15, 47], [31, 89], [43, 77]],
     snakes: [[97, 12], [86, 35], [70, 7], [52, 23], [64, 42], [94, 66]],
   },
 ];
 
-const COLORS = SEAT_COLORS;
+/** Colour of player p: their pick, or the seat default for games saved before colour picking existed. */
+export const colorOf = (s: S, p: number) => SEAT_COLORS[s.colors?.[p] ?? -1] ?? SEAT_COLORS[p];
 const STEP_MS = 160, SLIDE_MS = 650;
 
 function jump(map: number, p: number) {
@@ -45,11 +48,16 @@ export const game: TurnGame<S, M> = {
   id: "snakes-ladders",
   minPlayers: 2,
   maxPlayers: 4,
-  init: (players) => ({ players, pos: Array(players).fill(0), turn: 0, map: null, last: null, winner: null }),
-  current: (s) => s.turn,
+  init: (players) => ({ players, pos: Array(players).fill(0), turn: 0, map: null, last: null, winner: null, colors: Array(players).fill(-1), picking: 0 }),
+  current: (s) => (s.map !== null && s.picking != null ? s.picking : s.turn),
   apply(s, m) {
     if ("map" in m) return s.map === null ? { ...s, map: Math.max(0, Math.min(MAPS.length - 1, m.map)) } : s;
-    if (s.map === null || s.winner !== null) return s;
+    if ("color" in m) {
+      const colors = s.colors ?? [];
+      if (s.map === null || s.picking == null || m.color < 0 || m.color > 3 || colors.includes(m.color)) return s;
+      return { ...s, colors: colors.map((x, i) => (i === s.picking ? m.color : x)), picking: s.picking + 1 < s.players ? s.picking + 1 : null };
+    }
+    if (s.map === null || s.picking != null || s.winner !== null) return s;
     const from = s.pos[s.turn];
     const land = from + m.roll > 100 ? from : from + m.roll; // exact roll needed to finish
     const to = jump(s.map, land);
@@ -59,7 +67,9 @@ export const game: TurnGame<S, M> = {
     return { ...s, pos, turn, winner, last: { seat: s.turn, roll: m.roll, from, land, to } };
   },
   outcome: (s) => (s.winner !== null ? { winner: s.winner } : null),
-  ai: (s) => (s.map === null ? { map: Math.floor(Math.random() * MAPS.length) } : { roll: 1 + Math.floor(Math.random() * 6) }),
+  ai: (s) => (s.map === null ? { map: Math.floor(Math.random() * MAPS.length) }
+    : s.picking != null ? { color: pickFree(s.colors ?? []) }
+    : { roll: 1 + Math.floor(Math.random() * 6) }),
   aiDelay: (s) => (s.last ? (s.last.land - s.last.from) * STEP_MS + (s.last.to !== s.last.land ? SLIDE_MS : 0) + 650 : 600),
 };
 
@@ -76,7 +86,7 @@ function Ladder({ a, b }: { a: number; b: number }) {
   const len = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / len * 2.3, ny = (x2 - x1) / len * 2.3;
   const rungs = Math.max(2, Math.floor(len / 4.2));
   return (
-    <g stroke="#9a6b3f" strokeLinecap="round">
+    <g stroke="#8a6440" strokeLinecap="round">
       {[...Array(rungs)].map((_, i) => {
         const t = (i + 0.7) / (rungs + 0.4), x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
         return <line key={i} x1={x - nx} y1={y - ny} x2={x + nx} y2={y + ny} strokeWidth="0.9" />;
@@ -119,8 +129,8 @@ export function MapBoard({ map, children, className }: { map: number; children?:
         const n = k + 1, [x, y] = cell(n);
         return (
           <g key={n}>
-            <rect x={x * 10} y={y * 10} width="10" height="10" fill={n === 100 ? "#f5d76e" : m.tint[(x + y) % 2]} />
-            <text x={x * 10 + 1.1} y={y * 10 + 3} fontSize="2.3" fill="#7d8791" fontFamily="var(--font-geist-mono)">{n}</text>
+            <rect x={x * 10} y={y * 10} width="10" height="10" fill={n === 100 ? "#e3c46e" : m.tint[(x + y) % 2]} />
+            <text x={x * 10 + 1.1} y={y * 10 + 3} fontSize="2.3" fill="#5f6b78" fontFamily="var(--font-geist-mono)">{n}</text>
           </g>
         );
       })}
@@ -131,7 +141,7 @@ export function MapBoard({ map, children, className }: { map: number; children?:
   );
 }
 
-export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [rolling, setRolling] = useState(false);
   // Displayed positions walk one square at a time, then slide along a snake or ladder.
   const [disp, setDisp] = useState(state.pos);
@@ -167,6 +177,9 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
     );
   }
 
+  if (state.picking != null && state.colors)
+    return <ColorPicker taken={state.colors} picking={state.picking} canPick={!disabled && mySeats.includes(state.picking)} names={names} onPick={(color) => onMove({ color })} />;
+
   const doRoll = () => {
     const r = 1 + Math.floor(Math.random() * 6);
     setRolling(true);
@@ -191,7 +204,7 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
             <g key={i} style={{ transform: `translate(${cx + ox}px, ${cy + oy}px)`, transition: `transform ${sliding ? `${SLIDE_MS}ms cubic-bezier(.45,0,.25,1)` : `${STEP_MS - 20}ms ease-out`}` }}>
               <g key={p} className="anim-hop">
                 <circle r="3.6" fill="#1f2328" opacity="0.22" cy="0.45" />
-                <circle r="3.3" fill={COLORS[i]} stroke="white" strokeWidth="0.85" />
+                <circle r="3.3" fill={colorOf(state, i)} stroke="white" strokeWidth="0.85" />
                 <circle r="1.1" fill="white" opacity="0.9" />
               </g>
             </g>
@@ -199,7 +212,7 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
         })}
       </MapBoard>
       <div className="flex items-center gap-3">
-        <Die value={l?.roll ?? null} rolling={rolling} color={COLORS[state.turn]} />
+        <Die value={l?.roll ?? null} rolling={rolling} color={colorOf(state, state.turn)} />
         <button onClick={doRoll} disabled={disabled || rolling || animating} className="btn-primary min-w-32">
           {rolling ? "Rolling…" : "Roll dice"}
         </button>

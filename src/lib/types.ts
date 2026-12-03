@@ -28,4 +28,6 @@ export interface BoardProps<S, M> {
   players: number;
   /** Display names per seat, when known. */
   names?: string[];
+  /** Colour per seat, when players picked one. */
+  colors?: string[];
 }

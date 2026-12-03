@@ -104,3 +104,16 @@ button:not(:disabled) {
 .anim-flip { animation: flip 0.32s ease-in-out both; }
 @keyframes draw-line { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
 .anim-draw { animation: draw-line 0.25s ease-out both; }
+
+/* Scrollbars: thin and quiet, in the same greys as the UI lines. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+}
+*:hover { scrollbar-color: rgb(255 255 255 / 0.24) transparent; }
+/* Safari (no standard scrollbar-color support) */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.14); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgb(255 255 255 / 0.26); }
+::-webkit-scrollbar-corner { background: transparent; }

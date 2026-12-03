@@ -32,21 +32,21 @@ const ART: Record<string, React.ReactNode> = {
   ludo: (
     // Mini version of the flat Ludo board: coloured yards, a light cross track and the centre triangles.
     <g transform="translate(50 20)">
-      <rect width="60" height="60" rx="3" fill="#c3cad1" />
-      <path d="M24 0h12v60H24zM0 24h60v12H0z" fill="#e9ecef" />
-      {[["#e5484d", 0, 0], ["#30a46c", 36, 0], ["#ffb224", 36, 36], ["#3e63dd", 0, 36]].map(([c, x, y]) => (
+      <rect width="60" height="60" rx="3" fill="#16191d" />
+      <path d="M24 0h12v60H24zM0 24h60v12H0z" fill="#2b3036" />
+      {[["#b5413f", 0, 0], ["#2c7d57", 36, 0], ["#c18526", 36, 36], ["#3a58b0", 0, 36]].map(([c, x, y]) => (
         <g key={c as string}>
           <rect x={x as number} y={y as number} width="24" height="24" rx={3} fill={c as string} />
-          <rect x={(x as number) + 4} y={(y as number) + 4} width="16" height="16" rx="1.5" fill="#f4f5f7" />
+          <rect x={(x as number) + 4} y={(y as number) + 4} width="16" height="16" rx="1.5" fill="#1c1f24" />
           <circle cx={(x as number) + 12} cy={(y as number) + 12} r="3.6" fill={c as string} stroke="white" strokeWidth="1" />
         </g>
       ))}
-      <path d="M4 28h20v4H4z" fill="#e5484d" /><path d="M28 4h4v20h-4z" fill="#30a46c" />
-      <path d="M36 28h20v4H36z" fill="#ffb224" /><path d="M28 36h4v20h-4z" fill="#3e63dd" />
-      <path d="M24 24 30 30 24 36z" fill="#e5484d" /><path d="M24 24 30 30 36 24z" fill="#30a46c" />
-      <path d="M36 24 30 30 36 36z" fill="#ffb224" /><path d="M24 36 30 30 36 36z" fill="#3e63dd" />
-      <circle cx="14" cy="30" r="2.6" fill="#e5484d" stroke="white" strokeWidth="0.9" />
-      <circle cx="30" cy="46" r="2.6" fill="#3e63dd" stroke="white" strokeWidth="0.9" />
+      <path d="M4 28h20v4H4z" fill="#b5413f" /><path d="M28 4h4v20h-4z" fill="#2c7d57" />
+      <path d="M36 28h20v4H36z" fill="#c18526" /><path d="M28 36h4v20h-4z" fill="#3a58b0" />
+      <path d="M24 24 30 30 24 36z" fill="#b5413f" /><path d="M24 24 30 30 36 24z" fill="#2c7d57" />
+      <path d="M36 24 30 30 36 36z" fill="#c18526" /><path d="M24 36 30 30 36 36z" fill="#3a58b0" />
+      <circle cx="14" cy="30" r="2.6" fill="#b5413f" stroke="white" strokeWidth="0.9" />
+      <circle cx="30" cy="46" r="2.6" fill="#3a58b0" stroke="white" strokeWidth="0.9" />
     </g>
   ),
   carrom: (
