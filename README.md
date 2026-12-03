@@ -12,7 +12,7 @@ Free, open-source classic games in the browser. Play against the computer, pass 
 - **Family:** Ludo (2 to 4 players), Snakes & Ladders (four maps), Carrom (Classic and Freestyle), Connect Four
 - **Card games:** Last Card (Classic and Ruthless modes), Flip (two-sided cards with a light and a dark side), Crazy Eights, Go Fish, Hearts, Spades (partners), Gin Rummy
 - **Pen and paper:** Tic-Tac-Toe, Dots and Boxes, Sea Battle
-- **Dice and tiles:** Yacht, Dominoes
+- **Dice and tiles:** Yacht, Dominoes, Word Tiles
 - **Puzzles:** Sudoku, Minesweeper, 2048, Ball Sort, Tile Shift
 
 ## Online rooms

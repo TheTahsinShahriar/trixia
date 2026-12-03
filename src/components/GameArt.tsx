@@ -210,6 +210,17 @@ const ART: Record<string, React.ReactNode> = {
       <g transform="translate(58 62)">{[0, 1, 2].map((k) => <rect key={k} x={k * 16} width="13" height="24" rx="2.5" fill="rgb(255 255 255 / 0.08)" stroke={S} strokeWidth="0.7" />)}</g>
     </g>
   ),
+  "word-tiles": (
+    <g transform="translate(40 26)" fontFamily="var(--font-geist-sans)" fontWeight="600" textAnchor="middle">
+      {[...Array(25)].map((_, k) => <rect key={k} x={(k % 5) * 16} y={Math.floor(k / 5) * 10} width="15" height="9" rx="1.5" fill={[0, 4, 20, 24].includes(k) ? "#7d3532" : [6, 8, 16, 18].includes(k) ? "#24503d" : "rgb(255 255 255 / 0.06)"} opacity="0.8" />)}
+      {([[16, 20, "W"], [32, 20, "O"], [48, 20, "R"], [64, 20, "D"], [48, 10, "P"], [48, 30, "A"], [48, 40, "Y"]] as [number, number, string][]).map(([x, y, ch], i) => (
+        <g key={i} transform={`translate(${x} ${y - 3})`}>
+          <rect width="15" height="15" rx="2" fill={i === 2 ? "#e9a93c" : "#ece8df"} />
+          <text x="7.5" y="11" fontSize="9" fill="#1f2328">{ch}</text>
+        </g>
+      ))}
+    </g>
+  ),
   "sea-battle": (
     <g transform="translate(50 20)">
       <rect width="60" height="60" rx="3" fill="#1f4466" opacity="0.7" />

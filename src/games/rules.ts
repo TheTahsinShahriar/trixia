@@ -161,6 +161,18 @@ export const RULES: Record<string, Rules> = {
     ],
     controls: ["If a tile fits both ends, tap Here on the end you want."],
   },
+  "word-tiles": {
+    goal: "Score the most points by making words on the board.",
+    rules: [
+      "Everyone holds seven letter tiles. The first word must cover the centre star.",
+      "Each turn, place tiles in one straight line to make words, joined to the tiles already down. Every new word formed across or down must be a real word.",
+      "A word scores the sum of its letters. 2L and 3L squares double or triple a letter; 2W and 3W double or triple the whole word. Bonuses only count when you first cover them.",
+      "Use all seven tiles in one turn for 50 extra points. Blank tiles can be any letter and score nothing.",
+      "Instead of playing, swap some tiles (while the bag has at least seven) or pass.",
+      "The game ends when someone uses their last tile with the bag empty, or after two rounds of nobody scoring. Tiles left in hand count against you; whoever went out gains them.",
+    ],
+    controls: ["Tap a tile in your rack, then tap a square. Tap a placed tile to take it back. Play shows the score before you commit."],
+  },
   "go-fish": {
     goal: "Collect the most books (all four cards of one rank).",
     rules: [

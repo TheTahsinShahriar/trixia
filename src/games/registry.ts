@@ -20,6 +20,7 @@ export const GAMES: GameMeta[] = [
   { id: "chinese-checkers", name: "Chinese Checkers", tagline: "Hop across the star, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "yacht", name: "Yacht", tagline: "Roll five dice, fill the score sheet, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "dominoes", name: "Dominoes", tagline: "Match the ends, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "word-tiles", name: "Word Tiles", tagline: "Spell words on a bonus-square board, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "go-fish", name: "Go Fish", tagline: "Ask, fish, make books, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "flip", name: "Flip", tagline: "Two-sided cards: flip to the harsh dark side, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "crazy-eights", name: "Crazy Eights", tagline: "Match suit or rank, eights are wild, 2 to 4 players", kind: "versus", players: [2, 4] },
@@ -51,7 +52,7 @@ export const GROUPS: { id: Group; title: string; desc: string; href: string; ids
     ids: ["last-card", "flip", "crazy-eights", "go-fish", "hearts", "spades", "gin-rummy"] },
   { id: "paper", title: "Pen and paper", desc: "The ones you'd play in the back of a notebook.", href: "/games#paper",
     ids: ["tic-tac-toe", "dots-boxes", "sea-battle"] },
-  { id: "dice", title: "Dice and tiles", desc: "Roll, match and score.", href: "/games#dice", ids: ["yacht", "dominoes"] },
+  { id: "dice", title: "Dice and tiles", desc: "Roll, match, spell and score.", href: "/games#dice", ids: ["yacht", "dominoes", "word-tiles"] },
   { id: "puzzle", title: "Puzzles", desc: "Single-player, with fresh puzzles every time.", href: "/puzzles", ids: [] },
 ];
 export const groupOf = (g: GameMeta): Group =>
