@@ -227,7 +227,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 grid lg:grid-cols-[1fr_280px] gap-4 lg:gap-6 items-start">
       <section className="min-w-0">
         {g && state && meta ? (
-          <GameStage title={meta.name}>
+          <GameStage title={meta.name} rules={{ id: meta.id, name: meta.name }}>
             <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [seat] : []}
               names={room.members.slice(0, room.seats)} onMove={send}
               onRematch={isHost ? () => start(room.game!, room.seats) : undefined} rematchHint="Waiting for the host…" />

@@ -1,0 +1,236 @@
+// How to play, per game. Written to match how each game here actually plays (its variant and house rules),
+// so a rule listed here is a rule the game enforces.
+export type Rules = {
+  /** One line: how you win. */
+  goal: string;
+  /** The turn-by-turn rules, in the order you meet them. */
+  rules: string[];
+  /** Extra named sections, such as game modes. */
+  more?: { title: string; items: string[] }[];
+  /** Controls worth knowing, especially on touch screens. */
+  controls?: string[];
+};
+
+export const RULES: Record<string, Rules> = {
+  chess: {
+    goal: "Checkmate the other king: put it in check with no way out.",
+    rules: [
+      "White moves first. Each piece moves its own way; you can't move into check.",
+      "Castling, en passant and promotion all work. Pick the piece you want when a pawn promotes.",
+      "Stalemate, threefold repetition, the fifty-move rule and not enough material to mate are draws.",
+    ],
+    controls: ["Tap a piece to see where it can go, then tap a highlighted square."],
+  },
+  checkers: {
+    goal: "Take all of your opponent's pieces, or leave them with no move.",
+    rules: [
+      "8×8 board. Pieces move one square diagonally forward onto dark squares.",
+      "Capturing is compulsory: jump a diagonal neighbour into the empty square behind it. Keep jumping if you can.",
+      "Men only capture forwards. Reach the far row to become a king, which moves and captures both ways.",
+      "Fifty king moves in a row with no capture is a draw.",
+    ],
+    controls: ["Tap a piece, then each landing square in turn for a multi-jump."],
+  },
+  draughts: {
+    goal: "Take all of your opponent's pieces, or leave them with no move.",
+    rules: [
+      "International rules on a 10×10 board, twenty pieces each.",
+      "Men move one square diagonally forward, but may capture backwards too.",
+      "Capturing is compulsory, and you must take the route that captures the most pieces.",
+      "Kings fly: they move and capture any distance along a diagonal.",
+      "Fifty king moves in a row with no capture is a draw.",
+    ],
+    controls: ["Tap a piece, then each landing square in turn for a multi-jump."],
+  },
+  ludo: {
+    goal: "Bring all four of your tokens around the board and into home.",
+    rules: [
+      "Roll a six to bring a token out of your yard onto your start square.",
+      "Move one token by the number you roll. Tokens travel clockwise, then up your coloured home column.",
+      "Land on an opponent's token to send it back to their yard. Star squares are safe: nobody can be captured there.",
+      "Roll again after a six, a capture, or getting a token home. Three sixes in a row ends your turn.",
+      "You need the exact roll to reach home.",
+      "The first player home wins. With more players, the rest play on for places.",
+    ],
+  },
+  carrom: {
+    goal: "Pocket all of your coins first. White plays the white coins, Black the black ones.",
+    rules: [
+      "Place the striker on your baseline and flick it to knock coins into the four corner pockets.",
+      "Pocket one of your coins and you shoot again. Pocketing theirs scores for them.",
+      "The red queen is worth 3, but you must cover it: pocket one of your own coins on the very next shot, or it goes back to the centre.",
+      "Pocketing the striker is a foul: one of your pocketed coins returns to the board and your turn ends.",
+      "You can't win while your queen is still waiting to be covered.",
+    ],
+    controls: ["Drag the striker along the baseline to place it.", "Press anywhere else, pull back like a slingshot and let go to shoot."],
+  },
+  "snakes-ladders": {
+    goal: "Be the first to reach square 100.",
+    rules: [
+      "Pick a map, then everyone picks a colour.",
+      "Roll and move that many squares. Land at the foot of a ladder to climb it; land on a snake's head to slide down.",
+      "Rolling a six gives you another roll.",
+      "You need the exact roll to land on 100. Overshoot and you stay put.",
+    ],
+  },
+  "last-card": {
+    goal: "Be the first to play every card in your hand.",
+    rules: [
+      "Play a card that matches the top card's colour, number or symbol. Wild cards go on anything and let you pick the colour.",
+      "Skip jumps the next player. Reverse changes direction (with two players, it acts as a skip).",
+      "Can't play? Draw. If the card you drew can be played, you may play it or pass.",
+    ],
+    more: [
+      { title: "Classic", items: ["+2 and wild +4 make the next player draw and lose their turn."] },
+      {
+        title: "Ruthless",
+        items: [
+          "Draw cards stack: answer one with a draw card of equal or higher value to pass the total on. Otherwise you take the lot.",
+          "Bigger draws: +4 in colours, plus wild +6 and wild +10.",
+          "Skip all: everyone else is skipped and you play again.",
+          "Discard all: also throw away every other card of that colour in your hand.",
+          "Colour roulette: you pick a colour, and the next player draws until they turn up that colour, then loses their turn.",
+          "When you can't play, you keep drawing until you can.",
+          "Hold 25 cards and you're out of the game.",
+        ],
+      },
+    ],
+    controls: ["On one device, tap Show hand when it's your turn so nobody else peeks."],
+  },
+  reversi: {
+    goal: "Have more discs of your colour when the board fills up or nobody can move.",
+    rules: [
+      "Black moves first. Place a disc so it traps a straight line of your opponent's discs between it and another of yours.",
+      "Every trapped disc, in every direction, flips to your colour.",
+      "If you have no move that flips something, you pass.",
+    ],
+  },
+  mancala: {
+    goal: "Collect the most seeds in your store (the long pit on your right).",
+    rules: [
+      "Kalah rules: six pits a side, four seeds in each.",
+      "Pick one of your pits. Its seeds are sown one by one into the following pits anticlockwise, including your store but skipping your opponent's.",
+      "If your last seed lands in your store, you go again.",
+      "If it lands in an empty pit on your side, you capture it and every seed in the pit opposite.",
+      "When one side runs out of seeds, the other player banks everything left on their side.",
+    ],
+    controls: ["On a phone the board stands upright: your pits are on the left, your store at the bottom."],
+  },
+  "dots-boxes": {
+    goal: "Claim the most boxes.",
+    rules: [
+      "Take turns drawing one line between two neighbouring dots.",
+      "Draw the fourth side of a box to claim it, and draw again.",
+      "Try not to draw a box's third side: that hands it to the next player.",
+    ],
+  },
+  "chinese-checkers": {
+    goal: "Be the first to move all ten of your pieces into the opposite point of the star.",
+    rules: [
+      "Move one piece to a neighbouring hole, or jump over any single piece (yours or anyone's) into the empty hole behind it.",
+      "Jumps chain: keep hopping as long as you can, then stop wherever you like.",
+      "Nothing is captured. Pieces stay on the board.",
+      "If someone's pieces are parked in your target point, it still counts as filled once every hole is taken and at least one piece in it is yours.",
+    ],
+  },
+  yacht: {
+    goal: "Score the most points after 13 rounds.",
+    rules: [
+      "Each turn, roll five dice up to three times. Between rolls, tap any dice to keep them.",
+      "Then put the result in one empty box on your score sheet. Each box is used once, even if it scores 0.",
+      "Upper boxes (Ones to Sixes) score the dice showing that number. Reach 63 or more there for a 35-point bonus.",
+      "Three and four of a kind score all five dice. Full house is 25, small straight (four in a row) 30, large straight (five in a row) 40.",
+      "Yacht, five of a kind, is 50. Chance scores the total of any roll.",
+    ],
+  },
+  dominoes: {
+    goal: "Be the first to play all of your tiles.",
+    rules: [
+      "Double-six set. Seven tiles each with two players, five with three or four. The rest form the boneyard.",
+      "Play a tile that matches the number at either open end of the line.",
+      "Can't play? Draw from the boneyard until you can. When it's empty, pass.",
+      "If nobody can play, the game is blocked and the lowest total of pips in hand wins.",
+    ],
+    controls: ["If a tile fits both ends, tap Here on the end you want."],
+  },
+  "go-fish": {
+    goal: "Collect the most books (all four cards of one rank).",
+    rules: [
+      "Seven cards each with two players, five with three or four.",
+      "On your turn, ask a player for a rank you already hold. If they have any, they hand them all over and you ask again.",
+      "If not, they say Go fish: draw from the pile. Drawing the rank you asked for lets you go again.",
+      "Lay down each book as soon as you complete it. If your hand empties, you draw a card.",
+      "The game ends when all 13 books are made.",
+    ],
+    controls: ["Tap a card to ask for its rank, then tap the player to ask."],
+  },
+  "sea-battle": {
+    goal: "Sink all five of your opponent's ships before they sink yours.",
+    rules: [
+      "Each fleet has ships of length 5, 4, 3, 3 and 2, in straight lines that never touch. Shuffle until you like the layout.",
+      "Take turns firing one shot at a square of your opponent's waters. Red means a hit, a small dot a miss.",
+      "A ship sinks when every square of it has been hit, and is then shown on the board.",
+    ],
+  },
+  gomoku: {
+    goal: "Be the first to get five or more stones in an unbroken line.",
+    rules: [
+      "Black plays first on a 15×15 board. Take turns placing one stone on any empty point.",
+      "Lines count across, down and diagonally. Stones never move or get captured.",
+    ],
+  },
+  morris: {
+    goal: "Reduce your opponent to two pieces, or leave them with no legal move.",
+    rules: [
+      "Each player has nine pieces. First, take turns placing them on empty points.",
+      "Three of your pieces in a line along the board makes a mill. Each new mill lets you remove one of your opponent's pieces.",
+      "Once everything is placed, slide one piece per turn along a line to a neighbouring empty point.",
+      "With only three pieces left, you can fly: move a piece to any empty point.",
+    ],
+  },
+  "connect-four": {
+    goal: "Be the first to line up four of your discs.",
+    rules: [
+      "Drop a disc into a column. It falls to the lowest empty slot.",
+      "Four in a row counts across, down or diagonally. A full board with no line is a draw.",
+    ],
+  },
+  "tic-tac-toe": {
+    goal: "Get three of your marks in a row.",
+    rules: ["Take turns marking an empty square. Rows, columns and diagonals all count. A full board with no line is a draw."],
+  },
+  sudoku: {
+    goal: "Fill the grid so every row, column and 3×3 box holds the digits 1 to 9 once each.",
+    rules: ["Some digits are given and can't be changed. Every puzzle has one solution, and you can reason your way to it without guessing."],
+    controls: ["Tap a cell, then a number. On a keyboard, type a digit; Backspace clears the cell."],
+  },
+  "ball-sort": {
+    goal: "Sort the balls so each tube holds a single colour.",
+    rules: [
+      "Tap a tube to pick up its top ball, then tap another tube to drop it there.",
+      "A ball can only go onto a ball of the same colour, or into an empty tube. Each tube holds four.",
+    ],
+  },
+  minesweeper: {
+    goal: "Open every square that isn't a mine.",
+    rules: [
+      "Your first tap is always safe.",
+      "A number tells you how many of the eight squares around it hide mines.",
+      "Flag squares you're sure are mines. Tap a number whose mines are all flagged to open the rest around it.",
+    ],
+    controls: ["Right-click, long-press, or switch on Flag mode to place a flag."],
+  },
+  "2048": {
+    goal: "Merge tiles until you make a 2048 tile.",
+    rules: [
+      "Every move slides all tiles as far as they go in one direction.",
+      "Two tiles with the same number merge into one with their sum.",
+      "A new 2 or 4 appears after each move. The game ends when no move is possible.",
+    ],
+    controls: ["Swipe on a touch screen, or use the arrow keys or WASD."],
+  },
+  "tile-shift": {
+    goal: "Put the numbered tiles back in order, with the gap in the bottom-right corner.",
+    rules: ["Tap a tile next to the gap to slide it in. Every shuffle can be solved."],
+  },
+};

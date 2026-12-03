@@ -10,6 +10,8 @@ import { GameArt } from "@/components/GameArt";
 import { GameIcon } from "@/components/GameIcon";
 import { reward } from "@/lib/profile";
 import { Icon } from "@/components/Icon";
+import { RulesBody } from "@/components/HowToPlay";
+import { RULES } from "@/games/rules";
 
 // Puzzles shuffle on mount, so they render only in the browser.
 const Sudoku = dynamic(() => import("@/games/puzzles/sudoku"), { ssr: false });
@@ -43,9 +45,9 @@ export function PlayClient({ id }: { id: string }) {
       </div>
 
       {Puzzle ? (
-        <GameStage title={meta.name}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
+        <GameStage title={meta.name} rules={{ id, name: meta.name }}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
       ) : mode ? (
-        <GameStage title={<>{meta.name} <span className="text-faint font-normal">· {mode === "ai" ? "vs Computer" : "Same device"}</span></>}
+        <GameStage rules={{ id, name: meta.name }} title={<>{meta.name} <span className="text-faint font-normal">· {mode === "ai" ? "vs Computer" : "Same device"}</span></>}
           toolbar={<button onClick={() => setMode(null)} className="h-8 px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5">Change mode</button>}>
           <LocalMatch key={`${mode}${players}${side}${round}`} gameId={id} mode={mode} players={players} side={mode === "ai" && sides ? side : 0} />
         </GameStage>
@@ -96,6 +98,15 @@ export function PlayClient({ id }: { id: string }) {
             </div>
           </div>
         </div>
+      )}
+      {!mode && RULES[id] && (
+        <section className="border-t border-line pt-10 pb-6 grid lg:grid-cols-[1fr_1fr] gap-8 lg:gap-14">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-[-0.03em]">How to play</h2>
+            <p className="text-muted mt-2">The rules as this version plays them.</p>
+          </div>
+          <RulesBody id={id} />
+        </section>
       )}
     </div>
   );
