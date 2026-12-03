@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { useMuted } from "@/lib/sound";
 
 /** Framed play area with a fullscreen toggle (button or the F key). */
 export function GameStage({ title, toolbar, children }: { title: React.ReactNode; toolbar?: React.ReactNode; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
+  const [muted, toggleMute] = useMuted();
   useEffect(() => {
     const toggle = () => {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -30,6 +32,10 @@ export function GameStage({ title, toolbar, children }: { title: React.ReactNode
         <div className="font-medium text-sm truncate">{title}</div>
         <div className="ml-auto flex items-center gap-1.5">
           {toolbar}
+          <button onClick={toggleMute} title={muted ? "Unmute sounds" : "Mute sounds"} aria-label={muted ? "Unmute sounds" : "Mute sounds"}
+            className="w-8 h-8 rounded-md border border-line hover:bg-white/5 flex items-center justify-center text-muted hover:text-fg transition-colors">
+            <Icon name={muted ? "volume_off" : "volume_up"} />
+          </button>
           <button onClick={toggle} title={full ? "Exit fullscreen (F)" : "Fullscreen (F)"} aria-label="Toggle fullscreen"
             className="w-8 h-8 rounded-md border border-line hover:bg-white/5 flex items-center justify-center text-muted hover:text-fg transition-colors">
 <Icon name={full ? "fullscreen_exit" : "fullscreen"} />

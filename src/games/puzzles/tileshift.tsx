@@ -1,4 +1,5 @@
 "use client";
+import { play } from "@/lib/sound";
 import { useState } from "react";
 
 function shuffled(n: number) {
@@ -28,7 +29,8 @@ export default function TileShift({ onWin }: { onWin: () => void }) {
     if (!neighbours(b, n).includes(i)) return;
     const t = tiles.slice(); [t[b], t[i]] = [t[i], t[b]];
     setTiles(t); setMoves(moves + 1);
-    if (t.every((v, k) => v === (k + 1) % (n * n))) onWin();
+    play("slide", 0.4);
+    if (t.every((v, k) => v === (k + 1) % (n * n))) { onWin(); play("win", 0.5); }
   };
   const reset = (size: number) => { setN(size); setTiles(shuffled(size)); setMoves(0); };
   return (

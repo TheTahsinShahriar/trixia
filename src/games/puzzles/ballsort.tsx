@@ -1,4 +1,5 @@
 "use client";
+import { play } from "@/lib/sound";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 
@@ -22,7 +23,7 @@ export default function BallSort({ onWin }: { onWin: () => void }) {
   const done = solved(tubes);
   const click = (i: number) => {
     if (done) return;
-    if (sel === null) { if (tubes[i].length) setSel(i); return; }
+    if (sel === null) { if (tubes[i].length) { setSel(i); play("select", 0.35); } return; }
     if (sel === i) return setSel(null);
     const from = tubes[sel], to = tubes[i], ball = from[from.length - 1];
     if (to.length < CAP && (to.length === 0 || to[to.length - 1] === ball)) {
@@ -30,7 +31,8 @@ export default function BallSort({ onWin }: { onWin: () => void }) {
       next[i].push(next[sel].pop()!);
       setHist([...hist, tubes]);
       setTubes(next);
-      if (solved(next)) onWin();
+      play("place", 0.5);
+      if (solved(next)) { onWin(); play("win", 0.5); }
     }
     setSel(null);
   };

@@ -11,6 +11,7 @@ import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { loadProfile } from "@/lib/profile";
 import { loadSeat, saveSeat } from "@/lib/room";
+import { play } from "@/lib/sound";
 
 type Room = { members: string[]; game: string | null; match: number; seats: number };
 type MoveRow = { idx: number; seat: number; data: unknown };
@@ -61,6 +62,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     }
     if (prevMembers.current && j.room.members.length > prevMembers.current.length) {
       setNotice(`${j.room.members[j.room.members.length - 1]} joined`);
+      play("join", 0.5);
       setTimeout(() => setNotice(""), 2500);
     }
     prevMembers.current = j.room.members;

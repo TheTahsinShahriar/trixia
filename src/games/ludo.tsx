@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
+import { play } from "@/lib/sound";
 
 // Token progress: -1 = yard, 0..50 = main track (relative to the seat's start), 51..56 = home column, 57 = finished.
 type S = { players: number; seats: number[]; tokens: number[][]; turn: number; sixes: number; lastRoll: number | null; winners: number[] };
@@ -166,6 +167,7 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
   const doRoll = () => {
     const r = 1 + Math.floor(Math.random() * 6);
     setRolling(true);
+    play("dice", 0.7);
     setTimeout(() => {
       setRolling(false);
       const ms = movable(state, r);

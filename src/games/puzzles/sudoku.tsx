@@ -1,4 +1,5 @@
 "use client";
+import { play } from "@/lib/sound";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 
@@ -46,7 +47,8 @@ function Game({ level, onWin, onLevel, onNew }: { level: Level; onWin: () => voi
   const put = (n: number) => {
     if (sel === null || puzzle[sel] || won) return;
     const g = grid.slice(); g[sel] = n; setGrid(g);
-    if (g.every((v, i) => v === sol[i])) { setWon(true); onWin(); }
+    play(n && n !== sol[sel] ? "error" : "click", 0.4);
+    if (g.every((v, i) => v === sol[i])) { setWon(true); onWin(); play("win", 0.5); }
   };
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (/^[0-9]$/.test(e.key)) put(+e.key); if (e.key === "Backspace") put(0); };

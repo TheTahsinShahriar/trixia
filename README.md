@@ -22,6 +22,8 @@ Free, open-source classic games in the browser. Play against the computer, pass 
 
 Next.js (App Router), React, Tailwind CSS, [chess.js](https://github.com/jhlywa/chess.js), [react-chessboard](https://github.com/Clariity/react-chessboard), and Postgres on [Neon](https://neon.tech) (only for rooms). Your profile, XP and coins stay in your browser's local storage.
 
+Trixia Café is an installable PWA: add it to your home screen, and pages and sounds work offline. Online rooms need a connection.
+
 ## Run locally
 
 ```bash
@@ -40,6 +42,7 @@ Implement `TurnGame` from `src/lib/types.ts` (`init`, `current`, `apply`, `outco
 ## Credits
 
 - Game icons by [game-icons.net](https://game-icons.net), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via [react-icons](https://react-icons.github.io/react-icons/).
+- Sound effects by [Kenney](https://kenney.nl) (Interface Sounds, Casino Audio, Impact Sounds), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - UI icons: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
 - Fonts: [Geist](https://vercel.com/font) (OFL).
 

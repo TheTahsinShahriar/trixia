@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AnyGame } from "@/games/versus";
 import type { Outcome } from "@/lib/types";
 import { reward } from "@/lib/profile";
+import { play, type Sound } from "@/lib/sound";
 import { Icon } from "./Icon";
 
 const SEAT_NAMES: Record<string, string[]> = {
@@ -21,6 +22,26 @@ export function seatLabel(gameId: string, seat: number, state?: { seats?: number
   return names[idx] ?? `Player ${seat + 1}`;
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const count = (xs: unknown[]) => xs.filter(Boolean).length;
+/** Which sound a state change should make, judged by comparing the two states. */
+function moveSound(id: string, prev: any, next: any): Sound | null {
+  switch (id) {
+    case "chess": {
+      const pieces = (fen: string) => fen.split(" ")[0].replace(/[^a-zA-Z]/g, "").length;
+      return pieces(next.fen) < pieces(prev.fen) ? "capture" : "place";
+    }
+    case "checkers": case "draughts": return count(next.b) < count(prev.b) ? "capture" : "place";
+    case "ludo": {
+      const home = (s: any) => s.tokens.flat().filter((p: number) => p === -1).length;
+      return home(next) > home(prev) ? "capture" : "place";
+    }
+    case "carrom": return "strike";
+    default: return "place";
+  }
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
 export function MatchView({
   g, state, mySeats, onMove, players, names, busy, onRematch, rematchHint, onUndo,
 }: {
@@ -36,6 +57,21 @@ export function MatchView({
   const [earned, setEarned] = useState<number | null>(null);
   const [peek, setPeek] = useState(false);
   const rewarded = useRef(false);
+  const prevState = useRef(state);
+
+  // Sound for every state change, whoever made the move (you, the computer or an online friend).
+  useEffect(() => {
+    const prev = prevState.current;
+    prevState.current = state;
+    if (prev === state) return;
+    const s = moveSound(g.game.id, prev, state);
+    if (s) play(s);
+    if (g.game.id === "carrom") {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pocketed = (x: any) => x.coins.filter((c: { in: boolean }) => c.in).length;
+      if (pocketed(state) > pocketed(prev)) setTimeout(() => play("pocket"), 700);
+    }
+  }, [state, g.game.id]);
 
   useEffect(() => {
     if (!outcome) { rewarded.current = false; return; }
@@ -43,6 +79,7 @@ export function MatchView({
     rewarded.current = true;
     // XP only counts when exactly one side is the local player (vs AI or online).
     if (solo) { const xp = won ? 25 : 5; reward(won, xp); queueMicrotask(() => setEarned(xp)); }
+    setTimeout(() => play(won || !solo || outcome.draw ? "win" : "lose", 0.5), 350);
   }, [outcome, solo, won]);
 
   let status: string;

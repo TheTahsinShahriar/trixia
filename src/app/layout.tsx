@@ -9,6 +9,7 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Trixia Café: your place, your people, your games", template: "%s · Trixia Café" },
   applicationName: "Trixia Café",
+  appleWebApp: { capable: true, title: "Trixia", statusBarStyle: "black-translucent" },
   description: "Free and open-source board games and puzzles. Play the computer, pass and play, or share a room code and play friends online. No ads, no sign-up.",
 };
 

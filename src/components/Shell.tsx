@@ -5,7 +5,7 @@ import { GAMES } from "@/games/registry";
 import { useProfile } from "@/lib/profile";
 import { GameIcon } from "./GameIcon";
 import { Avatar } from "./Avatar";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { Logo } from "./Logo";
 
 import { Icon } from "./Icon";
@@ -110,6 +110,10 @@ function MobileTabs() {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  // Register the service worker in production only, so dev builds never serve stale pages.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
   return (
     <>
       {/* Nav reads the URL, so it streams in under Suspense. */}
