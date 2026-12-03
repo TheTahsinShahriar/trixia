@@ -41,17 +41,17 @@ export function PlayClient({ id }: { id: string }) {
           <LocalMatch key={`${mode}${players}${round}`} gameId={id} mode={mode} players={players} />
         </GameStage>
       ) : (
-        <div className="grid lg:grid-cols-[1fr_1.1fr] gap-8 items-start">
-          <div className="flex flex-col gap-5">
-            <div className="rounded-xl border border-line bg-surface"><GameArt id={id} className="w-full h-auto" /></div>
+        <div className="grid lg:grid-cols-[1fr_1fr] gap-8 lg:gap-14 items-center py-4 lg:py-10">
+          <div className="flex flex-col gap-6">
+            <GameArt id={id} className="w-full max-w-md h-auto -ml-2" />
             <div>
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em]">{meta.name}</h1>
-              <p className="text-muted mt-2">{meta.tagline}</p>
+              <h1 className="text-4xl sm:text-5xl font-semibold tracking-[-0.04em]">{meta.name}</h1>
+              <p className="text-muted mt-2 text-lg">{meta.tagline}</p>
             </div>
           </div>
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
             {meta.players && meta.players[1] > meta.players[0] && (
-              <div className="flex items-center justify-between rounded-xl border border-line p-4">
+              <div className="flex items-center justify-between pb-5">
                 <span className="text-sm text-muted">Players</span>
                 <div className="flex rounded-md border border-line overflow-hidden">
                   {[...Array(meta.players[1] - meta.players[0] + 1)].map((_, i) => {
@@ -61,14 +61,19 @@ export function PlayClient({ id }: { id: string }) {
                 </div>
               </div>
             )}
-            <Mode title="vs Computer" text="Practice against the built-in AI." onClick={() => start("ai")} icon="smart_toy" />
-            <Mode title="Same device" text="Pass and play with someone next to you." onClick={() => start("local")} icon="group" />
-            <div className="rounded-xl border border-line p-5 flex flex-col gap-4">
-              <div>
-                <div className="font-medium flex items-center gap-2"><Icon name="public" className="text-muted" /> Online with friends</div>
-                <div className="text-sm text-muted">Create a private room and share the code.</div>
+            <div className="divide-y divide-line border-y border-line">
+              <Mode title="vs Computer" text="Practice against the built-in AI." onClick={() => start("ai")} icon="smart_toy" />
+              <Mode title="Same device" text="Pass and play with someone next to you." onClick={() => start("local")} icon="group" />
+              <div className="py-5 flex flex-col gap-4">
+                <div className="flex items-center gap-4">
+                  <span className="w-10 h-10 rounded-lg bg-white/[0.04] flex items-center justify-center text-muted"><Icon name="public" /></span>
+                  <span>
+                    <span className="block font-medium">Online with friends</span>
+                    <span className="block text-sm text-muted">Create a private room and share the code.</span>
+                  </span>
+                </div>
+                <JoinRoom game={id} />
               </div>
-              <JoinRoom game={id} compact />
             </div>
           </div>
         </div>
@@ -79,8 +84,8 @@ export function PlayClient({ id }: { id: string }) {
 
 function Mode({ title, text, icon, onClick }: { title: string; text: string; icon: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="group rounded-xl border border-line p-5 flex items-center gap-4 text-left hover:bg-surface hover:border-line-strong transition-colors">
-      <span className="w-10 h-10 rounded-lg border border-line flex items-center justify-center text-muted group-hover:text-fg">
+    <button onClick={onClick} className="group w-full py-5 flex items-center gap-4 text-left">
+      <span className="w-10 h-10 rounded-lg bg-white/[0.04] group-hover:bg-white/[0.08] flex items-center justify-center text-muted group-hover:text-fg transition-colors">
         <Icon name={icon} />
       </span>
       <span className="flex-1">

@@ -28,9 +28,9 @@ export function ProfileClient() {
         <div className="flex justify-between text-sm mb-2"><span className="text-muted">Level {level}</span><span className="font-mono text-faint">{p.xp} / {next} XP</span></div>
         <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden"><div className="h-full bg-blue-500 rounded-full" style={{ width: `${((p.xp - floor) / (next - floor)) * 100}%` }} /></div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-8 gap-x-6 pt-8 border-t border-line">
         {stats.map(([k, v]) => (
-          <div key={k} className="bg-bg p-5">
+          <div key={k}>
             <div className="label">{k}</div>
             <div className="text-2xl font-semibold tracking-tight mt-1.5">{v}</div>
           </div>

@@ -17,9 +17,9 @@ export default function Page() {
         <p className="text-muted max-w-md mx-auto">No accounts. Rooms expire after 2 hours of inactivity, and a refresh keeps your seat.</p>
       </div>
       <div className="w-full max-w-md"><JoinRoom /></div>
-      <ol className="grid sm:grid-cols-3 gap-px bg-line border border-line rounded-xl overflow-hidden w-full text-left mt-4">
+      <ol className="grid sm:grid-cols-3 gap-8 w-full text-left mt-8 pt-8 border-t border-line">
         {STEPS.map(([t, d], i) => (
-          <li key={t} className="bg-bg p-5 flex flex-col gap-2">
+          <li key={t} className="flex flex-col gap-1.5">
             <span className="font-mono text-xs text-faint">0{i + 1}</span>
             <span className="font-medium">{t}</span>
             <span className="text-sm text-muted">{d}</span>

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 
 // Piece encoding: 0 empty, 1 = seat0 man, 2 = seat0 king, 3 = seat1 man, 4 = seat1 king.
-type S = { n: number; b: number[]; turn: number; quiet: number };
+type S = { n: number; b: number[]; turn: number; quiet: number; last?: number[] };
 type M = number[]; // path of squares; first = origin
 
 type Rules = { id: string; n: number; rows: number; flying: boolean; menCaptureBack: boolean; maxCapture: boolean };
@@ -86,7 +86,7 @@ export function makeDraughts(r: Rules) {
     if (p === 1 && ey === 0) np = 2;
     if (p === 3 && ey === N - 1) np = 4;
     b[end] = np;
-    return { n: N, b, turn: 1 - s.turn, quiet: captured || !isKing(p) ? 0 : s.quiet + 1 };
+    return { n: N, b, turn: 1 - s.turn, quiet: captured || !isKing(p) ? 0 : s.quiet + 1, last: m };
   }
 
   function outcome(s: S): Outcome {
@@ -157,6 +157,13 @@ export function makeDraughts(r: Rules) {
     };
     const targets = new Set(candidates.map((m) => (path.length ? m[path.length] : m[0])));
     const cells = [...Array(N * N).keys()];
+    // The piece that just moved slides in from where it started (relative cells, flipped with the board).
+    const slideStyle = (i: number): React.CSSProperties | undefined => {
+      const l = state.last;
+      if (!l || l[l.length - 1] !== i) return undefined;
+      const f = flip ? -1 : 1;
+      return { "--dx": ((l[0] % N) - (i % N)) * f, "--dy": (Math.floor(l[0] / N) - Math.floor(i / N)) * f, animationDuration: `${0.22 + (l.length - 2) * 0.14}s` } as React.CSSProperties;
+    };
     return (
       <div className="grid rounded-lg overflow-hidden border border-line-strong w-[min(100cqw,calc(100cqh-64px),640px)] aspect-square" style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}>
         {(flip ? cells.reverse() : cells).map((i) => {
@@ -165,7 +172,7 @@ export function makeDraughts(r: Rules) {
           return (
             <button key={i} onClick={() => click(i)} className={`relative flex items-center justify-center ${dark ? "bg-[#3d4650]" : "bg-[#dfe3e6]"}`}>
               {p !== 0 && (
-                <span className={`w-[78%] h-[78%] rounded-full border-[3px] flex items-center justify-center text-sm font-bold shadow-md ${
+                <span key={state.last?.join("-")} style={slideStyle(i)} className={`${slideStyle(i) ? "anim-slide" : ""} w-[78%] h-[78%] rounded-full border-[3px] flex items-center justify-center text-sm font-bold shadow-md ${
                   owner(p) === 0 ? "bg-[#f4f4f5] border-[#d4d4d8] text-[#3b82f6]" : "bg-[#18181b] border-[#3f3f46] text-amber-400"
                 } ${path[path.length - 1] === i ? "ring-2 ring-[#3b82f6] ring-offset-2 ring-offset-[#3d4650]" : ""}`}>{isKing(p) ? "♛" : ""}</span>
               )}

@@ -93,10 +93,11 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
     <div className="bg-raised border border-line-strong p-2.5 sm:p-3 rounded-xl grid grid-cols-7 gap-1.5 sm:gap-2 w-[min(100cqw,calc((100cqh-64px)*7/6),560px)]">
       {state.grid.map((c, i) => (
         <button
+          style={i === state.last ? ({ "--rows": Math.floor(i / W) + 1 } as React.CSSProperties) : undefined}
           key={i}
           disabled={disabled || state.grid[i % W] !== null}
           onClick={() => onMove(i % W)}
-          className={`aspect-square rounded-full transition ${
+          className={`aspect-square rounded-full transition-[opacity,box-shadow] ${i === state.last && !win.length ? "anim-drop" : ""} ${
             c === 0 ? "bg-amber-400 shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]" : c === 1 ? "bg-red-500 shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]" : "bg-bg shadow-[inset_0_2px_4px_rgb(0_0_0/0.6)] hover:bg-white/5"
           } ${win.includes(i) ? "ring-2 ring-white ring-offset-2 ring-offset-raised scale-105" : win.length ? "opacity-60" : i === state.last ? "ring-2 ring-white/50 ring-offset-2 ring-offset-raised" : ""}`}
         />

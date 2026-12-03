@@ -44,8 +44,8 @@ export default function BallSort({ onWin }: { onWin: () => void }) {
       </div>
       <div className="flex flex-wrap justify-center gap-[clamp(8px,2.5cqw,18px)] max-w-[min(100cqw,620px)]">
         {tubes.map((t, i) => (
-          <button key={i} onClick={() => click(i)} className={`w-[clamp(40px,9cqw,56px)] h-[clamp(150px,calc(9cqw*3.8),210px)] rounded-b-full border-2 border-t-0 flex flex-col-reverse items-center gap-1 p-1 transition ${sel === i ? "border-blue-500 -translate-y-3" : "border-white/25 hover:border-white/40"}`}>
-            {t.map((b, j) => <span key={j} className="w-[78%] aspect-square rounded-full shadow-[inset_0_-4px_0_rgb(0_0_0/0.2)]" style={{ background: PALETTE[b] }} />)}
+          <button key={i} onClick={() => click(i)} className={`w-[clamp(40px,9cqw,56px)] h-[clamp(150px,calc(9cqw*3.8),210px)] rounded-b-full border-2 border-t-0 flex flex-col-reverse items-center gap-1 p-1 transition ${sel === i ? "border-blue-500 " : "border-white/25 hover:border-white/40"}`}>
+            {t.map((b, j) => <span key={j} className={`transition-transform duration-200 ${sel === i && j === t.length - 1 ? "-translate-y-[180%]" : ""}`} style={{ width: "78%" }}><span className="block w-full aspect-square rounded-full shadow-[inset_0_-4px_0_rgb(0_0_0/0.2)]" style={{ background: PALETTE[b] }} /></span>)}
           </button>
         ))}
       </div>

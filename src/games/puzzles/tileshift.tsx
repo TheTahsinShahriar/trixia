@@ -37,10 +37,15 @@ export default function TileShift({ onWin }: { onWin: () => void }) {
         {[3, 4, 5].map((s) => <button key={s} onClick={() => reset(s)} className={`h-8 px-3 font-mono ${s === n ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{s}×{s}</button>)}</div>
         <span className="font-mono text-muted">{moves} moves</span>
       </div>
-      <div className="grid gap-2 w-[min(100cqw,calc(100cqh-64px),460px)] aspect-square" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
-        {tiles.map((v, i) => (
-          <button key={i} onClick={() => click(i)} className={`rounded-lg text-xl sm:text-2xl font-mono transition-colors ${v ? "bg-raised border border-line-strong hover:border-white/40 hover:bg-white/[0.06]" : "bg-transparent"}`}>{v || ""}</button>
-        ))}
+      {/* Tiles are absolutely positioned and keyed by value, so a move slides the tile. */}
+      <div className="relative w-[min(100cqw,calc(100cqh-64px),460px)] aspect-square">
+        {tiles.map((v, i) => v ? (
+          <button key={v} onClick={() => click(i)}
+            style={{ width: `calc(${100 / n}% - 6px)`, height: `calc(${100 / n}% - 6px)`, left: `calc(${((i % n) * 100) / n}% + 3px)`, top: `calc(${(Math.floor(i / n) * 100) / n}% + 3px)` }}
+            className={`absolute rounded-lg text-xl sm:text-2xl font-mono transition-[left,top,background-color,border-color] duration-150 ease-out border ${v === (i + 1) ? "bg-white/[0.08] border-white/25" : "bg-raised border-line-strong"} hover:border-white/40`}>
+            {v}
+          </button>
+        ) : null)}
       </div>
       {done && <p className="text-emerald-400 text-sm">Solved in {moves} moves</p>}
     </div>

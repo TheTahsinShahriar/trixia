@@ -63,3 +63,18 @@ button:not(:disabled) {
 .fade-up {
   animation: fade-up 0.4s ease-out both;
 }
+
+/* Connect Four disc drop: --rows is how many cells the disc falls. */
+@keyframes drop {
+  0% { transform: translateY(calc(var(--rows) * -118%)); }
+  70% { transform: translateY(0); }
+  85% { transform: translateY(-8%); }
+  100% { transform: translateY(0); }
+}
+.anim-drop { animation: drop calc(0.22s + var(--rows) * 0.05s) cubic-bezier(.5, 0, .75, 0) both; animation-timing-function: ease-in; }
+
+/* Draughts slide: the piece starts at its origin (--dx/--dy in cells) and moves through each hop. */
+@keyframes slide-in { from { transform: translate(calc(var(--dx) * 100%), calc(var(--dy) * 100%)); } }
+.anim-slide { animation: slide-in 0.26s cubic-bezier(.2, .8, .2, 1) both; position: relative; z-index: 10; }
+
+@keyframes pop-out { to { transform: scale(0.2); opacity: 0; } }

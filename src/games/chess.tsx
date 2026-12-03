@@ -133,7 +133,7 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
           boardOrientation: flip ? "black" : "white",
           allowDragging: !disabled,
           allowDrawingArrows: true,
-          animationDurationInMs: 180,
+          animationDurationInMs: 240,
           lightSquareStyle: { backgroundColor: LIGHT },
           darkSquareStyle: { backgroundColor: DARK },
           lightSquareNotationStyle: { color: DARK, fontFamily: "var(--font-geist-mono)", fontSize: 10, fontWeight: 600 },

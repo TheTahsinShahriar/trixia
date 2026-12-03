@@ -154,8 +154,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
         )}
       </section>
 
-      <aside className="flex flex-col gap-3">
-        <div className="rounded-xl border border-line p-4 flex flex-col gap-3">
+      <aside className="rounded-xl border border-line divide-y divide-line">
+        <div className="p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <span className="label">Room code</span>
             <span className="flex items-center gap-1.5 text-xs text-muted"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Live</span>
@@ -163,7 +163,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           <div className="font-mono text-3xl font-semibold tracking-[0.25em]">{code}</div>
           <button onClick={share} className="btn-primary w-full"><Icon name={copied ? "check" : "person_add"} size={18} />{copied ? "Link copied" : "Invite friends"}</button>
         </div>
-        <div className="rounded-xl border border-line">
+        <div>
           <div className="label px-4 pt-4 pb-2">Players · {room.members.length}/4</div>
           <ul className="pb-2">
             {room.members.map((m, i) => (
@@ -179,7 +179,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           </ul>
         </div>
         {isHost && (
-          <div className="rounded-xl border border-line p-2">
+          <div className="p-2">
             <div className="label px-2 pt-2 pb-2">{room.game ? "Switch game" : "Pick a game"}</div>
             <div className="flex flex-col">
               {GAMES.filter((x) => x.kind === "versus").map((x) => {
@@ -195,8 +195,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
             </div>
           </div>
         )}
-        <div className="flex items-center justify-between px-1">
-          <p className="text-xs text-faint">Private. Expires after 2h idle.</p>
+        <div className="flex items-center justify-between px-4 h-11">
+          <p className="text-xs text-faint">Private · expires after 2h idle</p>
           <Link href="/" className="text-xs text-muted hover:text-fg flex items-center gap-1"><Icon name="logout" size={14} />Leave</Link>
         </div>
         {notice && (

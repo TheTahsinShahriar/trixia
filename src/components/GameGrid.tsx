@@ -13,23 +13,21 @@ export function GameGrid({ id, title, desc, games }: { id?: string; title: strin
         </div>
         <span className="label hidden sm:block">{games.length} games</span>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-px bg-line border border-line rounded-xl overflow-hidden">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10">
         {games.map((g) => (
-          <Link key={g.id} href={`/play/${g.id}`} className="group bg-bg hover:bg-surface transition-colors p-3 sm:p-5 flex flex-col gap-3 sm:gap-4">
-            <div className="rounded-lg border border-line bg-surface group-hover:border-line-strong transition-colors overflow-hidden">
+          <Link key={g.id} href={`/play/${g.id}`} className="group flex flex-col gap-3">
+            <div className="rounded-xl bg-surface ring-1 ring-line group-hover:ring-line-strong group-hover:bg-raised transition overflow-hidden">
               <GameArt id={g.id} className="w-full h-auto transition-transform duration-300 group-hover:scale-[1.04]" />
             </div>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-medium">{g.name}</div>
-                <div className="text-xs sm:text-sm text-muted">{g.tagline}</div>
+            <div className="px-0.5">
+              <div className="flex items-center gap-1.5 font-medium">
+                {g.name}
+                <Icon name="arrow_forward" size={16} className="text-faint opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition" />
               </div>
-              <Icon name="arrow_forward" className="hidden sm:block text-faint group-hover:text-fg group-hover:translate-x-0.5 transition" />
-            </div>
-            <div className="hidden sm:flex gap-1.5 mt-auto">
-              {(g.kind === "versus" ? [g.players![0] === g.players![1] ? `${g.players![0]}P` : `${g.players![0]}–${g.players![1]}P`, "AI", "Online"] : ["Solo"]).map((t) => (
-                <span key={t} className="font-mono text-[10px] uppercase tracking-wider text-faint border border-line rounded px-1.5 py-0.5">{t}</span>
-              ))}
+              <div className="text-xs sm:text-sm text-muted mt-0.5">{g.tagline}</div>
+              <div className="hidden sm:block font-mono text-[11px] uppercase tracking-wider text-faint mt-2">
+                {g.kind === "versus" ? `${g.players![0] === g.players![1] ? g.players![0] : `${g.players![0]}–${g.players![1]}`} players · AI · Online` : "Solo"}
+              </div>
             </div>
           </Link>
         ))}
