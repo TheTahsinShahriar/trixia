@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 
 type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "skipall" | "discall" | "roulette";
 type Card = { c: number; k: Kind }; // c = -1 for wild cards
-type Mode = "classic" | "ruthless";
+type Mode = "classic" | "ruthless" | "allwild";
 type S = {
   players: number; mode: Mode | null; rng: number;
   hands: number[][]; pile: number[]; discard: number[];
@@ -27,6 +27,12 @@ const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
 
 function build(mode: Mode): Card[] {
   const d: Card[] = [];
+  // All Wild: 112 cards, every one wild, so anything goes on anything. Only the actions matter.
+  if (mode === "allwild") {
+    for (const [k, n] of [["wild", 26], ["skip", 22], ["rev", 22], ["+2", 22], ["+4", 12], ["skipall", 8]] as [Kind, number][])
+      for (let i = 0; i < n; i++) d.push({ c: -1, k });
+    return d;
+  }
   for (let c = 0; c < 4; c++) {
     d.push({ c, k: 0 });
     for (let n = 1; n <= 9; n++) d.push({ c, k: n }, { c, k: n });
@@ -37,7 +43,7 @@ function build(mode: Mode): Card[] {
   for (const k of wilds) for (let i = 0; i < 4; i++) d.push({ c: -1, k });
   return d;
 }
-const DECKS: Record<Mode, Card[]> = { classic: build("classic"), ruthless: build("ruthless") };
+const DECKS: Record<Mode, Card[]> = { classic: build("classic"), ruthless: build("ruthless"), allwild: build("allwild") };
 const cardOf = (s: S, id: number) => DECKS[s.mode!][id];
 
 /* ---------- rules ---------- */
@@ -108,9 +114,9 @@ export const game: TurnGame<S, M> = {
       [s.pile, s.rng] = shuffle(DECKS[m.setup].map((_, i) => i), s.rng);
       for (let p = 0; p < s.players; p++) s.hands[p] = s.pile.splice(-7);
       // Flip until a plain number card starts the discard pile.
-      const first = s.pile.findLastIndex((id) => typeof DECKS[m.setup][id].k === "number");
+      const first = s.pile.findLastIndex((id) => typeof DECKS[m.setup][id].k === "number" || DECKS[m.setup][id].k === "wild");
       s.discard = s.pile.splice(first, 1);
-      s.color = DECKS[m.setup][s.discard[0]].c;
+      s.color = Math.max(0, DECKS[m.setup][s.discard[0]].c);
       s.log = "Cards dealt";
       return s;
     }
@@ -169,7 +175,7 @@ export const game: TurnGame<S, M> = {
       do got = drawCards(s, victim, 1); while (got.length && cardOf(s, got[0]).c !== s.color);
       steps = 2;
     } else if (dn) {
-      if (s.mode === "classic") { drawCards(s, next(s, me), dn); steps = 2; }
+      if (s.mode !== "ruthless") { drawCards(s, next(s, me), dn); steps = 2; }
       else { s.penalty += dn; s.stackMin = dn; }
     }
     if (!s.hands[me].length) { s.winner = me; return s; }
@@ -180,7 +186,7 @@ export const game: TurnGame<S, M> = {
   },
 
   ai(s) {
-    if (s.mode === null) return { setup: Math.random() < 0.5 ? "classic" : "ruthless" };
+    if (s.mode === null) return { setup: (["classic", "ruthless", "allwild"] as const)[Math.floor(Math.random() * 3)] };
     const hand = s.hands[s.turn];
     const ok = hand.filter((id) => playable(s, id));
     if (!ok.length) return s.drew !== null ? { pass: true } : { draw: true };
@@ -251,16 +257,17 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
   const modes: [Mode, string, string][] = [
     ["classic", "Classic", "Match colour or number. Skip, reverse, +2 and wild +4."],
     ["ruthless", "Ruthless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
+    ["allwild", "All Wild", "Every card is wild: you can always play. Skips, reverses, +2, +4 and skip all."],
   ];
   return (
-    <div className="flex flex-col items-center gap-4 w-[min(100cqw,560px)]">
+    <div className="flex flex-col items-center gap-4 w-[min(100cqw,760px)]">
       <p className="text-muted text-sm">{canPick ? "Pick a mode" : "Waiting for the first player to pick a mode…"}</p>
-      <div className="grid sm:grid-cols-2 gap-3 w-full">
+      <div className="grid sm:grid-cols-3 gap-3 w-full">
         {modes.map(([id, name, blurb], i) => (
           <button key={id} disabled={!canPick} onClick={() => onMove({ setup: id })}
             className="text-left rounded-xl border border-line p-4 flex flex-col gap-3 hover:border-line-strong hover:bg-white/[0.03] transition-colors disabled:opacity-60 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
             <div className="flex [--cw:44px]">
-              {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
+              {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : id === "allwild" ? [{ c: -1, k: "skip" }, { c: -1, k: "+2" }, { c: -1, k: "rev" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
                 <CardView key={j} card={c as Card} className={j ? "-ml-3" : ""} style={{ rotate: `${(j - 1) * 8}deg` }} />
               ))}
             </div>
@@ -287,7 +294,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const top = s.discard.slice(-4);
 
   const playCard = (id: number) => {
-    if (cardOf(s, id).c === -1) setChoosing(id);
+    if (cardOf(s, id).c === -1 && s.mode !== "allwild") setChoosing(id);
     else onMove({ play: id });
   };
 
@@ -334,7 +341,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           })}
         </div>
         <div className="flex flex-col items-center gap-2 text-xs text-muted">
-          <span className="w-7 h-7 rounded-full border-2 border-white transition-colors" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />
+          {s.mode !== "allwild" && <span className="w-7 h-7 rounded-full border-2 border-white transition-colors" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />}
           <Icon name={s.dir === 1 ? "rotate_right" : "rotate_left"} size={20} />
           {s.penalty > 0 && <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 font-semibold anim-land" key={s.penalty}>+{s.penalty}</span>}
         </div>

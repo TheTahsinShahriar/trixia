@@ -13,7 +13,7 @@ export const GAMES: GameMeta[] = [
   { id: "ludo", name: "Ludo", tagline: "Roll, race & capture, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "carrom", name: "Carrom", tagline: "Flick, pocket & cover the queen", kind: "versus", players: [2, 2] },
   { id: "snakes-ladders", name: "Snakes & Ladders", tagline: "Four maps, 2 to 4 players", kind: "versus", players: [2, 4] },
-  { id: "last-card", name: "Last Card", tagline: "Match colours, shed your hand. Classic or Ruthless", kind: "versus", players: [2, 4] },
+  { id: "last-card", name: "Last Card", tagline: "Match colours, shed your hand. Classic, Ruthless or All Wild", kind: "versus", players: [2, 4] },
   { id: "reversi", name: "Reversi", tagline: "Flank and flip", kind: "versus", players: [2, 2] },
   { id: "mancala", name: "Mancala", tagline: "Sow seeds, capture, fill your store", kind: "versus", players: [2, 2] },
   { id: "dots-boxes", name: "Dots and Boxes", tagline: "Close boxes, 2 to 4 players", kind: "versus", players: [2, 4] },
