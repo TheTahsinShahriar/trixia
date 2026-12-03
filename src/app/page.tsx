@@ -1,4 +1,4 @@
-import { GAMES } from "@/games/registry";
+import { GROUPS, gamesIn } from "@/games/registry";
 import { JoinRoom } from "@/components/JoinRoom";
 import { GameGrid } from "@/components/GameGrid";
 import { Icon } from "@/components/Icon";
@@ -23,8 +23,7 @@ export default function Home() {
       </section>
 
       <div className="max-w-6xl mx-auto px-6 py-16 flex flex-col gap-16">
-        <GameGrid id="board" title="Board games" desc="Play the computer, pass and play, or play online." games={GAMES.filter((g) => g.kind === "versus")} />
-        <GameGrid id="puzzles" title="Puzzles" desc="Single-player, with fresh puzzles every time." games={GAMES.filter((g) => g.kind === "puzzle")} />
+        {GROUPS.map((g) => <GameGrid key={g.id} id={g.id === "puzzle" ? "puzzles" : g.id} title={g.title} desc={g.desc} games={gamesIn(g.id)} />)}
       </div>
       <footer className="border-t border-line">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between text-sm text-faint">

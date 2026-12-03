@@ -39,3 +39,21 @@ export const GAMES: GameMeta[] = [
 ];
 
 export const gameMeta = (id: string) => GAMES.find((g) => g.id === id);
+
+/** How games are grouped across the app (sidebar, home, the games page, rooms). */
+export type Group = "board" | "card" | "dice" | "puzzle";
+export const GROUPS: { id: Group; title: string; desc: string; href: string }[] = [
+  { id: "board", title: "Board games", desc: "Strategy and race games. Play the computer, pass and play, or play online.", href: "/games#board" },
+  { id: "card", title: "Card games", desc: "Shedding, trick-taking and rummy games, 2 to 4 players.", href: "/games#card" },
+  { id: "dice", title: "Dice and tiles", desc: "Roll, match and score.", href: "/games#dice" },
+  { id: "puzzle", title: "Puzzles", desc: "Single-player, with fresh puzzles every time.", href: "/puzzles" },
+];
+const CARD = ["last-card", "flip", "crazy-eights", "go-fish", "hearts", "spades", "gin-rummy"];
+const DICE = ["yacht", "dominoes"];
+export const groupOf = (g: GameMeta): Group => (g.kind === "puzzle" ? "puzzle" : CARD.includes(g.id) ? "card" : DICE.includes(g.id) ? "dice" : "board");
+export const gamesIn = (group: Group) => {
+  const list = GAMES.filter((g) => groupOf(g) === group);
+  // Card and dice games in a deliberate order (closest relatives together); the rest keep the registry order.
+  const order = group === "card" ? CARD : group === "dice" ? DICE : null;
+  return order ? order.map((id) => list.find((g) => g.id === id)!).filter(Boolean) : list;
+};

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { gameMeta } from "@/games/registry";
+import { GROUPS, gameMeta, groupOf } from "@/games/registry";
 import { LocalMatch } from "@/components/LocalMatch";
 import { JoinRoom } from "@/components/JoinRoom";
 import { GameStage } from "@/components/GameStage";
@@ -28,6 +28,7 @@ const SIDES: Record<string, [string, string]> = {
 
 export function PlayClient({ id }: { id: string }) {
   const meta = gameMeta(id)!;
+  const group = GROUPS.find((g) => g.id === groupOf(meta))!;
   const [mode, setMode] = useState<null | "ai" | "local">(null);
   const [players, setPlayers] = useState(meta.players?.[0] ?? 2);
   const [round, setRound] = useState(0);
@@ -39,7 +40,7 @@ export function PlayClient({ id }: { id: string }) {
   return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
       <div className="flex items-center gap-2 text-sm text-muted">
-        <Link href={meta.kind === "puzzle" ? "/puzzles" : "/games"} className="hover:text-fg transition-colors">{meta.kind === "puzzle" ? "Puzzles" : "Board games"}</Link>
+        <Link href={group.href} className="hover:text-fg transition-colors">{group.title}</Link>
         <Icon name="chevron_right" size={16} className="text-faint" />
         <span className="text-fg flex items-center gap-1.5"><GameIcon id={id} size={16} />{meta.name}</span>
       </div>

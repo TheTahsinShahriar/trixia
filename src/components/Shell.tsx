@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GAMES } from "@/games/registry";
+import { GAMES, GROUPS, gamesIn } from "@/games/registry";
 import { useProfile } from "@/lib/profile";
 import { GameIcon } from "./GameIcon";
 import { Avatar } from "./Avatar";
@@ -47,9 +47,9 @@ function Sidebar() {
           <Item href="/online" active={path === "/online" || path.startsWith("/room")}><Icon name="public" size={20} /> Play online</Item>
           <Item href="/profile" active={path === "/profile"}><Icon name="person" size={20} fill={path === "/profile"} /> Profile</Item>
         </Group>
-        {(["versus", "puzzle"] as const).map((k) => (
-          <Group key={k} title={k === "versus" ? "Board games" : "Puzzles"}>
-            {GAMES.filter((g) => g.kind === k).map((g) => (
+        {GROUPS.map((grp) => (
+          <Group key={grp.id} title={grp.title}>
+            {gamesIn(grp.id).map((g) => (
               <Item key={g.id} href={`/play/${g.id}`} active={path === `/play/${g.id}`}>
                 <GameIcon id={g.id} size={18} className="shrink-0" />
                 {g.name}

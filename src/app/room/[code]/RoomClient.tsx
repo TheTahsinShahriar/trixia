@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GAMES, gameMeta } from "@/games/registry";
+import { GROUPS, gameMeta, gamesIn } from "@/games/registry";
 import { VERSUS } from "@/games/versus";
 import { MatchView } from "@/components/MatchView";
 import { GameStage } from "@/components/GameStage";
@@ -287,16 +287,23 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           <div className="p-2">
             <div className="label px-2 pt-2 pb-2">{room.game ? "Switch game" : "Pick a game"}</div>
             <div className="flex flex-col">
-              {GAMES.filter((x) => x.kind === "versus").map((x) => {
+              {GROUPS.filter((grp) => grp.id !== "puzzle").map((grp) => (
+                <div key={grp.id} className="flex flex-col">
+                  <div className="px-2 pt-3 pb-1 text-xs text-faint">{grp.title}</div>
+              {gamesIn(grp.id).map((x) => {
                 const seats = Math.min(room.members.length, x.players![1]);
+                const short = room.members.length < Math.max(2, x.players![0]); // e.g. Hearts and Spades need four
                 return (
-                  <button key={x.id} disabled={room.members.length < 2} onClick={() => start(x.id, seats)}
+                  <button key={x.id} disabled={short} onClick={() => start(x.id, seats)} title={short ? `Needs ${x.players![0]} players` : undefined}
                     className={`h-9 px-2 rounded-md flex items-center gap-2.5 text-sm text-left disabled:opacity-40 transition-colors ${room.game === x.id ? "bg-white/[0.07]" : "hover:bg-white/[0.04] text-muted hover:text-fg"}`}>
                     <GameIcon id={x.id} size={17} className="shrink-0 opacity-80" />
                     {x.name}
+                    {short && x.players![0] > 2 && <span className="ml-auto text-xs text-faint">{x.players![0]} players</span>}
                   </button>
                 );
               })}
+                </div>
+              ))}
             </div>
           </div>
         )}
