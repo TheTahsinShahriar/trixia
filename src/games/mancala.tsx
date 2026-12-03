@@ -75,12 +75,13 @@ export const game: TurnGame<S, M> = {
   aiDelay: (s) => 500 + (s.last?.path.length ?? 0) * 90,
 };
 
+/** Seeds sized against their pit (the pit is a size container), so they grow with the board. */
 function Seeds({ n, big }: { n: number; big?: boolean }) {
   const shown = Math.min(n, big ? 24 : 14);
   return (
-    <div className="absolute inset-0 flex flex-wrap content-center justify-center gap-[3px] p-[18%]">
+    <div className="absolute inset-0 flex flex-wrap content-center justify-center gap-[3%] p-[17%]">
       {[...Array(shown)].map((_, i) => (
-        <span key={i} className="w-[max(5px,1.1cqw)] aspect-square rounded-full shadow-[inset_0_-1px_0_rgb(0_0_0/0.25)]"
+        <span key={i} className={`${big ? "w-[max(7px,min(15cqw,15cqh))]" : "w-[max(6px,17cqw)]"} aspect-square rounded-full shadow-[inset_0_-1px_0_rgb(0_0_0/0.3),0_1px_1px_rgb(0_0_0/0.3)]`}
           style={{ background: ["#e5484d", "#ffb224", "#30a46c", "#3e63dd", "#f4f5f7"][(i * 7) % 5] }} />
       ))}
     </div>
@@ -109,25 +110,32 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
   const top = flip ? [5, 4, 3, 2, 1, 0] : [12, 11, 10, 9, 8, 7];
   const [left, right] = flip ? [6, 13] : [13, 6];
   const can = (i: number) => !disabled && owns(state.turn, i) && state.p[i] > 0;
-  const pit = (i: number) => (
+  // Wide screens: the classic long board. Phones: the same board turned upright (a quarter turn
+  // clockwise), so pits get twice the room. Each cell carries both placements as CSS variables.
+  const place = (h: [string, string], v: [string, string]) =>
+    ({ "--hr": h[0], "--hc": h[1], "--vr": v[0], "--vc": v[1] }) as React.CSSProperties;
+  const at = "[grid-row:var(--hr)] [grid-column:var(--hc)] max-sm:[grid-row:var(--vr)] max-sm:[grid-column:var(--vc)]";
+  const pit = (i: number, k: number, row: "top" | "bottom") => (
     <button key={i} disabled={!can(i)} onClick={() => onMove(i)}
-      className={`relative aspect-square rounded-full bg-[#5b3f2a] shadow-[inset_0_3px_8px_rgb(0_0_0/0.45)] transition-all ${can(i) ? "hover:ring-2 hover:ring-white/50 cursor-pointer" : ""} ${state.last?.captured === i || state.last?.pit === i ? "ring-1 ring-white/25" : ""}`}>
+      style={row === "top" ? place(["1", `${k + 2}`], [`${k + 2}`, "2"]) : place(["2", `${k + 2}`], [`${k + 2}`, "1"])}
+      className={`${at} @container relative aspect-square rounded-full bg-[#5b3f2a] shadow-[inset_0_3px_8px_rgb(0_0_0/0.45)] transition-all ${can(i) ? "hover:ring-2 hover:ring-white/50 active:scale-95 cursor-pointer" : ""} ${state.last?.captured === i || state.last?.pit === i ? "ring-1 ring-white/25" : ""}`}>
       <Seeds n={shownP[i]} />
-      <span className="absolute -bottom-0.5 inset-x-0 text-center text-[11px] text-white/70 font-medium">{shownP[i]}</span>
+      <span className="absolute bottom-[3%] inset-x-0 text-center text-[clamp(12px,19cqw,18px)] leading-none text-white/80 font-semibold tabular-nums">{shownP[i]}</span>
     </button>
   );
-  const bank = (i: number) => (
-    <div className="relative row-span-2 rounded-full bg-[#5b3f2a] shadow-[inset_0_3px_8px_rgb(0_0_0/0.45)]">
+  const bank = (i: number, side: "left" | "right") => (
+    <div style={side === "left" ? place(["1 / 3", "1"], ["1", "1 / 3"]) : place(["1 / 3", "8"], ["8", "1 / 3"])}
+      className={`${at} [container-type:size] relative rounded-full bg-[#5b3f2a] shadow-[inset_0_3px_8px_rgb(0_0_0/0.45)] max-sm:min-h-14`}>
       <Seeds n={shownP[i]} big />
-      <span key={shownP[i]} className="absolute bottom-2 inset-x-0 text-center text-sm text-white font-semibold anim-land">{shownP[i]}</span>
+      <span key={shownP[i]} className="absolute bottom-[6%] max-sm:bottom-auto max-sm:top-1/2 max-sm:-translate-y-1/2 max-sm:right-[8%] max-sm:left-auto inset-x-0 text-center text-[clamp(15px,3cqw,24px)] text-white font-semibold tabular-nums anim-land">{shownP[i]}</span>
     </div>
   );
   return (
-    <div className="w-[min(100cqw,760px)] rounded-[28px] bg-[#7a5636] p-[2.5%] border border-line-strong grid grid-cols-[1fr_repeat(6,minmax(0,1fr))_1fr] grid-rows-2 gap-[1.5%]">
-      {bank(left)}
-      {top.map(pit)}
-      {bank(right)}
-      {bottom.map(pit)}
+    <div className="w-[min(100cqw,1000px,calc((100cqh-60px)*3.6))] max-sm:w-[min(100cqw,calc((100cqh-180px)*0.34),340px)] rounded-[28px] bg-[#7a5636] p-[2.5%] max-sm:p-[5%] border border-line-strong grid grid-cols-[1fr_repeat(6,minmax(0,1fr))_1fr] grid-rows-2 max-sm:grid-cols-2 max-sm:grid-rows-[auto_repeat(6,auto)_auto] gap-[1.5%] max-sm:gap-[4%]">
+      {bank(left, "left")}
+      {top.map((i, k) => pit(i, k, "top"))}
+      {bank(right, "right")}
+      {bottom.map((i, k) => pit(i, k, "bottom"))}
     </div>
   );
 }

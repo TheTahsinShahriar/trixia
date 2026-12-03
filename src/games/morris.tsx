@@ -120,14 +120,14 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
     else if (sel !== null && targets.has(i)) { onMove({ from: sel, to: i }); setSel(null); }
   };
   const tray = (p: number) => (
-    <div className="flex gap-1 h-4 items-center">
-      {[...Array(state.hand[p])].map((_, k) => <span key={k} className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ background: PIECE[p] }} />)}
+    <div className="flex gap-1.5 h-6 items-center">
+      {[...Array(state.hand[p])].map((_, k) => <span key={k} className="w-[clamp(14px,2.6cqw,20px)] aspect-square rounded-full border border-white/20 shadow-[0_1px_2px_rgb(0_0_0/0.4)]" style={{ background: PIECE[p] }} />)}
     </div>
   );
   return (
     <div className="flex flex-col items-center gap-3">
       {tray(1)}
-      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-120px),560px)] rounded-lg border border-line-strong select-none" style={{ background: "#2b3036" }}>
+      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-130px),620px)] rounded-lg border border-line-strong select-none" style={{ background: "#2b3036" }}>
         <g stroke="#7d8b99" strokeWidth="0.7" fill="none">
           {[0, 1, 2].map((r) => <rect key={r} x={8 + r * 14} y={8 + r * 14} width={84 - r * 28} height={84 - r * 28} />)}
           <path d="M50 8V36M50 64V92M8 50H36M64 50H92" />
@@ -137,8 +137,8 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
           const target = targets.has(i);
           return (
             <g key={i} onClick={() => click(i)} className={target || movable.has(i) ? "cursor-pointer" : ""}>
-              <circle cx={x} cy={y} r="4.5" fill="transparent" />
-              {c === null && <circle cx={x} cy={y} r={target ? 1.8 : 1.3} fill={target ? "#e9a93c" : "#7d8b99"} />}
+              <circle cx={x} cy={y} r="6" fill="transparent" />
+              {c === null && <circle cx={x} cy={y} r={target ? 2.2 : 1.6} fill={target ? "#e9a93c" : "#7d8b99"} />}
               {c !== null && (
                 <g className={state.last.includes(i) ? "anim-land" : ""} style={{ transformBox: "fill-box", transformOrigin: "center" }}>
                   <circle cx={x} cy={y + 0.5} r="4.4" fill="black" opacity="0.3" />

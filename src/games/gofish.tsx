@@ -98,15 +98,15 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const log = s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1));
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(54px,10cqw,84px)]">
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,96px)]">
       <div className="flex flex-wrap justify-center gap-x-10 gap-y-4">
         {others.map((p) => {
           const target = myTurn && rank !== null && s.hands[p].length > 0;
           return (
             <button key={p} disabled={!target} onClick={() => ask(p)}
               className={`flex flex-col items-center gap-2 rounded-xl p-2 transition-colors ${target ? "ring-2 ring-[#4b6fd6]/70 hover:bg-white/[0.04] cursor-pointer" : ""}`}>
-              <div className="flex h-14 [--cw:36px]">
-                {[...Array(Math.min(s.hands[p].length, 10))].map((_, j) => <PlayingCard key={j} className={j ? "-ml-7" : ""} />)}
+              <div className="flex [--cw:clamp(36px,6cqw,48px)]">
+                {[...Array(Math.min(s.hands[p].length, 10))].map((_, j) => <PlayingCard key={j} className={j ? "-ml-[calc(var(--cw)*0.74)]" : ""} />)}
               </div>
               <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
                 {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}

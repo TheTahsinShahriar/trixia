@@ -114,7 +114,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   };
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,820px)] [--dw:clamp(26px,5cqw,40px)]">
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,820px)] [--dw:clamp(30px,6.2cqw,54px)]">
       <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm">
         {[...Array(s.players).keys()].filter((p) => p !== viewer).map((p) => (
           <span key={p} className={`flex items-center gap-2 ${s.turn === p ? "text-fg" : "text-muted"}`}>

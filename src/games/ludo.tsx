@@ -142,7 +142,7 @@ const PIPS: Record<number, [number, number][]> = {
 };
 
 /** Flat die. While rolling it tumbles and flickers through random faces, then lands on the value. */
-export function Die({ value, rolling, color }: { value: number | null; rolling: boolean; color: string }) {
+export function Die({ value, rolling, color, size = "w-16 h-16" }: { value: number | null; rolling: boolean; color: string; size?: string }) {
   const [face, setFace] = useState(1);
   useEffect(() => {
     if (!rolling) return;
@@ -151,7 +151,7 @@ export function Die({ value, rolling, color }: { value: number | null; rolling: 
   }, [rolling]);
   const v = rolling ? face : value;
   return (
-    <div className={`w-12 h-12 ${rolling ? "anim-tumble" : value ? "anim-land" : ""}`} key={rolling ? "r" : `v${value}`}>
+    <div className={`${size} shrink-0 ${rolling ? "anim-tumble" : value ? "anim-land" : ""}`} key={rolling ? "r" : `v${value}`}>
       <svg viewBox="0 0 100 100" className="w-full h-full">
         <rect x="3" y="3" width="94" height="94" rx="22" fill="#eef1f4" stroke={color} strokeWidth="6" />
         {(v ? PIPS[v] : []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="8.5" fill="#1f2328" />)}

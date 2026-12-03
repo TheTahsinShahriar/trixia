@@ -213,9 +213,13 @@ const GLYPH: Partial<Record<string, string>> = { skip: "block", rev: "sync_alt",
 
 function Face({ k, small }: { k: Kind; small?: boolean }) {
   const icon = typeof k === "string" ? GLYPH[k] : undefined;
-  if (icon) return <Icon name={icon} size={small ? 12 : 30} fill />;
+  // Sized against the card width (--cw), so faces stay legible at every card size.
+  if (icon) return (
+    <span aria-hidden className="material-symbols-rounded select-none leading-none block"
+      style={{ fontSize: small ? "calc(var(--cw) * 0.17)" : "calc(var(--cw) * 0.42)", fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>{icon}</span>
+  );
   const txt = typeof k === "number" ? String(k) : k.replace("w", "");
-  return <span className={small ? "text-[11px] font-bold" : "text-[28px] font-bold tracking-tight"}>{txt}</span>;
+  return <span className={small ? "text-[calc(var(--cw)*0.16)] font-bold leading-none" : "text-[calc(var(--cw)*0.38)] font-bold tracking-tight leading-none"}>{txt}</span>;
 }
 
 export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
@@ -223,7 +227,7 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
   if (!card) return (
     <div className={`${base} bg-[#1f2328] border-2 border-white/90 flex items-center justify-center ${className}`} style={style}>
       <div className="absolute inset-[5px] rounded-[6px] bg-[repeating-linear-gradient(45deg,#2b3138_0_4px,#252a30_4px_8px)]" />
-      <span className="relative text-[10px] font-semibold text-white/80 tracking-tight">Trixia</span>
+      <span className="relative text-[calc(var(--cw)*0.15)] font-semibold text-white/80 tracking-tight">Trixia</span>
     </div>
   );
   const wild = card.c === -1;
@@ -237,8 +241,8 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
         style={wild ? { background: `conic-gradient(${CARD_COLORS[0]} 0 25%, ${CARD_COLORS[1]} 0 50%, ${CARD_COLORS[2]} 0 75%, ${CARD_COLORS[3]} 0)` } : undefined}>
         <span className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]"><Face k={card.k} /></span>
       </div>
-      <span className="absolute top-1 left-1.5"><Face k={card.k} small /></span>
-      <span className="absolute bottom-1 right-1.5 rotate-180"><Face k={card.k} small /></span>
+      <span className="absolute top-[5%] left-[9%]"><Face k={card.k} small /></span>
+      <span className="absolute bottom-[5%] right-[9%] rotate-180"><Face k={card.k} small /></span>
     </Tag>
   );
 }
@@ -291,12 +295,12 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const others = [...Array(s.players).keys()].map((i) => (viewer + 1 + i) % s.players).filter((p) => p !== viewer);
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,760px)] [--cw:clamp(52px,10cqw,78px)]">
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,760px)] [--cw:clamp(58px,11cqw,96px)]">
       <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
         {others.map((p) => (
           <div key={p} className={`flex flex-col items-center gap-1.5 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}>
-            <div className="flex h-12 [--cw:32px]">
-              {[...Array(Math.min(s.hands[p].length, 9))].map((_, j) => <CardView key={j} className={j ? "-ml-6" : ""} />)}
+            <div className="flex [--cw:clamp(34px,5.6cqw,46px)]">
+              {[...Array(Math.min(s.hands[p].length, 9))].map((_, j) => <CardView key={j} className={j ? "-ml-[calc(var(--cw)*0.74)]" : ""} />)}
             </div>
             <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
               {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}

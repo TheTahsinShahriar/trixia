@@ -130,7 +130,7 @@ export function MapBoard({ map, children, className }: { map: number; children?:
         return (
           <g key={n}>
             <rect x={x * 10} y={y * 10} width="10" height="10" fill={n === 100 ? "#e3c46e" : m.tint[(x + y) % 2]} />
-            <text x={x * 10 + 1.1} y={y * 10 + 3} fontSize="2.3" fill="#5f6b78" fontFamily="var(--font-geist-mono)">{n}</text>
+            <text x={x * 10 + 1.1} y={y * 10 + 3.4} fontSize="3" fill="#5f6b78" fontFamily="var(--font-geist-mono)">{n}</text>
           </g>
         );
       })}

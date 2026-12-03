@@ -44,7 +44,7 @@ export function GameStage({ title, toolbar, children }: { title: React.ReactNode
       </div>
       {/* Size container: boards size themselves with cqw/cqh so they always fit, including fullscreen. */}
       <div className="flex-1 min-h-0 p-3 sm:p-6 bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.03),transparent_70%)]">
-        <div className="w-full h-full [container-type:size] flex items-center justify-center overflow-auto">{children}</div>
+        <div className="w-full h-full [container-type:size] flex items-center-safe justify-center-safe overflow-auto">{children}</div>
       </div>
     </div>
   );

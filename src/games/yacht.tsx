@@ -127,17 +127,21 @@ export function Board({ state, onMove, disabled, names, players }: BoardProps<S,
   const color = SEAT_COLORS[state.turn % 4];
 
   return (
-    <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 w-[min(100cqw,860px)]">
-      <div className="flex flex-col items-center gap-4 lg:pt-10 lg:w-72 shrink-0">
-        <div className="flex gap-2">
-          {state.dice.map((v, i) => (
-            <button key={i} disabled={disabled || state.rolls === 0 || rolling} onClick={() => setHeld((h) => h.map((x, j) => (j === i ? !x : x)))}
-              className={`transition-transform ${held[i] && state.rolls > 0 ? "-translate-y-2" : ""}`} aria-label={`Die ${i + 1}: ${v}${held[i] ? ", kept" : ""}`}>
-              <Die value={state.rolls ? v : null} rolling={rolling && !(held[i] && state.rolls > 0)} color={held[i] && state.rolls > 0 ? "#e6e8eb" : color} />
-            </button>
-          ))}
+    <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 w-[min(100cqw,980px)]">
+      <div className="flex flex-col items-center gap-4 lg:pt-10 shrink-0">
+        <div className="flex gap-[clamp(6px,1.6cqw,12px)] pt-3">
+          {state.dice.map((v, i) => {
+            const kept = held[i] && state.rolls > 0;
+            return (
+              <button key={i} disabled={disabled || state.rolls === 0 || rolling} onClick={() => setHeld((h) => h.map((x, j) => (j === i ? !x : x)))}
+                className={`relative transition-transform ${kept ? "-translate-y-3" : "enabled:hover:-translate-y-1"}`} aria-label={`Die ${i + 1}: ${v}${held[i] ? ", kept" : ""}`}>
+                <Die value={state.rolls ? v : null} rolling={rolling && !kept} color={kept ? "#e6e8eb" : color} size="w-[clamp(52px,13cqw,72px)] h-[clamp(52px,13cqw,72px)] lg:w-[clamp(52px,6.4cqw,64px)] lg:h-[clamp(52px,6.4cqw,64px)]" />
+                {kept && <span className="absolute -bottom-4 inset-x-0 text-center text-[11px] font-medium text-fg/80">Kept</span>}
+              </button>
+            );
+          })}
         </div>
-        <p className="text-xs text-muted h-4">{state.rolls > 0 && !disabled && state.rolls < 3 ? "Tap dice to keep them" : ""}</p>
+        <p className="text-sm text-muted h-5 mt-1">{state.rolls > 0 && !disabled && state.rolls < 3 ? "Tap dice to keep them" : ""}</p>
         <button onClick={roll} disabled={!canRoll} className="btn-primary min-w-40">
           {rolling ? "Rolling…" : state.rolls === 0 ? "Roll" : state.rolls < 3 ? `Roll again (${3 - state.rolls} left)` : "Pick a box"}
         </button>
@@ -145,7 +149,7 @@ export function Board({ state, onMove, disabled, names, players }: BoardProps<S,
       </div>
 
       <div className="flex-1 w-full overflow-x-auto">
-        <table className="w-full text-sm border-separate border-spacing-0">
+        <table className="w-full text-sm sm:text-[15px] border-separate border-spacing-0">
           <thead>
             <tr>
               <th className="text-left font-normal text-muted py-2 pr-3" />
@@ -157,7 +161,7 @@ export function Board({ state, onMove, disabled, names, players }: BoardProps<S,
           <tbody>
             {CATS.map((c, k) => (
               <tr key={c.id} className={k === 6 ? "[&>td]:border-t [&>td]:border-line-strong" : ""}>
-                <td className="py-1.5 pr-3 text-muted whitespace-nowrap">{c.name}</td>
+                <td className="py-1 pr-3 text-muted whitespace-nowrap">{c.name}</td>
                 {[...Array(players).keys()].map((p) => {
                   const v = state.scores[p][c.id];
                   const mine = p === state.turn && v === undefined && state.rolls > 0;
@@ -166,7 +170,7 @@ export function Board({ state, onMove, disabled, names, players }: BoardProps<S,
                     <td key={p} className="px-1 py-0.5 text-center">
                       {v !== undefined ? <span className="font-mono">{v}</span>
                         : mine && !disabled ? (
-                          <button onClick={() => onMove({ score: c.id })} className={`w-full h-7 rounded-md font-mono border border-dashed transition-colors ${preview ? "border-white/30 text-fg hover:bg-white/10" : "border-line text-faint hover:bg-white/5"}`}>{preview}</button>
+                          <button onClick={() => onMove({ score: c.id })} className={`w-full h-8 min-w-11 rounded-md font-mono border border-dashed transition-colors ${preview ? "border-white/30 text-fg hover:bg-white/10" : "border-line text-faint hover:bg-white/5"}`}>{preview}</button>
                         ) : mine ? <span className="font-mono text-faint">{preview}</span> : <span className="text-faint">·</span>}
                     </td>
                   );
