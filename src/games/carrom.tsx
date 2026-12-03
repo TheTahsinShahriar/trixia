@@ -1,16 +1,26 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
+import { Icon } from "@/components/Icon";
 
-// Board units: 0..1000. Coins: kind 0 = white, 1 = black, 2 = queen. Seat 0 plays white, seat 1 black.
-type Coin = { x: number; y: number; kind: number; in: boolean };
+// Board units: 0..1000. Coins: kind 0 = white, 1 = black, 2 = queen. Seat 0 shoots from the bottom, seat 1 from the top.
+// Classic: seat 0 plays white, seat 1 black; first to pocket all of theirs wins. Freestyle: any coin scores for
+// whoever pockets it (white 20, black 10, covered queen 50); most points once the board is clear wins.
+type Mode = "classic" | "freestyle";
+type Coin = { x: number; y: number; kind: number; in: boolean; by?: number };
 type Shot = { x: number; angle: number; power: number };
-type S = { coins: Coin[]; turn: number; score: [number, number]; queenPending: number | null; before: Coin[] | null; lastShot: Shot | null; shooter: number; msg: string };
-type M = { shot: Shot; result?: S }; // result: authoritative outcome computed by the shooter
+type S = {
+  mode?: Mode | null; // undefined: a game saved before modes existed (classic)
+  coins: Coin[]; turn: number; score: [number, number]; queenPending: number | null;
+  before: Coin[] | null; lastShot: Shot | null; shooter: number; msg: string;
+};
+type M = { setup: Mode } | { shot: Shot; result?: S }; // result: authoritative outcome computed by the shooter
 
 const SIZE = 1000, COIN_R = 22, STRIKER_R = 30, POCKET_R = 46, BASE = 840, BASE_MIN = 200, BASE_MAX = 800;
 const POCKETS = [[40, 40], [960, 40], [40, 960], [960, 960]];
+const VALUE = [20, 10, 50]; // freestyle points: white, black, queen
 const baselineY = (seat: number) => (seat === 0 ? BASE : SIZE - BASE);
+const modeOf = (s: S): Mode => s.mode ?? "classic";
 
 function rack(): Coin[] {
   const c: Coin[] = [{ x: 500, y: 500, kind: 2, in: false }];
@@ -83,59 +93,95 @@ function freeCentre(coins: Coin[]) {
   return { x: 500, y: 500 };
 }
 
+/** A striker spot is legal when it doesn't sit on top of a coin. */
+export const strikerFree = (coins: Coin[], x: number, seat: number) =>
+  coins.every((c) => c.in || Math.hypot(c.x - x, c.y - baselineY(seat)) >= STRIKER_R + COIN_R);
+
 function apply(s: S, m: M): S {
+  if ("setup" in m) return s.mode === null ? { ...s, mode: m.setup } : s;
+  if (s.mode === null) return s;
   if (m.result) return m.result;
-  const seat = s.turn, mine = seat, theirs = 1 - seat;
-  const { coins, strikerIn } = simulate(s.coins, seat, m.shot);
+  const seat = s.turn, mode = modeOf(s);
+  const sim = simulate(s.coins, seat, m.shot);
+  // Remember who pocketed each coin (freestyle scoring and fouls need it).
+  const coins: Coin[] = sim.coins.map((c, i) => ({ ...c, by: s.coins[i].in ? s.coins[i].by : c.in ? seat : undefined }));
   const newly = coins.filter((c, i) => c.in && !s.coins[i].in);
   const score: [number, number] = [...s.score];
   let queenPending = s.queenPending;
-  let keep = false;
-  let msg = "";
-  const ownIn = newly.filter((c) => c.kind === mine).length;
-  score[mine] += ownIn;
-  score[theirs] += newly.filter((c) => c.kind === theirs).length;
-  if (ownIn) keep = true;
-  if (newly.some((c) => c.kind === 2)) { queenPending = seat; keep = true; msg = "Queen pocketed! Cover it with your next coin."; }
-  if (s.queenPending === seat && !newly.some((c) => c.kind === 2)) {
-    if (ownIn) { score[mine] += 3; queenPending = null; msg = "Queen covered! +3"; }
-    else { const q = coins.find((c) => c.kind === 2)!; Object.assign(q, freeCentre(coins), { in: false }); queenPending = null; msg = "Queen not covered, back to centre."; }
+  let keep = false, msg = "";
+  const queenIn = newly.some((c) => c.kind === 2);
+  // A coin that can cover the queen: your colour in classic, any coin in freestyle.
+  const covers = newly.filter((c) => c.kind !== 2 && (mode === "freestyle" || c.kind === seat));
+
+  if (mode === "classic") {
+    score[seat] += newly.filter((c) => c.kind === seat).length;
+    score[1 - seat] += newly.filter((c) => c.kind === 1 - seat).length;
+  } else {
+    for (const c of newly) if (c.kind !== 2) score[seat] += VALUE[c.kind];
   }
-  if (strikerIn) {
+  if (covers.length) keep = true;
+  if (queenIn) { queenPending = seat; keep = true; msg = "Queen pocketed! Cover it with your next coin."; }
+  if (s.queenPending === seat && !queenIn) {
+    if (covers.length) { score[seat] += mode === "classic" ? 3 : VALUE[2]; queenPending = null; msg = `Queen covered! +${mode === "classic" ? 3 : VALUE[2]}`; }
+    else { const q = coins.find((c) => c.kind === 2)!; Object.assign(q, freeCentre(coins), { in: false, by: undefined }); queenPending = null; msg = "Queen not covered, back to the centre."; }
+  }
+  // Freestyle: the queen went in last with nothing left to cover it, so it counts straight away.
+  if (mode === "freestyle" && queenPending === seat && coins.every((c) => c.in || c.kind === 2)) {
+    score[seat] += VALUE[2]; queenPending = null; msg = `Queen pocketed last! +${VALUE[2]}`;
+  }
+  if (sim.strikerIn) {
     msg = "Foul! Striker pocketed.";
     keep = false;
-    const back = coins.find((c) => c.in && c.kind === mine);
-    if (back) { Object.assign(back, freeCentre(coins), { in: false }); score[mine]--; }
+    // Penalty: one coin you've pocketed comes back to the centre.
+    const back = mode === "classic"
+      ? coins.find((c) => c.in && c.kind === seat)
+      : [...coins].reverse().find((c) => c.in && c.by === seat && c.kind !== 2);
+    if (back) {
+      Object.assign(back, freeCentre(coins), { in: false, by: undefined });
+      score[seat] -= mode === "classic" ? 1 : VALUE[back.kind];
+    }
   }
-  return { coins, turn: keep ? seat : 1 - seat, score, queenPending, before: s.coins, lastShot: m.shot, shooter: seat, msg };
+  return { ...s, coins, turn: keep ? seat : 1 - seat, score, queenPending, before: s.coins, lastShot: m.shot, shooter: seat, msg };
 }
 
 export const game: TurnGame<S, M> = {
   id: "carrom",
   minPlayers: 2,
   maxPlayers: 2,
-  init: () => ({ coins: rack(), turn: 0, score: [0, 0], queenPending: null, before: null, lastShot: null, shooter: 0, msg: "" }),
+  init: () => ({ mode: null, coins: rack(), turn: 0, score: [0, 0], queenPending: null, before: null, lastShot: null, shooter: 0, msg: "" }),
   current: (s) => s.turn,
   apply,
-  aiDelay: (s) => shotDuration(s) + 700,
+  aiDelay: (s) => (s.mode === null ? 600 : shotDuration(s) + 700),
   outcome(s): Outcome {
-    for (const k of [0, 1]) if (s.coins.filter((c) => c.kind === k).every((c) => c.in) && s.queenPending === null) return { winner: k };
-    return null;
+    if (s.mode === null) return null;
+    if (modeOf(s) === "classic") {
+      for (const k of [0, 1]) if (s.coins.filter((c) => c.kind === k).every((c) => c.in) && s.queenPending === null) return { winner: k };
+      return null;
+    }
+    if (!s.coins.every((c) => c.in) || s.queenPending !== null) return null;
+    return s.score[0] === s.score[1] ? { winner: null, draw: true } : { winner: s.score[0] > s.score[1] ? 0 : 1 };
   },
   ai(s) {
-    let best: Shot = { x: 500, angle: s.turn === 0 ? -Math.PI / 2 : Math.PI / 2, power: 30 }, bv = -Infinity;
+    if (s.mode === null) return { setup: Math.random() < 0.5 ? "classic" : "freestyle" };
+    const mode = modeOf(s), me = s.turn;
+    let best: Shot = { x: 500, angle: me === 0 ? -Math.PI / 2 : Math.PI / 2, power: 30 }, bv = -Infinity;
+    const targets = s.coins.filter((c) => !c.in && (mode === "freestyle" || c.kind !== 1 - me));
+    const unit = mode === "classic" ? 10 : 1;
     for (let i = 0; i < 160; i++) {
       const x = BASE_MIN + Math.random() * (BASE_MAX - BASE_MIN);
-      const targets = s.coins.filter((c) => !c.in && c.kind !== 1 - s.turn);
+      if (!strikerFree(s.coins, x, me)) continue;
       const t = targets[Math.floor(Math.random() * targets.length)];
       if (!t) break;
-      const angle = Math.atan2(t.y - baselineY(s.turn), t.x - x) + (Math.random() - 0.5) * 0.15;
+      const angle = Math.atan2(t.y - baselineY(me), t.x - x) + (Math.random() - 0.5) * 0.15;
       const shot = { x, angle, power: 20 + Math.random() * 26 };
       const r = apply(s, { shot });
-      const v = (r.score[s.turn] - s.score[s.turn]) * 10 - (r.score[1 - s.turn] - s.score[1 - s.turn]) * 8 + (r.msg.startsWith("Foul") ? -15 : 0) + (r.queenPending === s.turn ? 6 : 0);
+      const v = (r.score[me] - s.score[me]) * unit - (r.score[1 - me] - s.score[1 - me]) * unit * 0.8
+        + (r.msg.startsWith("Foul") ? -15 * (mode === "classic" ? 1 : 2) : 0) + (r.queenPending === me ? 6 : 0) + (r.turn === me ? 4 : 0);
       if (v > bv) [best, bv] = [shot, v];
     }
-    return { shot: best };
+    // The physics are exact, so the best of 160 tries would be a perfect shot every time.
+    // A human-sized wobble in aim and strength keeps it beatable.
+    return { shot: { x: best.x, angle: best.angle + (Math.random() - 0.5) * 0.07, power: best.power * (0.88 + Math.random() * 0.24) } };
   },
 };
 
@@ -143,10 +189,10 @@ export const game: TurnGame<S, M> = {
 const C = { frame: "#3a2a1f", surface: "#ecd3a3", line: "#9a6a3a", pocket: "#151515", white: "#f6f3ea", black: "#2a2a2a", queen: "#e5484d", striker: "#3e63dd" };
 const MAX_POWER = 48;
 
-function Piece({ x, y, r, kind, sink }: { x: number; y: number; r: number; kind: number; sink: number }) {
+function Piece({ x, y, r, kind, sink, bad }: { x: number; y: number; r: number; kind: number; sink: number; bad?: boolean }) {
   if (sink >= 1) return null;
   const k = 1 - sink * 0.85; // shrink into the pocket
-  const fill = [C.white, C.black, C.queen, C.striker][kind];
+  const fill = bad ? "#9aa4b1" : [C.white, C.black, C.queen, C.striker][kind];
   const ring = kind === 1 ? "rgb(255 255 255 / 0.22)" : "rgb(0 0 0 / 0.18)";
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`} opacity={1 - sink * 0.6}>
@@ -157,21 +203,77 @@ function Piece({ x, y, r, kind, sink }: { x: number; y: number; r: number; kind:
   );
 }
 
-export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
+/** Where the striker first touches something along a straight line: a coin (and which way it'll go) or a cushion. */
+function firstHit(coins: Coin[], x0: number, y0: number, angle: number) {
+  const dx = Math.cos(angle), dy = Math.sin(angle), R = STRIKER_R + COIN_R;
+  let t = Infinity, coin: Coin | null = null;
+  for (const c of coins) {
+    if (c.in) continue;
+    const fx = x0 - c.x, fy = y0 - c.y, b = fx * dx + fy * dy, q = fx * fx + fy * fy - R * R, disc = b * b - q;
+    if (disc < 0) continue;
+    const tt = -b - Math.sqrt(disc);
+    if (tt > 0.5 && tt < t) { t = tt; coin = c; }
+  }
+  const lo = STRIKER_R + 26, hi = SIZE - STRIKER_R - 26; // playing surface inside the frame
+  const tw = Math.min(dx > 0 ? (hi - x0) / dx : dx < 0 ? (lo - x0) / dx : Infinity, dy > 0 ? (hi - y0) / dy : dy < 0 ? (lo - y0) / dy : Infinity);
+  if (tw < t) {
+    const x = x0 + dx * tw, y = y0 + dy * tw;
+    const hitsSide = Math.abs(x - lo) < 1 || Math.abs(x - hi) < 1;
+    return { x, y, coin: null, out: hitsSide ? Math.atan2(dy, -dx) : Math.atan2(-dy, dx) };
+  }
+  const x = x0 + dx * t, y = y0 + dy * t;
+  return { x, y, coin, out: Math.atan2(coin!.y - y, coin!.x - x) };
+}
+
+function Setup({ canPick, onPick }: { canPick: boolean; onPick: (m: Mode) => void }) {
+  const modes: [Mode, string, string][] = [
+    ["classic", "Classic", "White against black. Pocket all of your coins first; the queen is worth 3 once covered."],
+    ["freestyle", "Freestyle", "Any coin is yours if you pocket it: white 20, black 10, queen 50. Most points wins."],
+  ];
+  return (
+    <div className="flex flex-col items-center gap-4 w-[min(100cqw,560px)]">
+      <p className="text-muted text-sm">{canPick ? "Pick a mode" : "Waiting for the first player to pick a mode…"}</p>
+      <div className="grid sm:grid-cols-2 gap-3 w-full">
+        {modes.map(([id, name, blurb], i) => (
+          <button key={id} disabled={!canPick} onClick={() => onPick(id)}
+            className="text-left rounded-xl border border-line p-4 flex flex-col gap-3 hover:border-line-strong hover:bg-white/[0.03] transition-colors disabled:opacity-60 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <svg viewBox="0 0 120 44" className="w-28 h-auto">
+              {(id === "classic" ? [[22, 0], [46, 1], [70, 2], [94, 0]] : [[22, 0], [46, 1], [70, 2], [94, 1]]).map(([x, k], j) => (
+                <g key={j}>
+                  <circle cx={x} cy="22" r="11" fill={[C.white, C.black, C.queen][k]} stroke="rgb(255 255 255 / 0.25)" strokeWidth={k === 1 ? 1 : 0} />
+                  {id === "freestyle" && <text x={x} y="42" textAnchor="middle" fontSize="8" fill="#8b949e">{[20, 10, 50][k]}</text>}
+                </g>
+              ))}
+            </svg>
+            <div><div className="font-medium">{name}</div><div className="text-sm text-muted mt-0.5">{blurb}</div></div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type Drag =
+  | { mode: "pending"; px: number; py: number; x0: number; y0: number } // pressed the striker; direction decides
+  | { mode: "place"; px: number; offset: number }
+  | { mode: "aim"; x0: number; y0: number; x: number; y: number; scale: number; startPx: [number, number]; nowPx: [number, number] };
+
+export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const [sx, setSx] = useState(500);
-  // Pointer interaction: "place" slides the striker along the baseline, "aim" is a slingshot pull.
-  const [drag, setDragState] = useState<null | { mode: "place" | "aim"; x0: number; y0: number; x: number; y: number }>(null);
+  const [drag, setDragState] = useState<Drag | null>(null);
   const dragRef = useRef(drag);
-  const setDrag = (d: typeof drag) => { dragRef.current = d; setDragState(d); };
+  const setDrag = (d: Drag | null) => { dragRef.current = d; setDragState(d); };
   const svg = useRef<SVGSVGElement>(null);
   const prevKey = useRef<string>("");
-  const flip = mySeats.length === 1 && mySeats[0] === 1;
+  const flip = mySeats.length === 1 && mySeats[0] === 1; // your baseline is always at the bottom
   const seat = state.turn;
   const by = baselineY(seat);
+  const mode = modeOf(state);
 
   // Play back the most recent shot whenever a new state arrives (yours, the computer's or a friend's).
   useEffect(() => {
+    if (state.mode === null) return;
     const key = JSON.stringify(state.lastShot) + JSON.stringify(state.score) + state.turn;
     if (!state.before || !state.lastShot || key === prevKey.current) { prevKey.current = key; return; }
     prevKey.current = key;
@@ -188,54 +290,110 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
     return () => { cancelAnimationFrame(raf); setFrame(null); };
   }, [state]);
 
-  const toBoard = (e: React.PointerEvent) => {
-    const r = svg.current!.getBoundingClientRect();
-    let x = ((e.clientX - r.left) / r.width) * SIZE, y = ((e.clientY - r.top) / r.height) * SIZE;
+  const busy = disabled || frame !== null;
+  const clampX = (x: number) => Math.max(BASE_MIN, Math.min(BASE_MAX, x));
+  const free = strikerFree(state.coins, sx, seat);
+
+  // Arrow keys nudge the striker (Shift for fine steps).
+  useEffect(() => {
+    if (busy || state.mode === null) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      e.preventDefault();
+      const step = (e.shiftKey ? 3 : 15) * (e.key === "ArrowRight" ? 1 : -1) * (flip ? -1 : 1);
+      setSx((x) => clampX(x + step));
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [busy, flip, state.mode]);
+
+  if (state.mode === null) return <Setup canPick={!disabled && mySeats.includes(state.turn)} onPick={(m) => onMove({ setup: m })} />;
+
+  const rect = () => svg.current!.getBoundingClientRect();
+  const toBoard = (cx: number, cy: number) => {
+    const r = rect();
+    let x = ((cx - r.left) / r.width) * SIZE, y = ((cy - r.top) / r.height) * SIZE;
     if (flip) { x = SIZE - x; y = SIZE - y; }
     return { x, y };
   };
-  const busy = disabled || frame !== null;
-  const clampX = (x: number) => Math.max(BASE_MIN, Math.min(BASE_MAX, x));
-  // Slingshot: pull away from where you pressed; the shot goes the opposite way.
-  const aimOf = (d: NonNullable<typeof drag>) => {
-    const dx = d.x0 - d.x, dy = d.y0 - d.y, dist = Math.hypot(dx, dy);
-    return { angle: Math.atan2(dy, dx), power: Math.min(MAX_POWER, dist / 5), dist };
+  // Power comes from how far you pull on screen, so it feels the same on a phone and a big monitor.
+  const fullPull = () => Math.max(110, Math.min(200, rect().width * 0.32));
+  const aimOf = (d: Extract<Drag, { mode: "aim" }>) => {
+    const px = Math.hypot(d.nowPx[0] - d.startPx[0], d.nowPx[1] - d.startPx[1]);
+    return { angle: Math.atan2(d.y0 - d.y, d.x0 - d.x), power: MAX_POWER * Math.min(1, px / d.scale), px };
   };
+  const startAim = (x0: number, y0: number, at: [number, number], now: [number, number], p: { x: number; y: number }) =>
+    setDrag({ mode: "aim", x0, y0, x: p.x, y: p.y, scale: fullPull(), startPx: at, nowPx: now });
 
   const down = (e: React.PointerEvent) => {
-    if (busy) return;
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    const p = toBoard(e);
-    const nearStriker = Math.abs(p.y - by) < 55 && Math.abs(p.x - sx) < 70;
-    setDrag({ mode: nearStriker ? "place" : "aim", x0: p.x, y0: p.y, x: p.x, y: p.y });
+    if (busy || e.button > 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const p = toBoard(e.clientX, e.clientY);
+    // Generous grab area: at least ~28 screen pixels around the striker, so it's easy to catch with a finger.
+    const grab = Math.max(STRIKER_R * 1.5, (28 / rect().width) * SIZE);
+    if (Math.hypot(p.x - sx, p.y - by) < grab) setDrag({ mode: "pending", px: e.clientX, py: e.clientY, x0: p.x, y0: p.y });
+    else startAim(p.x, p.y, [e.clientX, e.clientY], [e.clientX, e.clientY], p);
   };
   const move = (e: React.PointerEvent) => {
     const d = dragRef.current;
     if (!d) return;
-    const p = toBoard(e);
-    if (d.mode === "place") {
-      // Pulling well off the baseline turns a placement into an aim.
-      if (Math.abs(p.y - by) > 90) setDrag({ mode: "aim", x0: sx, y0: by, x: p.x, y: p.y });
-      else { setSx(clampX(p.x)); setDrag({ ...d, x: p.x, y: p.y }); }
-    } else setDrag({ ...d, x: p.x, y: p.y });
+    const p = toBoard(e.clientX, e.clientY);
+    if (d.mode === "pending") {
+      const mx = e.clientX - d.px, my = e.clientY - d.py;
+      if (Math.hypot(mx, my) < 8) return;
+      // Sideways slides the striker; pulling in any other direction aims a shot from it.
+      if (Math.abs(mx) > Math.abs(my) * 1.4) setDrag({ mode: "place", px: e.clientX, offset: sx - d.x0 });
+      else startAim(sx, by, [d.px, d.py], [e.clientX, e.clientY], p);
+      return;
+    }
+    if (d.mode === "place") { setSx(clampX(p.x + d.offset)); return; }
+    setDrag({ ...d, x: p.x, y: p.y, nowPx: [e.clientX, e.clientY] });
   };
   const up = () => {
     const d = dragRef.current;
     setDrag(null);
     if (!d || d.mode !== "aim") return;
-    const { angle, power, dist } = aimOf(d);
-    if (dist < 20) return;
+    const { angle, power, px } = aimOf(d);
+    if (px < 14 || !free) return; // let go near where you started to cancel
+    navigator.vibrate?.(12);
     const shot = { x: sx, angle, power };
     onMove({ shot, result: apply(state, { shot }) });
   };
 
   const pieces = frame ?? state.coins.map((c) => ({ ...c, r: COIN_R, sink: c.in ? 1 : 0 }));
   const aim = drag?.mode === "aim" ? aimOf(drag) : null;
+  const aiming = aim && aim.px >= 14;
+  const hit = aiming ? firstHit(state.coins, sx, by, aim.angle) : null;
+  const nameOf = (p: number) => names?.[p] ?? (mode === "classic" ? ["White", "Black"][p] : `Player ${p + 1}`);
+  const left = (k: number) => state.coins.filter((c) => c.kind === k && !c.in).length;
+  const hint = busy ? "" : !free ? "The striker is sitting on a coin. Slide it somewhere clear."
+    : aiming ? "Release to shoot. Drag back to where you started to cancel."
+    : "Slide the striker sideways to place it, then pull back from it (or anywhere) to aim.";
+
   return (
-    <div className="flex flex-col items-center gap-3">
-      <svg ref={svg} viewBox="0 0 1000 1000" className="w-[min(100cqw,calc(100cqh-150px),640px)] touch-none select-none rounded-xl"
-        style={{ transform: flip ? "rotate(180deg)" : undefined, cursor: busy ? "default" : drag?.mode === "place" ? "ew-resize" : "crosshair" }}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)}>
+    <div className="flex flex-col items-center gap-3 w-[min(100cqw,calc(100cqh-235px),660px)]">
+      {/* Scoreboard: both players, whose turn it is, and what each is playing for. */}
+      <div className="w-full grid grid-cols-2 gap-2">
+        {[0, 1].map((p) => {
+          const on = state.turn === p && !frame;
+          return (
+            <div key={p} className={`flex items-center gap-3 rounded-xl px-3 py-2 transition-colors ${on ? "bg-white/[0.06]" : ""} ${p === 1 ? "flex-row-reverse text-right" : ""}`}>
+              {mode === "classic"
+                ? <span className={`w-5 h-5 rounded-full shrink-0 ${p === 1 ? "border border-white/30" : ""}`} style={{ background: p === 0 ? C.white : C.black }} />
+                : <span className={`w-2 h-2 rounded-full shrink-0 ${on ? "bg-blue-500 animate-pulse" : "bg-white/15"}`} />}
+              <div className="min-w-0 flex-1">
+                <div className={`text-sm truncate ${on ? "text-fg" : "text-muted"}`}>{nameOf(p)}{state.queenPending === p && <span className="text-[#e5484d]"> · queen to cover</span>}</div>
+                {mode === "classic" && <div className="text-xs text-faint">{left(p)} left</div>}
+              </div>
+              <span key={state.score[p]} className="text-2xl font-semibold tabular-nums anim-land">{state.score[p]}</span>
+            </div>
+          );
+        })}
+      </div>
+
+      <svg ref={svg} viewBox="0 0 1000 1000" className="w-full touch-none select-none rounded-xl"
+        style={{ transform: flip ? "rotate(180deg)" : undefined, cursor: busy ? "default" : drag?.mode === "place" ? "ew-resize" : drag ? "grabbing" : "crosshair" }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onLostPointerCapture={() => dragRef.current && setDrag(null)}>
         <rect width="1000" height="1000" rx="28" fill={C.frame} />
         <rect x="26" y="26" width="948" height="948" rx="6" fill={C.surface} />
         {POCKETS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={POCKET_R} fill={C.pocket} />)}
@@ -253,30 +411,41 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
             <line key={i} x1={500 + dx * 190} y1={500 + dy * 190} x2={500 + dx * 330} y2={500 + dy * 330} />
           ))}
         </g>
+        {/* The active baseline glows so it's clear where the striker lives. */}
+        {!frame && !busy && <rect x={BASE_MIN - 35} y={by - 35} width={BASE_MAX - BASE_MIN + 70} height="70" rx="35" fill="#3e63dd" opacity={drag?.mode === "place" ? 0.18 : 0.08} />}
         {pieces.map((b, i) => <Piece key={i} {...b} />)}
         {!frame && (
           <g opacity={busy ? 0.45 : 1}>
-            {aim && aim.dist >= 20 && (
-              <>
-                <line x1={sx} y1={by} x2={sx + Math.cos(aim.angle) * (120 + aim.power * 9)} y2={by + Math.sin(aim.angle) * (120 + aim.power * 9)}
-                  stroke="white" strokeWidth="5" strokeLinecap="round" strokeDasharray="2 16" />
-                <line x1={sx} y1={by} x2={sx - Math.cos(aim.angle) * aim.power * 3} y2={by - Math.sin(aim.angle) * aim.power * 3}
-                  stroke={C.striker} strokeWidth="8" strokeLinecap="round" opacity="0.6" />
-              </>
+            {aiming && hit && (
+              <g pointerEvents="none">
+                {/* Path to the first contact, a ghost striker there, and where the struck coin (or the striker) goes next. */}
+                <line x1={sx} y1={by} x2={hit.x} y2={hit.y} stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 14" opacity="0.9" />
+                <circle cx={hit.x} cy={hit.y} r={STRIKER_R} fill="none" stroke="white" strokeWidth="3" opacity="0.7" />
+                <line x1={hit.coin ? hit.coin.x : hit.x} y1={hit.coin ? hit.coin.y : hit.y}
+                  x2={(hit.coin ? hit.coin.x : hit.x) + Math.cos(hit.out) * (60 + aim.power * 3)} y2={(hit.coin ? hit.coin.y : hit.y) + Math.sin(hit.out) * (60 + aim.power * 3)}
+                  stroke={hit.coin ? "#ffd166" : "white"} strokeWidth="4" strokeLinecap="round" opacity={hit.coin ? 0.95 : 0.4} strokeDasharray={hit.coin ? undefined : "2 12"} />
+                {/* Pull-back band behind the striker, longer with more power. */}
+                <line x1={sx} y1={by} x2={sx - Math.cos(aim.angle) * (20 + aim.power * 3.2)} y2={by - Math.sin(aim.angle) * (20 + aim.power * 3.2)}
+                  stroke={C.striker} strokeWidth="10" strokeLinecap="round" opacity="0.45" />
+              </g>
             )}
-            <Piece x={sx} y={by} r={STRIKER_R} kind={3} sink={0} />
+            {drag?.mode === "place" && <circle cx={sx} cy={by} r={STRIKER_R + 10} fill="none" stroke="white" strokeWidth="3" opacity="0.6" />}
+            <Piece x={sx} y={by} r={STRIKER_R} kind={3} sink={0} bad={!free} />
           </g>
         )}
       </svg>
-      <div className="h-1.5 w-[min(100cqw,320px)] rounded-full bg-white/[0.07] overflow-hidden" aria-label="Shot power">
-        <div className="h-full rounded-full bg-blue-500 transition-[width] duration-75" style={{ width: `${aim ? (aim.power / MAX_POWER) * 100 : 0}%` }} />
+
+      {/* Placement slider: precise on touch screens, and it mirrors the striker for whoever sits at the top. */}
+      <div className="w-full flex items-center gap-3">
+        <Icon name="swap_horiz" size={18} className="text-faint" />
+        <input type="range" min={BASE_MIN} max={BASE_MAX} step={1} disabled={busy} aria-label="Striker position"
+          value={flip ? SIZE - sx : sx} onChange={(e) => setSx(clampX(flip ? SIZE - Number(e.target.value) : Number(e.target.value)))}
+          className="flex-1 h-8 accent-[#3e63dd] disabled:opacity-40 cursor-pointer" />
+        <div className="w-24 h-1.5 rounded-full bg-white/[0.07] overflow-hidden" aria-label="Shot power">
+          <div className={`h-full rounded-full transition-[width] duration-75 ${aim && aim.power > MAX_POWER * 0.85 ? "bg-[#e5484d]" : "bg-blue-500"}`} style={{ width: `${aiming ? (aim.power / MAX_POWER) * 100 : 0}%` }} />
+        </div>
       </div>
-      <p className="text-xs text-muted text-center">Drag the striker along the line to place it. Press anywhere else, pull back and release to shoot.</p>
-      <div className="flex gap-6 text-sm">
-        <span className="flex items-center gap-1.5 text-muted"><span className="w-3 h-3 rounded-full" style={{ background: C.white }} />White <b className="font-mono text-fg">{state.score[0]}</b></span>
-        <span className="flex items-center gap-1.5 text-muted"><span className="w-3 h-3 rounded-full border border-white/30" style={{ background: C.black }} />Black <b className="font-mono text-fg">{state.score[1]}</b></span>
-      </div>
-      {state.msg && <p className="text-amber-400 text-sm">{state.msg}</p>}
+      <p className={`text-sm text-center min-h-5 ${state.msg && !aiming ? "text-amber-400" : "text-muted"}`}>{aiming || !state.msg ? hint : state.msg}</p>
     </div>
   );
 }

@@ -70,7 +70,9 @@ export function MatchView({
   const outcome: Outcome = g.game.outcome(state);
   const turn = g.game.current(state);
   const myTurn = !outcome && mySeats.includes(turn) && !busy;
-  const label = (s: number) => names?.[s] ? `${names[s]} (${seatLabel(g.game.id, s, state as never)})` : seatLabel(g.game.id, s, state as never);
+  // Freestyle carrom has no sides, so players go by name alone.
+  const sideless = g.game.id === "carrom" && (state as { mode?: string }).mode === "freestyle";
+  const label = (s: number) => names?.[s] ? (sideless ? names[s] : `${names[s]} (${seatLabel(g.game.id, s, state as never)})`) : sideless ? `Player ${s + 1}` : seatLabel(g.game.id, s, state as never);
   const solo = mySeats.length === 1;
   const won = !!outcome && !outcome.draw && solo && outcome.winner === mySeats[0];
   const [earned, setEarned] = useState<number | null>(null);

@@ -54,15 +54,23 @@ export const RULES: Record<string, Rules> = {
     ],
   },
   carrom: {
-    goal: "Pocket all of your coins first. White plays the white coins, Black the black ones.",
+    goal: "Classic: pocket all of your coins first. Freestyle: score the most points.",
     rules: [
-      "Place the striker on your baseline and flick it to knock coins into the four corner pockets.",
-      "Pocket one of your coins and you shoot again. Pocketing theirs scores for them.",
-      "The red queen is worth 3, but you must cover it: pocket one of your own coins on the very next shot, or it goes back to the centre.",
-      "Pocketing the striker is a foul: one of your pocketed coins returns to the board and your turn ends.",
-      "You can't win while your queen is still waiting to be covered.",
+      "Pick a mode at the start. Place the striker on your baseline (it can't sit on a coin) and flick it at the coins.",
+      "Pocket a coin that counts for you and you shoot again.",
+      "The red queen must be covered: pocket a coin of your own on the very next shot, or the queen goes back to the centre.",
+      "Pocketing the striker is a foul: one coin you've pocketed returns to the centre and your turn ends.",
     ],
-    controls: ["Drag the striker along the baseline to place it.", "Press anywhere else, pull back like a slingshot and let go to shoot."],
+    more: [
+      { title: "Classic", items: ["White plays the white coins, Black the black ones. Pocketing theirs scores for them.", "A covered queen is worth 3. You can't win while your queen is waiting to be covered."] },
+      { title: "Freestyle", items: ["Every coin counts for whoever pockets it: white 20, black 10, covered queen 50.", "Any coin can cover the queen. If the queen goes in last, it counts straight away.", "When the board is clear, the most points wins."] },
+    ],
+    controls: [
+      "Slide the striker sideways (or use the slider under the board, or the arrow keys) to place it.",
+      "Pull back from the striker, or from anywhere on the board, and let go to shoot. The further you pull, the harder the shot.",
+      "The guide shows where the striker first makes contact and which way that coin will go.",
+      "Let go near where you started to cancel a shot.",
+    ],
   },
   "snakes-ladders": {
     goal: "Be the first to reach square 100.",

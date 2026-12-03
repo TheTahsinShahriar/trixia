@@ -35,7 +35,7 @@ export function GameStage({ title, toolbar, children, rules }: { title: React.Re
     else ref.current?.requestFullscreen?.().catch(() => {});
   };
   return (
-    <div ref={ref} className={`relative overflow-hidden flex flex-col bg-bg ${full ? "h-dvh" : "rounded-xl border border-line h-[calc(100dvh-11.5rem)] lg:h-[calc(100dvh-8.5rem)] min-h-[520px]"}`}>
+    <div ref={ref} className={`relative overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : "rounded-xl border border-line h-[calc(100dvh-11.5rem)] lg:h-[calc(100dvh-8.5rem)] min-h-[520px]"}`}>
       <div className="h-12 px-3 sm:px-4 flex items-center gap-3 border-b border-line shrink-0">
         <div className="font-medium text-sm truncate">{title}</div>
         <div className="ml-auto flex items-center gap-1.5">
