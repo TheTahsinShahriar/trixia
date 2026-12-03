@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { GAMES, gameMeta } from "@/games/registry";
@@ -10,8 +11,17 @@ export async function generateMetadata({ params }: PageProps<"/play/[id]">): Pro
   return { title: g ? `Play ${g.name} online` : "Game" };
 }
 
-export default async function Page({ params }: PageProps<"/play/[id]">) {
+// The game id is URL data, so it's read inside Suspense: the page shell stays shared and navigations stay instant.
+async function Game({ params }: { params: PageProps<"/play/[id]">["params"] }) {
   const g = gameMeta((await params).id);
   if (!g) notFound();
   return <PlayClient id={g.id} />;
+}
+
+export default function Page({ params }: PageProps<"/play/[id]">) {
+  return (
+    <Suspense fallback={<div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6"><div className="h-5 w-40 rounded bg-white/[0.04]" /></div>}>
+      <Game params={params} />
+    </Suspense>
+  );
 }

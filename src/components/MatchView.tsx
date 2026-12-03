@@ -14,6 +14,10 @@ const SEAT_NAMES: Record<string, string[]> = {
   "connect-four": ["Yellow", "Red"],
   checkers: ["Light", "Dark"],
   draughts: ["Light", "Dark"],
+  "snakes-ladders": ["Red", "Green", "Yellow", "Blue"],
+  reversi: ["Black", "White"],
+  mancala: ["South", "North"],
+  "dots-boxes": ["Blue", "Red", "Green", "Yellow"],
 };
 
 export function seatLabel(gameId: string, seat: number, state?: { seats?: number[] }) {
@@ -37,6 +41,8 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
       return home(next) > home(prev) ? "capture" : "place";
     }
     case "carrom": return "strike";
+    case "snakes-ladders": return !next.last ? "select" : next.last.to < next.last.land ? "capture" : "place";
+    case "last-card": return next.discard?.length > (prev.discard?.length ?? 0) ? "place" : "slide";
     default: return "place";
   }
 }
@@ -103,7 +109,7 @@ export function MatchView({
       </div>
 
       <div className="relative">
-        <g.Board state={state} mySeats={mySeats} onMove={onMove} disabled={!myTurn} players={players} />
+        <g.Board state={state} mySeats={mySeats} onMove={onMove} disabled={!myTurn} players={players} names={names} />
         {outcome && !peek && (
           <div className="absolute inset-0 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] rounded-xl fade-up">
             <div className="rounded-xl border border-line-strong bg-surface px-8 py-6 flex flex-col items-center gap-3 text-center shadow-2xl min-w-64">

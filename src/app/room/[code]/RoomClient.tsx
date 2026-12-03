@@ -13,6 +13,8 @@ import { loadProfile, saveProfile } from "@/lib/profile";
 import { every } from "@/lib/ticker";
 import { loadSeat, saveSeat } from "@/lib/room";
 import { play } from "@/lib/sound";
+import { hashSeed } from "@/lib/rng";
+import { RoomChat, mentions, type ChatRow } from "@/components/RoomChat";
 
 type Room = { members: string[]; game: string | null; match: number; seats: number };
 type MoveRow = { idx: number; seat: number; data: unknown };
@@ -35,7 +37,17 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   const matchRef = useRef(-1);
   const movesRef = useRef<MoveRow[]>([]);
   const autoStarted = useRef(false);
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ icon: string; text: string; tone?: string } | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toast = useCallback((icon: string, text: string, tone?: string) => {
+    setNotice({ icon, text, tone });
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 3500);
+  }, []);
+  const [chat, setChat] = useState<ChatRow[]>([]);
+  const chatRef = useRef(-1);
+  const seatRef = useRef<number | null>(null);
+  const [unseen, setUnseen] = useState(0);
   const prevMembers = useRef<string[] | null>(null);
 
   // First visit to a room: ask for a name. Returning (seat token saved in this browser): rejoin directly.
@@ -71,7 +83,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
 
   const poll = useCallback(async () => {
     const since = movesRef.current.length ? movesRef.current[movesRef.current.length - 1].idx : -1;
-    const r = await fetch(`/api/rooms/${code}?since=${since}`, { cache: "no-store" });
+    const r = await fetch(`/api/rooms/${code}?since=${since}&chat=${chatRef.current}`, { cache: "no-store" });
     const j = await r.json();
     if (!r.ok) return setError(j.error);
     if (j.room.match !== matchRef.current) {
@@ -81,9 +93,31 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
       if (since !== -1) { setRoom(j.room); setMoves([]); return; }
     }
     if (prevMembers.current && j.room.members.length > prevMembers.current.length) {
-      setNotice(`${j.room.members[j.room.members.length - 1]} joined`);
+      toast("person_add", `${j.room.members[j.room.members.length - 1]} joined`, "text-emerald-400");
       play("join", 0.5);
-      setTimeout(() => setNotice(""), 2500);
+    }
+    if (j.chat?.length) {
+      const first = chatRef.current < 0;
+      chatRef.current = j.chat[j.chat.length - 1].id;
+      setChat((c) => [...c, ...j.chat.filter((m: ChatRow) => !c.some((x) => x.id === m.id))]);
+      const me = seatRef.current, myName = me === null ? "" : j.room.members[me];
+      // Older messages on first load stay quiet; new ones from others notify.
+      for (const m of first ? [] : (j.chat as ChatRow[]).filter((m) => m.seat !== me)) {
+        const who = j.room.members[m.seat] ?? "Someone";
+        if (m.kind === "poke" && m.target === me) {
+          toast("waving_hand", `${who} poked you`, "text-amber-400");
+          play("join", 0.7);
+          navigator.vibrate?.([80, 60, 80]);
+        } else if (m.kind === "chat" && mentions(m.body, myName)) {
+          toast("alternate_email", `${who}: ${m.body}`, "text-amber-400");
+          play("join", 0.6);
+          navigator.vibrate?.(60);
+        } else if (m.kind === "chat") {
+          toast("chat_bubble", `${who}: ${m.body}`, "text-blue-400");
+          play("click", 0.4);
+        } else continue;
+        if (document.hidden) setUnseen((n) => n + 1);
+      }
     }
     prevMembers.current = j.room.members;
     setRoom(j.room);
@@ -92,13 +126,36 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
       movesRef.current = [...movesRef.current, ...j.moves.filter((m: MoveRow) => !known.has(m.idx))].sort((a, b) => a.idx - b.idx);
       setMoves(movesRef.current);
     }
-  }, [code]);
+  }, [code, toast]);
+
+  // Unread count in the tab title while the page is in the background.
+  useEffect(() => {
+    const base = `Room ${code} · Trixia Café`;
+    document.title = unseen ? `(${unseen}) ${base}` : base;
+    const clear = () => { if (!document.hidden) setUnseen(0); };
+    document.addEventListener("visibilitychange", clear);
+    return () => document.removeEventListener("visibilitychange", clear);
+  }, [unseen, code]);
+  useEffect(() => { seatRef.current = seat; }, [seat]);
+
+  const say = async (text: string) => {
+    await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "chat", token, text }) });
+    poll();
+  };
+  const poke = async (to: number) => {
+    const r = await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "poke", token, to }) });
+    if (r.ok) { toast("waving_hand", `Poked ${room?.members[to] ?? "them"}`, "text-amber-400"); poll(); }
+    else toast("hourglass_top", (await r.json()).error ?? "Try again in a moment");
+  };
 
   useEffect(() => {
     if (!token) return;
     poll();
     // Keeps polling while the tab is in the background, so turns keep flowing.
-    return every(POLL_MS, poll);
+    const wake = () => { if (!document.hidden) poll(); };
+    document.addEventListener("visibilitychange", wake);
+    const stop = every(POLL_MS, poll);
+    return () => { stop(); document.removeEventListener("visibilitychange", wake); };
   }, [token, poll]);
 
   const start = useCallback(async (game: string, seats: number) => {
@@ -116,8 +173,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   const g = room?.game ? VERSUS[room.game] : null;
   const state = useMemo(() => {
     if (!g || !room) return null;
-    return moves.reduce((s, m) => g.game.apply(s, m.data), g.game.init(room.seats));
-  }, [g, room, moves]);
+    return moves.reduce((s, m) => g.game.apply(s, m.data), g.game.init(room.seats, hashSeed(`${code}:${room.match}`)));
+  }, [g, room, moves, code]);
 
   const send = async (data: unknown) => {
     if (!room) return;
@@ -225,6 +282,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
             ))}
           </ul>
         </div>
+        <RoomChat rows={chat} members={room.members} seat={seat} onSend={say} onPoke={poke} />
         {isHost && (
           <div className="p-2">
             <div className="label px-2 pt-2 pb-2">{room.game ? "Switch game" : "Pick a game"}</div>
@@ -247,8 +305,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           <Link href="/" className="text-xs text-muted hover:text-fg flex items-center gap-1"><Icon name="logout" size={14} />Leave</Link>
         </div>
         {notice && (
-          <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 h-10 px-4 rounded-full border border-line-strong bg-raised shadow-2xl flex items-center gap-2 text-sm fade-up">
-            <Icon name="person_add" size={18} className="text-emerald-400" />{notice}
+          <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 h-10 px-4 max-w-[90vw] rounded-full border border-line-strong bg-raised shadow-2xl flex items-center gap-2 text-sm fade-up">
+            <Icon name={notice.icon} size={18} className={notice.tone ?? "text-muted"} fill /><span className="truncate">{notice.text}</span>
           </div>
         )}
       </aside>

@@ -7,7 +7,8 @@ export interface TurnGame<S, M> {
   id: string;
   minPlayers: number;
   maxPlayers: number;
-  init(players: number): S;
+  /** `seed` is the same for every client in a room match, so shuffles replay identically. */
+  init(players: number, seed: number): S;
   /** Seat index whose turn it is. */
   current(s: S): number;
   apply(s: S, m: M): S;
@@ -25,4 +26,6 @@ export interface BoardProps<S, M> {
   onMove: (m: M) => void;
   disabled: boolean;
   players: number;
+  /** Display names per seat, when known. */
+  names?: string[];
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { SEAT_COLORS } from "@/lib/palette";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { play } from "@/lib/sound";
 
@@ -7,7 +8,7 @@ import { play } from "@/lib/sound";
 type S = { players: number; seats: number[]; tokens: number[][]; turn: number; sixes: number; lastRoll: number | null; winners: number[] };
 type M = { roll: number; token: number | null };
 
-const COLORS = ["#e5484d", "#30a46c", "#f5b700", "#3e63dd"]; // red, green, yellow, blue: flat, slightly softened // red, green, yellow, blue (clockwise)
+const COLORS = SEAT_COLORS;
 const SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 const FINISH = 57;
 
@@ -126,7 +127,7 @@ const PIPS: Record<number, [number, number][]> = {
 };
 
 /** Flat die. While rolling it tumbles and flickers through random faces, then lands on the value. */
-function Die({ value, rolling, color }: { value: number | null; rolling: boolean; color: string }) {
+export function Die({ value, rolling, color }: { value: number | null; rolling: boolean; color: string }) {
   const [face, setFace] = useState(1);
   useEffect(() => {
     if (!rolling) return;

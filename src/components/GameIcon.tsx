@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes } from "react-icons/gi";
+import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare } from "react-icons/gi";
 
 // Icons by game-icons.net (CC BY 3.0), via react-icons.
 const ICONS: Record<string, IconType> = {
@@ -10,6 +10,11 @@ const ICONS: Record<string, IconType> = {
   carrom: GiPoolTriangle,
   "connect-four": GiAbacus,
   "tic-tac-toe": GiTicTacToe,
+  "snakes-ladders": GiSnake,
+  "last-card": GiCardPlay,
+  reversi: GiStoneSphere,
+  mancala: GiStonePile,
+  "dots-boxes": GiSquare,
   sudoku: GiPuzzle,
   "ball-sort": GiTestTubes,
   "tile-shift": GiCubes,

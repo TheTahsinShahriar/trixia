@@ -34,7 +34,7 @@ const ART: Record<string, React.ReactNode> = {
     <g transform="translate(50 20)">
       <rect width="60" height="60" rx="3" fill="#c3cad1" />
       <path d="M24 0h12v60H24zM0 24h60v12H0z" fill="#e9ecef" />
-      {[["#e5484d", 0, 0], ["#30a46c", 36, 0], ["#f5b700", 36, 36], ["#3e63dd", 0, 36]].map(([c, x, y]) => (
+      {[["#e5484d", 0, 0], ["#30a46c", 36, 0], ["#ffb224", 36, 36], ["#3e63dd", 0, 36]].map(([c, x, y]) => (
         <g key={c as string}>
           <rect x={x as number} y={y as number} width="24" height="24" rx={3} fill={c as string} />
           <rect x={(x as number) + 4} y={(y as number) + 4} width="16" height="16" rx="1.5" fill="#f4f5f7" />
@@ -42,9 +42,9 @@ const ART: Record<string, React.ReactNode> = {
         </g>
       ))}
       <path d="M4 28h20v4H4z" fill="#e5484d" /><path d="M28 4h4v20h-4z" fill="#30a46c" />
-      <path d="M36 28h20v4H36z" fill="#f5b700" /><path d="M28 36h4v20h-4z" fill="#3e63dd" />
+      <path d="M36 28h20v4H36z" fill="#ffb224" /><path d="M28 36h4v20h-4z" fill="#3e63dd" />
       <path d="M24 24 30 30 24 36z" fill="#e5484d" /><path d="M24 24 30 30 36 24z" fill="#30a46c" />
-      <path d="M36 24 30 30 36 36z" fill="#f5b700" /><path d="M24 36 30 30 36 36z" fill="#3e63dd" />
+      <path d="M36 24 30 30 36 36z" fill="#ffb224" /><path d="M24 36 30 30 36 36z" fill="#3e63dd" />
       <circle cx="14" cy="30" r="2.6" fill="#e5484d" stroke="white" strokeWidth="0.9" />
       <circle cx="30" cy="46" r="2.6" fill="#3e63dd" stroke="white" strokeWidth="0.9" />
     </g>
@@ -75,6 +75,57 @@ const ART: Record<string, React.ReactNode> = {
       <path d="M4 4l11 11M15 4 4 15M23 23l10 10M33 23 23 33M41 41l11 11M52 41 41 52" stroke="#3b82f6" />
       <circle cx="46.5" cy="9.5" r="5.5" stroke={S} />
       <circle cx="9.5" cy="46.5" r="5.5" stroke={S} />
+    </g>
+  ),
+  "snakes-ladders": (
+    <g transform="translate(50 20)">
+      {[...Array(36)].map((_, i) => <rect key={i} x={(i % 6) * 10} y={Math.floor(i / 6) * 10} width="10" height="10" fill={(i % 6 + Math.floor(i / 6)) % 2 ? F : "none"} />)}
+      <rect width="60" height="60" fill="none" stroke={S} strokeWidth="0.75" />
+      <g stroke="#c08a54" strokeWidth="1.1" strokeLinecap="round"><path d="M12 52 30 12M18 54 36 14" />{[0, 1, 2, 3, 4, 5].map((k) => <path key={k} d={`M${14.5 + k * 3} ${46 - k * 6.5}h6`} />)}</g>
+      <path d="M48 10c-10 6 6 12-4 18s8 12-2 18-8 6-10 8" fill="none" stroke="#30a46c" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="48" cy="10" r="2.6" fill="#30a46c" />
+      <circle cx="15" cy="45" r="3" fill="#e5484d" stroke="white" strokeWidth="0.9" />
+    </g>
+  ),
+  "last-card": (
+    <g>
+      {[["#3e63dd", -14, 58, "4"], ["#ffb224", -4, 70, "7"], ["#e5484d", 8, 82, "+2"]].map(([c, r, x, t]) => (
+        <g key={c} transform={`translate(${x} 26) rotate(${r} 13 18)`}>
+          <rect width="26" height="38" rx="3.5" fill={c as string} stroke="white" strokeWidth="1.2" />
+          <ellipse cx="13" cy="19" rx="8" ry="11" fill="white" opacity="0.22" />
+          <text x="13" y="23" textAnchor="middle" fontSize="11" fontWeight="700" fill="white">{t}</text>
+        </g>
+      ))}
+    </g>
+  ),
+  reversi: (
+    <g transform="translate(50 20)">
+      <rect width="60" height="60" rx="2" fill="#2e7d55" opacity="0.85" />
+      <path d="M15 0v60M30 0v60M45 0v60M0 15h60M0 30h60M0 45h60" stroke="#1d5a3c" strokeWidth="0.8" />
+      {[[1, 1, 0], [2, 1, 1], [1, 2, 1], [2, 2, 0], [3, 1, 0], [2, 3, 1]].map(([x, y, c], i) => (
+        <circle key={i} cx={x * 15 + 7.5} cy={y * 15 + 7.5} r="5.6" fill={c ? "#f4f5f7" : "#1f2328"} />
+      ))}
+    </g>
+  ),
+  mancala: (
+    <g transform="translate(34 32)">
+      <rect width="92" height="36" rx="12" fill="#7a5636" />
+      <rect x="3" y="4" width="11" height="28" rx="5.5" fill="#5b3f2a" /><rect x="78" y="4" width="11" height="28" rx="5.5" fill="#5b3f2a" />
+      {[...Array(12)].map((_, i) => <circle key={i} cx={22 + (i % 6) * 10.5} cy={i < 6 ? 11 : 25} r="4.3" fill="#5b3f2a" />)}
+      {[[22, 11, "#e5484d"], [24, 12.5, "#3e63dd"], [43, 25, "#ffb224"], [53.5, 11, "#30a46c"], [55, 12.5, "#f4f5f7"], [83.5, 16, "#e5484d"], [83.5, 21, "#ffb224"]].map(([x, y, c], i) => (
+        <circle key={i} cx={x as number} cy={y as number} r="1.5" fill={c as string} />
+      ))}
+    </g>
+  ),
+  "dots-boxes": (
+    <g transform="translate(52 22)">
+      <rect x="1" y="1" width="16" height="16" rx="1" fill="#3e63dd" opacity="0.3" /><rect x="19" y="19" width="16" height="16" rx="1" fill="#e5484d" opacity="0.3" />
+      <g strokeWidth="1.4" strokeLinecap="round">
+        <path d="M0 0h18v18H0z" fill="none" stroke="#3e63dd" />
+        <path d="M18 18h18v18H18z" fill="none" stroke="#e5484d" />
+        <path d="M36 0h18M54 18v18M0 36v18" stroke={S} />
+      </g>
+      {[...Array(16)].map((_, i) => <circle key={i} cx={(i % 4) * 18} cy={Math.floor(i / 4) * 18} r="1.6" fill="rgb(255 255 255 / 0.85)" />)}
     </g>
   ),
   sudoku: (

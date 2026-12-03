@@ -8,10 +8,16 @@ import * as ludo from "./ludo";
 import * as carrom from "./carrom";
 import * as connect4 from "./connect4";
 import * as ttt from "./tictactoe";
+import * as snakes from "./snakes";
+import * as lastcard from "./lastcard";
+import * as reversi from "./reversi";
+import * as mancala from "./mancala";
+import * as dots from "./dots";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type AnyGame = { game: TurnGame<any, any>; Board: ComponentType<BoardProps<any, any>> };
 
 export const VERSUS: Record<string, AnyGame> = {
   chess, checkers, draughts, ludo, carrom, "connect-four": connect4, "tic-tac-toe": ttt,
+  "snakes-ladders": snakes, "last-card": lastcard, reversi, mancala, "dots-boxes": dots,
 };

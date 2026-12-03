@@ -20,12 +20,17 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
   if (!room) return Response.json({ error: "Room not found or expired" }, { status: 404 });
   const since = Number(new URL(req.url).searchParams.get("since") ?? -1);
   const moves = await q`SELECT idx, seat, data FROM moves WHERE code = ${room.code} AND match = ${room.match} AND idx > ${since} ORDER BY idx`;
+  // Chat: everything after the last id the client has seen; on first load, the latest 50.
+  const after = Number(new URL(req.url).searchParams.get("chat") ?? -1);
+  const chat = after < 0
+    ? (await q`SELECT id, seat, kind, body, target FROM chat WHERE code = ${room.code} ORDER BY id DESC LIMIT 50`).reverse()
+    : await q`SELECT id, seat, kind, body, target FROM chat WHERE code = ${room.code} AND id > ${after} ORDER BY id`;
   // Someone still has the room open: keep it alive (at most one write every 5 minutes).
   await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code} AND updated_at < now() - interval '5 minutes'`;
-  return Response.json({ room: publicRoom(room), moves });
+  return Response.json({ room: publicRoom(room), moves, chat: chat.map((m) => ({ ...m, id: Number(m.id) })) });
 }
 
-/** Actions: join | rename | move | start */
+/** Actions: join | rename | move | start | chat | poke */
 export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   const body = await req.json().catch(() => ({}));
@@ -71,6 +76,24 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
       return Response.json({ error: "Move conflict" }, { status: 409 });
     }
     await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "chat") {
+    const text = String(body.text ?? "").trim().slice(0, 300);
+    if (!text) return Response.json({ error: "Empty message" }, { status: 400 });
+    await q`INSERT INTO chat (code, seat, kind, body) VALUES (${room.code}, ${seat}, 'chat', ${text})`;
+    await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "poke") {
+    const to = Number(body.to);
+    if (!Number.isInteger(to) || to < 0 || to >= room.members.length || to === seat) return Response.json({ error: "Nobody to poke" }, { status: 400 });
+    // One poke every 10 seconds per player, so it stays a nudge and not spam.
+    const recent = await q`SELECT 1 FROM chat WHERE code = ${room.code} AND seat = ${seat} AND kind = 'poke' AND at > now() - interval '10 seconds'`;
+    if (recent.length) return Response.json({ error: "Easy, you just poked" }, { status: 429 });
+    await q`INSERT INTO chat (code, seat, kind, target) VALUES (${room.code}, ${seat}, 'poke', ${to})`;
     return Response.json({ ok: true });
   }
 

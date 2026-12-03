@@ -8,14 +8,15 @@ Free, open-source classic games in the browser. Play against the computer, pass 
 
 ## Games
 
-- **Board games:** Chess, Checkers, Draughts (10×10, flying kings), Ludo (2 to 4 players), Carrom, Connect Four, Tic-Tac-Toe
+- **Board games:** Chess, Checkers, Draughts (10×10, flying kings), Ludo (2 to 4 players), Carrom, Snakes & Ladders (four maps), Last Card (a colour-matching card game with Classic and Ruthless modes), Reversi, Mancala, Dots and Boxes, Connect Four, Tic-Tac-Toe
 - **Puzzles:** Sudoku, Ball Sort, Tile Shift
 
 ## Online rooms
 
 - Create a room and share its 5-letter code or link. There are no public rooms, so only people with the code can join.
 - A room is a party of up to 4. The host picks any game and can switch games without anyone re-pairing.
-- Rooms expire after 2 hours of inactivity.
+- Chat in the room, @mention someone, or poke a friend when it's their turn.
+- Rooms expire after 2 hours of inactivity, and their chat goes with them.
 - Each game is a pure, deterministic reducer, so the server only stores the ordered list of moves. Clients poll for new moves about once a second.
 
 ## Tech

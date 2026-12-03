@@ -98,3 +98,9 @@ button:not(:disabled) {
 /* Captured pieces: stay visible until jumped, then shrink away. */
 @keyframes pop-out-kf { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
 .anim-pop-out { animation: pop-out-kf 0.28s ease-in both; }
+
+/* Reversi disc flip, Dots and Boxes line draw */
+@keyframes flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.anim-flip { animation: flip 0.32s ease-in-out both; }
+@keyframes draw-line { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+.anim-draw { animation: draw-line 0.25s ease-out both; }

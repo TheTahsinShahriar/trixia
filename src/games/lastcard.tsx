@@ -1,0 +1,365 @@
+"use client";
+import { useState } from "react";
+import type { BoardProps, TurnGame } from "@/lib/types";
+import { shuffle } from "@/lib/rng";
+import { PLAYER } from "@/lib/palette";
+import { Icon } from "@/components/Icon";
+
+// Last Card: a colour-matching shedding game. Empty your hand first to win.
+// Classic: skip, reverse, +2 and wild +4. Ruthless: draw cards stack, bigger draws (+6, +10),
+// skip everyone, discard a whole colour, colour roulette, and anyone holding 25 cards is out.
+
+type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "skipall" | "discall" | "roulette";
+type Card = { c: number; k: Kind }; // c = -1 for wild cards
+type Mode = "classic" | "ruthless";
+type S = {
+  players: number; mode: Mode | null; rng: number;
+  hands: number[][]; pile: number[]; discard: number[];
+  color: number; turn: number; dir: 1 | -1;
+  penalty: number; stackMin: number; drew: number | null;
+  out: boolean[]; winner: number | null; log: string;
+};
+type M = { setup: Mode } | { play: number; color?: number } | { draw: true } | { pass: true };
+
+const OUT_AT = 25;
+const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "w+6": 6, "w+10": 10 };
+const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
+
+function build(mode: Mode): Card[] {
+  const d: Card[] = [];
+  for (let c = 0; c < 4; c++) {
+    d.push({ c, k: 0 });
+    for (let n = 1; n <= 9; n++) d.push({ c, k: n }, { c, k: n });
+    for (const k of ["skip", "rev", "+2"] as Kind[]) d.push({ c, k }, { c, k });
+    if (mode === "ruthless") for (const k of ["+4", "skipall", "discall"] as Kind[]) d.push({ c, k }, { c, k });
+  }
+  const wilds: Kind[] = mode === "classic" ? ["wild", "w+4"] : ["wild", "w+4", "w+6", "w+10", "roulette"];
+  for (const k of wilds) for (let i = 0; i < 4; i++) d.push({ c: -1, k });
+  return d;
+}
+const DECKS: Record<Mode, Card[]> = { classic: build("classic"), ruthless: build("ruthless") };
+const cardOf = (s: S, id: number) => DECKS[s.mode!][id];
+
+/* ---------- rules ---------- */
+
+function next(s: S, from: number, steps = 1): number {
+  let t = from;
+  for (let i = 0; i < steps; i++) {
+    do t = (t + s.dir + s.players) % s.players; while (s.out[t] && t !== from);
+  }
+  return t;
+}
+const alive = (s: S) => s.out.filter((o) => !o).length;
+
+export function playable(s: S, id: number): boolean {
+  if (s.mode === null || s.winner !== null) return false;
+  const card = cardOf(s, id);
+  if (s.drew !== null && id !== s.drew) return false;
+  if (s.penalty > 0) return drawOf(card.k) >= s.stackMin;
+  const top = cardOf(s, s.discard[s.discard.length - 1]);
+  return card.c === -1 || card.c === s.color || card.k === top.k;
+}
+
+/** Draws n cards for player p, reshuffling the discard pile into the pile when needed. Mutates the copy. */
+function drawCards(s: S, p: number, n: number): number[] {
+  const got: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!s.pile.length) {
+      if (s.discard.length <= 1) break;
+      const top = s.discard[s.discard.length - 1];
+      [s.pile, s.rng] = shuffle(s.discard.slice(0, -1), s.rng);
+      s.discard = [top];
+    }
+    got.push(s.pile.pop()!);
+  }
+  s.hands[p] = [...s.hands[p], ...got];
+  return got;
+}
+
+/** Ruthless: knock out anyone holding too many cards; their cards go to the bottom of the pile. */
+function mercy(s: S) {
+  if (s.mode !== "ruthless") return;
+  s.hands.forEach((h, p) => {
+    if (!s.out[p] && h.length >= OUT_AT) { s.out = s.out.map((o, i) => o || i === p); s.pile = [...h, ...s.pile]; s.hands[p] = []; s.log = `Player ${p + 1} is out with ${h.length} cards`; }
+  });
+  if (alive(s) === 1) s.winner = s.out.findIndex((o) => !o);
+}
+
+function clone(s: S): S {
+  return { ...s, hands: s.hands.map((h) => [...h]), pile: [...s.pile], discard: [...s.discard], out: [...s.out] };
+}
+
+export const game: TurnGame<S, M> = {
+  id: "last-card",
+  minPlayers: 2,
+  maxPlayers: 4,
+  init: (players, seed) => ({
+    players, mode: null, rng: seed | 0, hands: Array.from({ length: players }, () => []), pile: [], discard: [],
+    color: 0, turn: 0, dir: 1, penalty: 0, stackMin: 0, drew: null, out: Array(players).fill(false), winner: null, log: "",
+  }),
+  current: (s) => s.turn,
+  outcome: (s) => (s.winner !== null ? { winner: s.winner } : null),
+
+  apply(prev, m) {
+    if (prev.winner !== null) return prev;
+    if ("setup" in m) {
+      if (prev.mode !== null) return prev;
+      const s = clone({ ...prev, mode: m.setup });
+      [s.pile, s.rng] = shuffle(DECKS[m.setup].map((_, i) => i), s.rng);
+      for (let p = 0; p < s.players; p++) s.hands[p] = s.pile.splice(-7);
+      // Flip until a plain number card starts the discard pile.
+      const first = s.pile.findLastIndex((id) => typeof DECKS[m.setup][id].k === "number");
+      s.discard = s.pile.splice(first, 1);
+      s.color = DECKS[m.setup][s.discard[0]].c;
+      s.log = "Cards dealt";
+      return s;
+    }
+    if (prev.mode === null) return prev;
+    const s = clone(prev);
+    const me = s.turn;
+
+    if ("pass" in m) {
+      if (s.drew === null) return prev;
+      s.drew = null; s.turn = next(s, me); s.log = `Player ${me + 1} passed`;
+      return s;
+    }
+
+    if ("draw" in m) {
+      if (s.drew !== null) return prev;
+      if (s.penalty > 0) {
+        const n = drawCards(s, me, s.penalty).length;
+        s.log = `Player ${me + 1} took ${n}`;
+        s.penalty = 0; s.stackMin = 0; s.turn = next(s, me);
+        mercy(s);
+        if (s.out[s.turn]) s.turn = next(s, s.turn);
+        return s;
+      }
+      // Classic draws one; Ruthless keeps drawing until something can be played.
+      let got: number[] = [], total = 0;
+      do { got = drawCards(s, me, 1); total += got.length; }
+      while (s.mode === "ruthless" && got.length && !playable({ ...s, drew: null }, got[0]));
+      s.log = `Player ${me + 1} drew ${total}`;
+      mercy(s);
+      if (s.out[me]) { s.turn = next(s, me); return s; }
+      if (got.length && playable({ ...s, drew: null }, got[0])) s.drew = got[0];
+      else s.turn = next(s, me);
+      return s;
+    }
+
+    // Play a card.
+    if (!s.hands[me].includes(m.play) || !playable(s, m.play)) return prev;
+    const card = cardOf(s, m.play);
+    s.hands[me] = s.hands[me].filter((id) => id !== m.play);
+    s.discard.push(m.play);
+    s.drew = null;
+    s.color = card.c >= 0 ? card.c : Math.max(0, Math.min(3, m.color ?? 0));
+    s.log = `Player ${me + 1} played ${label(card.k)}`;
+    let steps = 1;
+    const dn = drawOf(card.k);
+    if (card.k === "skip") steps = 2;
+    else if (card.k === "rev") { s.dir = (s.dir * -1) as 1 | -1; if (alive(s) === 2) steps = 0; }
+    else if (card.k === "skipall") steps = 0;
+    else if (card.k === "discall") {
+      const same = s.hands[me].filter((id) => cardOf(s, id).c === card.c);
+      s.hands[me] = s.hands[me].filter((id) => !same.includes(id));
+      s.discard = [...s.discard.slice(0, -1), ...same, m.play];
+    } else if (card.k === "roulette") {
+      const victim = next(s, me);
+      let got: number[];
+      do got = drawCards(s, victim, 1); while (got.length && cardOf(s, got[0]).c !== s.color);
+      steps = 2;
+    } else if (dn) {
+      if (s.mode === "classic") { drawCards(s, next(s, me), dn); steps = 2; }
+      else { s.penalty += dn; s.stackMin = dn; }
+    }
+    if (!s.hands[me].length) { s.winner = me; return s; }
+    mercy(s);
+    if (s.winner !== null) return s;
+    s.turn = steps === 0 ? me : next(s, me, steps);
+    return s;
+  },
+
+  ai(s) {
+    if (s.mode === null) return { setup: Math.random() < 0.5 ? "classic" : "ruthless" };
+    const hand = s.hands[s.turn];
+    const ok = hand.filter((id) => playable(s, id));
+    if (!ok.length) return s.drew !== null ? { pass: true } : { draw: true };
+    const counts = [0, 1, 2, 3].map((c) => hand.filter((id) => cardOf(s, id).c === c).length);
+    const best = counts.indexOf(Math.max(...counts));
+    const nextSmall = s.hands[next(s, s.turn)].length <= 3;
+    const score = (id: number) => {
+      const { c, k } = cardOf(s, id);
+      let v = typeof k === "number" ? k : 10;
+      if (c === -1) v = nextSmall ? 40 : -5; // keep wilds unless someone is close to winning
+      if (drawOf(k) && nextSmall) v += 30;
+      if (k === "discall") v += counts[c] * 6;
+      if (c === best) v += 3;
+      return v;
+    };
+    const pick = ok.reduce((a, b) => (score(b) > score(a) ? b : a));
+    return { play: pick, color: best };
+  },
+  aiDelay: () => 900,
+};
+
+/* ---------- view ---------- */
+
+export const CARD_COLORS = [PLAYER.red, PLAYER.amber, PLAYER.green, PLAYER.blue];
+const COLOR_NAMES = ["Red", "Yellow", "Green", "Blue"];
+function label(k: Kind) {
+  return ({ skip: "Skip", rev: "Reverse", wild: "Wild", skipall: "Skip all", discall: "Discard all", roulette: "Roulette" } as Record<string, string>)[k as string] ?? String(k).replace("w", "Wild ");
+}
+const GLYPH: Partial<Record<string, string>> = { skip: "block", rev: "sync_alt", skipall: "fast_forward", discall: "layers_clear", roulette: "casino", wild: "palette" };
+
+function Face({ k, small }: { k: Kind; small?: boolean }) {
+  const icon = typeof k === "string" ? GLYPH[k] : undefined;
+  if (icon) return <Icon name={icon} size={small ? 12 : 30} fill />;
+  const txt = typeof k === "number" ? String(k) : k.replace("w", "");
+  return <span className={small ? "text-[11px] font-bold" : "text-[28px] font-bold tracking-tight"}>{txt}</span>;
+}
+
+export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
+  const base = "relative w-[var(--cw)] aspect-[5/7] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";
+  if (!card) return (
+    <div className={`${base} bg-[#1f2328] border-2 border-white/90 flex items-center justify-center ${className}`} style={style}>
+      <div className="absolute inset-[5px] rounded-[6px] bg-[repeating-linear-gradient(45deg,#2b3138_0_4px,#252a30_4px_8px)]" />
+      <span className="relative text-[10px] font-semibold text-white/80 tracking-tight">Trixia</span>
+    </div>
+  );
+  const wild = card.c === -1;
+  // A plain element unless it can be clicked, so cards can sit inside other buttons.
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag {...(onClick ? { type: "button" as const, onClick } : {})}
+      className={`${base} border-2 border-white text-white ${lift ? "-translate-y-3 hover:-translate-y-4 cursor-pointer" : ""} ${dim ? "brightness-[0.55]" : ""} ${className}`}
+      style={{ background: wild ? "#1f2328" : CARD_COLORS[card.c], ...style }}>
+      <div className={`absolute inset-[12%] rounded-full flex items-center justify-center ${wild ? "" : "bg-white/20"}`}
+        style={wild ? { background: `conic-gradient(${CARD_COLORS[0]} 0 25%, ${CARD_COLORS[1]} 0 50%, ${CARD_COLORS[2]} 0 75%, ${CARD_COLORS[3]} 0)` } : undefined}>
+        <span className="drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]"><Face k={card.k} /></span>
+      </div>
+      <span className="absolute top-1 left-1.5"><Face k={card.k} small /></span>
+      <span className="absolute bottom-1 right-1.5 rotate-180"><Face k={card.k} small /></span>
+    </Tag>
+  );
+}
+
+function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }) {
+  const modes: [Mode, string, string][] = [
+    ["classic", "Classic", "Match colour or number. Skip, reverse, +2 and wild +4."],
+    ["ruthless", "Ruthless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
+  ];
+  return (
+    <div className="flex flex-col items-center gap-4 w-[min(100cqw,560px)]">
+      <p className="text-muted text-sm">{canPick ? "Pick a mode" : "Waiting for the first player to pick a mode…"}</p>
+      <div className="grid sm:grid-cols-2 gap-3 w-full">
+        {modes.map(([id, name, blurb], i) => (
+          <button key={id} disabled={!canPick} onClick={() => onMove({ setup: id })}
+            className="text-left rounded-xl border border-line p-4 flex flex-col gap-3 hover:border-line-strong hover:bg-white/[0.03] transition-colors disabled:opacity-60 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <div className="flex [--cw:44px]">
+              {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
+                <CardView key={j} card={c as Card} className={j ? "-ml-3" : ""} style={{ rotate: `${(j - 1) * 8}deg` }} />
+              ))}
+            </div>
+            <div><div className="font-medium">{name}</div><div className="text-sm text-muted mt-0.5">{blurb}</div></div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
+  const [choosing, setChoosing] = useState<number | null>(null);
+  const [revealed, setRevealed] = useState<number | null>(null);
+  if (s.mode === null) return <Setup canPick={!disabled && mySeats.includes(s.turn)} onMove={onMove} />;
+
+  // Whose hand to show: yours; on a shared device, whoever's turn it is (after they tap to reveal).
+  const shared = mySeats.length > 1;
+  const viewer = shared ? s.turn : mySeats[0] ?? 0;
+  const hidden = shared && revealed !== s.turn && s.winner === null;
+  const myTurn = !disabled && s.turn === viewer;
+  const hand = s.hands[viewer] ?? [];
+  const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
+  const top = s.discard.slice(-3);
+
+  const playCard = (id: number) => {
+    if (cardOf(s, id).c === -1) setChoosing(id);
+    else onMove({ play: id });
+  };
+
+  // Opponents in seating order starting after the viewer.
+  const others = [...Array(s.players).keys()].map((i) => (viewer + 1 + i) % s.players).filter((p) => p !== viewer);
+
+  return (
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,760px)] [--cw:clamp(52px,10cqw,78px)]">
+      <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
+        {others.map((p) => (
+          <div key={p} className={`flex flex-col items-center gap-1.5 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}>
+            <div className="flex h-12 [--cw:32px]">
+              {[...Array(Math.min(s.hands[p].length, 9))].map((_, j) => <CardView key={j} className={j ? "-ml-6" : ""} />)}
+            </div>
+            <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
+              {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}
+              {nameOf(p)} · {s.out[p] ? "out" : `${s.hands[p].length} card${s.hands[p].length === 1 ? "" : "s"}`}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-6 sm:gap-10 py-2">
+        <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative disabled:cursor-default group">
+          <CardView className="group-enabled:group-hover:-translate-y-1" />
+          <CardView className="absolute top-0 left-0 -translate-x-[3px] -translate-y-[3px] -z-10" />
+          <span className="absolute -bottom-6 inset-x-0 text-center text-xs text-faint">{s.pile.length}</span>
+        </button>
+        <div className="relative w-[var(--cw)] aspect-[5/7]">
+          {top.map((id, j) => (
+            <CardView key={id} card={cardOf(s, id)} className={`absolute inset-0 ${j === top.length - 1 ? "anim-land" : ""}`} style={{ rotate: `${((id * 37) % 15) - 7}deg` }} />
+          ))}
+        </div>
+        <div className="flex flex-col items-center gap-2 text-xs text-muted">
+          <span className="w-7 h-7 rounded-full border-2 border-white transition-colors" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />
+          <Icon name={s.dir === 1 ? "rotate_right" : "rotate_left"} size={20} />
+          {s.penalty > 0 && <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 font-semibold anim-land" key={s.penalty}>+{s.penalty}</span>}
+        </div>
+      </div>
+
+      <div className="text-sm text-muted h-5">{s.log}</div>
+
+      {hidden ? (
+        <button onClick={() => setRevealed(s.turn)} className="btn-primary"><Icon name="visibility" size={18} />Show {nameOf(s.turn)}&apos;s hand</button>
+      ) : (
+        <div className="w-full flex flex-col items-center gap-3">
+          <div className="flex justify-center max-w-full overflow-x-auto pt-4 pb-2 px-4">
+            {hand.map((id, j) => {
+              const ok = myTurn && playable(s, id);
+              return (
+                <CardView key={id} card={cardOf(s, id)} lift={ok} dim={myTurn && !ok} onClick={ok ? () => playCard(id) : undefined}
+                  className={`fade-up ${j ? "-ml-[calc(var(--cw)*0.42)]" : ""}`} />
+              );
+            })}
+          </div>
+          <div className="flex gap-2 h-9">
+            {myTurn && s.penalty > 0 && <button onClick={() => onMove({ draw: true })} className="btn-secondary">Take +{s.penalty}</button>}
+            {myTurn && s.drew !== null && <button onClick={() => onMove({ pass: true })} className="btn-secondary">Keep it and pass</button>}
+            {myTurn && s.penalty === 0 && s.drew === null && !hand.some((id) => playable(s, id)) && <button onClick={() => onMove({ draw: true })} className="btn-primary">Draw</button>}
+          </div>
+        </div>
+      )}
+
+      {choosing !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] fade-up" onClick={() => setChoosing(null)}>
+          <div className="rounded-xl border border-line-strong bg-surface p-5 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
+            <div className="font-medium">Pick a colour</div>
+            <div className="grid grid-cols-2 gap-3">
+              {CARD_COLORS.map((c, i) => (
+                <button key={c} onClick={() => { onMove({ play: choosing, color: i }); setChoosing(null); }} aria-label={COLOR_NAMES[i]}
+                  className="w-16 h-16 rounded-xl border-2 border-white/80 hover:scale-105 transition-transform" style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

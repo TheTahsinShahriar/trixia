@@ -28,6 +28,16 @@ export async function db() {
       data jsonb NOT NULL,
       PRIMARY KEY (code, match, idx)
     )`;
+    await q`CREATE TABLE IF NOT EXISTS chat (
+      id bigserial PRIMARY KEY,
+      code text NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,
+      seat int NOT NULL,
+      kind text NOT NULL,
+      body text NOT NULL DEFAULT '',
+      target int,
+      at timestamptz NOT NULL DEFAULT now()
+    )`;
+    await q`CREATE INDEX IF NOT EXISTS chat_code_id ON chat (code, id)`;
   })().catch((e) => { ready = null; throw e; });
   await ready;
   return q;

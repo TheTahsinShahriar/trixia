@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { VERSUS } from "@/games/versus";
 import { MatchView } from "./MatchView";
 import { after } from "@/lib/ticker";
+import { randomSeed } from "@/lib/rng";
 
 export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "ai" | "local"; players: number }) {
   const g = VERSUS[gameId];
@@ -13,7 +14,7 @@ export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "a
       const saved = JSON.parse(localStorage.getItem(key) ?? "null");
       if (Array.isArray(saved) && saved.length) return saved;
     } catch {}
-    return [g.game.init(players)];
+    return [g.game.init(players, randomSeed())];
   });
   const [round, setRound] = useState(0);
   useEffect(() => {
@@ -38,13 +39,13 @@ export function LocalMatch({ gameId, mode, players }: { gameId: string; mode: "a
     for (let i = h.length - 2; i >= 0; i--) if (mode === "local" || g.game.current(h[i]) === 0) return h.slice(0, i + 1);
     return h;
   });
-  const canUndo = history.length > 1 && !thinking && gameId !== "ludo"; // dice rolls shouldn't be re-rollable
+  const canUndo = history.length > 1 && !thinking && !["ludo", "snakes-ladders", "last-card"].includes(gameId); // dice rolls and draws shouldn't be re-rollable
 
   return (
     <MatchView key={round} g={g} state={state} mySeats={mySeats} players={players} busy={thinking}
       names={mode === "ai" ? ["You", ...Array(players - 1).fill("Computer")] : undefined}
       onMove={(m) => push(g.game.apply(state, m))}
       onUndo={canUndo ? undo : undefined}
-      onRematch={() => { setHistory([g.game.init(players)]); setRound((r) => r + 1); }} />
+      onRematch={() => { setHistory([g.game.init(players, randomSeed())]); setRound((r) => r + 1); }} />
   );
 }
