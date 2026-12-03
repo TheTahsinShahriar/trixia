@@ -40,20 +40,28 @@ export const GAMES: GameMeta[] = [
 
 export const gameMeta = (id: string) => GAMES.find((g) => g.id === id);
 
-/** How games are grouped across the app (sidebar, home, the games page, rooms). */
-export type Group = "board" | "card" | "dice" | "puzzle";
-export const GROUPS: { id: Group; title: string; desc: string; href: string }[] = [
-  { id: "board", title: "Board games", desc: "Strategy and race games. Play the computer, pass and play, or play online.", href: "/games#board" },
-  { id: "card", title: "Card games", desc: "Shedding, trick-taking and rummy games, 2 to 4 players.", href: "/games#card" },
-  { id: "dice", title: "Dice and tiles", desc: "Roll, match and score.", href: "/games#dice" },
-  { id: "puzzle", title: "Puzzles", desc: "Single-player, with fresh puzzles every time.", href: "/puzzles" },
+/** How games are grouped across the app (sidebar, home, the games page, rooms), by genre. */
+export type Group = "strategy" | "family" | "card" | "paper" | "dice" | "puzzle";
+export const GROUPS: { id: Group; title: string; desc: string; href: string; ids: string[] }[] = [
+  { id: "strategy", title: "Strategy", desc: "Classic abstract board games: no luck, just you against them.", href: "/games#strategy",
+    ids: ["chess", "checkers", "draughts", "reversi", "gomoku", "morris", "chinese-checkers", "mancala"] },
+  { id: "family", title: "Family", desc: "Race, flick and drop. Easy to learn, fun with everyone.", href: "/games#family",
+    ids: ["ludo", "snakes-ladders", "carrom", "connect-four"] },
+  { id: "card", title: "Card games", desc: "Shedding, trick-taking and rummy games, 2 to 4 players.", href: "/games#card",
+    ids: ["last-card", "flip", "crazy-eights", "go-fish", "hearts", "spades", "gin-rummy"] },
+  { id: "paper", title: "Pen and paper", desc: "The ones you'd play in the back of a notebook.", href: "/games#paper",
+    ids: ["tic-tac-toe", "dots-boxes", "sea-battle"] },
+  { id: "dice", title: "Dice and tiles", desc: "Roll, match and score.", href: "/games#dice", ids: ["yacht", "dominoes"] },
+  { id: "puzzle", title: "Puzzles", desc: "Single-player, with fresh puzzles every time.", href: "/puzzles", ids: [] },
 ];
-const CARD = ["last-card", "flip", "crazy-eights", "go-fish", "hearts", "spades", "gin-rummy"];
-const DICE = ["yacht", "dominoes"];
-export const groupOf = (g: GameMeta): Group => (g.kind === "puzzle" ? "puzzle" : CARD.includes(g.id) ? "card" : DICE.includes(g.id) ? "dice" : "board");
+export const groupOf = (g: GameMeta): Group =>
+  g.kind === "puzzle" ? "puzzle" : GROUPS.find((x) => x.ids.includes(g.id))?.id ?? "strategy";
+/** Games in a group, in the group's own order (closest relatives together). */
 export const gamesIn = (group: Group) => {
-  const list = GAMES.filter((g) => groupOf(g) === group);
-  // Card and dice games in a deliberate order (closest relatives together); the rest keep the registry order.
-  const order = group === "card" ? CARD : group === "dice" ? DICE : null;
-  return order ? order.map((id) => list.find((g) => g.id === id)!).filter(Boolean) : list;
+  const grp = GROUPS.find((x) => x.id === group)!;
+  if (group === "puzzle") return GAMES.filter((g) => g.kind === "puzzle");
+  const listed = grp.ids.map((id) => gameMeta(id)).filter((g): g is GameMeta => !!g);
+  // Anything not placed yet lands in Strategy rather than disappearing.
+  const unplaced = group === "strategy" ? GAMES.filter((g) => g.kind === "versus" && !GROUPS.some((x) => x.ids.includes(g.id))) : [];
+  return [...listed, ...unplaced];
 };
