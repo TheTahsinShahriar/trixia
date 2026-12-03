@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare, GiStarFormation, GiRollingDiceCup, GiEmptyChessboard, GiWindmill, GiMinefield, GiDividedSquare, GiDominoTiles, GiBattleship, GiFishing } from "react-icons/gi";
+import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare, GiStarFormation, GiRollingDiceCup, GiEmptyChessboard, GiWindmill, GiMinefield, GiDividedSquare, GiDominoTiles, GiBattleship, GiFishing, GiCard8Spades, GiHearts, GiSpades, GiCardPick } from "react-icons/gi";
 
 // Icons by game-icons.net (CC BY 3.0), via react-icons.
 const ICONS: Record<string, IconType> = {
@@ -24,6 +24,10 @@ const ICONS: Record<string, IconType> = {
   dominoes: GiDominoTiles,
   "sea-battle": GiBattleship,
   "go-fish": GiFishing,
+  "crazy-eights": GiCard8Spades,
+  hearts: GiHearts,
+  spades: GiSpades,
+  "gin-rummy": GiCardPick,
   sudoku: GiPuzzle,
   "ball-sort": GiTestTubes,
   "tile-shift": GiCubes,

@@ -172,6 +172,53 @@ export const RULES: Record<string, Rules> = {
     ],
     controls: ["Tap a card to ask for its rank, then tap the player to ask."],
   },
+  "crazy-eights": {
+    goal: "Be the first to play every card in your hand.",
+    rules: [
+      "Seven cards each with two players, five with three or four. One card starts the discard pile (never an eight).",
+      "Play a card that matches the top card's suit or rank.",
+      "Eights are wild: play one any time and call the suit the next player must follow.",
+      "Can't play? Draw one card at a time until you can. When the stock runs out, the discard pile is reshuffled into it.",
+      "If nobody can play and there's nothing left to draw, the fewest cards in hand wins.",
+    ],
+  },
+  hearts: {
+    goal: "Have the lowest score when someone reaches 100.",
+    rules: [
+      "Four players, 13 cards each. Before each hand, pass three cards: left, then right, then across, then no passing.",
+      "Whoever holds the two of clubs leads it. Follow suit if you can; otherwise play anything.",
+      "The highest card of the suit led takes the trick and leads the next. Aces are high and there are no trumps.",
+      "Each heart you take is 1 point and the queen of spades is 13.",
+      "You can't lead hearts until a heart (or the queen of spades) has been played, unless you have nothing else.",
+      "No points on the first trick: if you can't follow suit, play something that isn't a heart or the queen.",
+      "Take all 26 points in a hand to shoot the moon: everyone else gets 26 instead.",
+    ],
+    controls: ["To pass, tap three cards, then the Pass button."],
+  },
+  spades: {
+    goal: "Your partnership reaches 300 first. You partner the player sitting opposite.",
+    rules: [
+      "Four players, 13 cards each. Everyone bids how many tricks they expect to take; partners' bids add up to the team's contract.",
+      "Bid nil to take no tricks at all: +100 if you manage it, -100 if you don't.",
+      "Follow suit if you can. Spades are always trumps: the highest spade takes the trick, otherwise the highest card of the suit led.",
+      "Spades can't be led until one has been played, unless you hold only spades.",
+      "Make your contract to score 10 per trick bid, plus 1 for each extra trick (a bag). Miss it and lose 10 per trick bid.",
+      "Every 10 bags costs 100 points. A team that falls to -200 loses.",
+    ],
+  },
+  "gin-rummy": {
+    goal: "Reach 100 points first.",
+    rules: [
+      "Ten cards each. On your turn, draw the top card of the stock or the discard pile, then discard one.",
+      "Melds are sets (three or four of a rank) or runs (three or more in a row in one suit; ace is low).",
+      "Cards outside melds are deadwood: aces count 1, number cards their value, faces 10. Your melds are grouped for you.",
+      "Knock when your deadwood is 10 or less. Your opponent then lays off what they can onto your melds.",
+      "A knock scores the difference in deadwood. If the defender ties or beats it, that's an undercut: 25 plus the difference to them.",
+      "Gin is knocking with no deadwood at all: 25 plus your opponent's deadwood, and they can't lay off.",
+      "You can't throw back the card you just took from the discard pile. If only two cards are left in the stock, the hand is dead.",
+    ],
+    controls: ["Tap the stock or the discard pile to draw, then tap a card and choose Discard or Knock."],
+  },
   "sea-battle": {
     goal: "Sink all five of your opponent's ships before they sink yours.",
     rules: [

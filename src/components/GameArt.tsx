@@ -234,6 +234,51 @@ const ART: Record<string, React.ReactNode> = {
       <circle cx="129" cy="45" r="0.9" fill="white" />
     </g>
   ),
+  "crazy-eights": (
+    <g>
+      {[[46, -14, "8", "♠", "#1f2328"], [66, -2, "8", "♥", "#d23f3c"], [86, 10, "8", "♦", "#d23f3c"]].map(([x, r, rank, suit, c], i) => (
+        <g key={i} transform={`translate(${x} 22) rotate(${r} 12 18)`}>
+          <rect width="24" height="35" rx="3" fill="#f7f6f2" />
+          <text x="4" y="8" fontSize="6.5" fontWeight="600" fill={c as string}>{rank}</text>
+          <text x="12" y="23" fontSize="11" textAnchor="middle" fill={c as string}>{suit}</text>
+        </g>
+      ))}
+      <text x="128" y="44" fontSize="16" textAnchor="middle" fill="#e9a93c">♣</text>
+    </g>
+  ),
+  hearts: (
+    <g>
+      {[[50, -10, "Q", "♠", "#1f2328"], [70, 0, "A", "♥", "#d23f3c"], [90, 10, "7", "♥", "#d23f3c"]].map(([x, r, rank, suit, c], i) => (
+        <g key={i} transform={`translate(${x} 22) rotate(${r} 12 18)`}>
+          <rect width="24" height="35" rx="3" fill="#f7f6f2" />
+          <text x="4" y="8" fontSize="6.5" fontWeight="600" fill={c as string}>{rank}</text>
+          <text x="12" y="23" fontSize="11" textAnchor="middle" fill={c as string}>{suit}</text>
+        </g>
+      ))}
+    </g>
+  ),
+  spades: (
+    <g>
+      {[[46, 22, "A"], [70, 14, "K"], [94, 22, "Q"]].map(([x, y, rank], i) => (
+        <g key={i} transform={`translate(${x} ${y})`}>
+          <rect width="24" height="35" rx="3" fill="#f7f6f2" />
+          <text x="4" y="8" fontSize="6.5" fontWeight="600" fill="#1f2328">{rank}</text>
+          <text x="12" y="23" fontSize="11" textAnchor="middle" fill="#1f2328">♠</text>
+        </g>
+      ))}
+    </g>
+  ),
+  "gin-rummy": (
+    <g>
+      {[[34, "5", "♦", "#d23f3c"], [48, "6", "♦", "#d23f3c"], [62, "7", "♦", "#d23f3c"], [90, "9", "♣", "#1f2328"], [104, "9", "♠", "#1f2328"], [118, "9", "♥", "#d23f3c"]].map(([x, rank, suit, c], i) => (
+        <g key={i} transform={`translate(${x} 22)`}>
+          <rect width="20" height="30" rx="2.5" fill="#f7f6f2" stroke="#d6d2c8" strokeWidth="0.5" />
+          <text x="3.5" y="7.5" fontSize="6" fontWeight="600" fill={c as string}>{rank}</text>
+          <text x="10" y="21" fontSize="9" textAnchor="middle" fill={c as string}>{suit}</text>
+        </g>
+      ))}
+    </g>
+  ),
   sudoku: (
     <g transform="translate(50 20)" fontFamily="var(--font-geist-mono)" fontSize="6.5" textAnchor="middle">
       <rect width="60" height="60" fill="none" stroke={S} strokeWidth="0.75" />
