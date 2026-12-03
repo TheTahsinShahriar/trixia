@@ -1,0 +1,37 @@
+import { neon } from "@neondatabase/serverless";
+
+let ready: Promise<unknown> | null = null;
+
+export function sql() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set");
+  return neon(url);
+}
+
+/** Creates tables on first use, so a fresh Neon database needs no migration step. */
+export async function db() {
+  const q = sql();
+  ready ??= (async () => {
+    await q`CREATE TABLE IF NOT EXISTS rooms (
+      code text PRIMARY KEY,
+      members jsonb NOT NULL DEFAULT '[]',
+      game text,
+      match int NOT NULL DEFAULT 0,
+      seats int NOT NULL DEFAULT 2,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )`;
+    await q`CREATE TABLE IF NOT EXISTS moves (
+      code text NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,
+      match int NOT NULL,
+      idx int NOT NULL,
+      seat int NOT NULL,
+      data jsonb NOT NULL,
+      PRIMARY KEY (code, match, idx)
+    )`;
+  })().catch((e) => { ready = null; throw e; });
+  await ready;
+  return q;
+}
+
+export const ROOM_TTL = "2 hours";
+export type Member = { name: string; token: string };

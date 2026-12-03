@@ -1,0 +1,38 @@
+# Trixia
+
+Free, open-source classic games in the browser. Play against the computer, pass and play on one device, or share a room code and play online with friends. No ads, no accounts, no tracking.
+
+## Games
+
+- **Board games:** Chess, Checkers, Draughts (10×10, flying kings), Ludo (2 to 4 players), Carrom, Connect Four, Tic-Tac-Toe
+- **Puzzles:** Sudoku, Ball Sort, Tile Shift
+
+## Online rooms
+
+- Create a room and share its 5-letter code or link. There are no public rooms, so only people with the code can join.
+- A room is a party of up to 4. The host picks any game and can switch games without anyone re-pairing.
+- Rooms expire after 2 hours of inactivity.
+- Each game is a pure, deterministic reducer, so the server only stores the ordered list of moves. Clients poll for new moves about once a second.
+
+## Tech
+
+Next.js (App Router), React, Tailwind CSS, [chess.js](https://github.com/jhlywa/chess.js), and Postgres on [Neon](https://neon.tech) (only for rooms). Your profile, XP and coins stay in your browser's local storage.
+
+## Run locally
+
+```bash
+npm install
+# Optional, needed for online rooms only:
+echo 'DATABASE_URL=postgres://...' > .env.local
+npm run dev
+```
+
+The tables are created automatically on first use.
+
+## Adding a game
+
+Implement `TurnGame` from `src/lib/types.ts` (`init`, `current`, `apply`, `outcome`, `ai`) plus a `Board` component, then register it in `src/games/versus.ts` and `src/games/registry.ts`. Online play, AI mode and pass-and-play then work automatically.
+
+## License
+
+MIT

@@ -1,0 +1,68 @@
+import { randomUUID } from "node:crypto";
+import { db, ROOM_TTL, type Member } from "@/lib/db";
+
+const MAX_MEMBERS = 4;
+
+async function load(code: string) {
+  const q = await db();
+  const rows = await q`SELECT * FROM rooms WHERE code = ${code.toUpperCase()} AND updated_at > now() - ${ROOM_TTL}::interval`;
+  return { q, room: rows[0] as { code: string; members: Member[]; game: string | null; match: number; seats: number } | undefined };
+}
+
+const publicRoom = (r: { members: Member[]; game: string | null; match: number; seats: number }) => ({
+  members: r.members.map((m) => m.name), game: r.game, match: r.match, seats: r.seats,
+});
+
+/** Poll: room info plus moves of the current match after `since`. */
+export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
+  const { code } = await ctx.params;
+  const { q, room } = await load(code);
+  if (!room) return Response.json({ error: "Room not found or expired" }, { status: 404 });
+  const since = Number(new URL(req.url).searchParams.get("since") ?? -1);
+  const moves = await q`SELECT idx, seat, data FROM moves WHERE code = ${room.code} AND match = ${room.match} AND idx > ${since} ORDER BY idx`;
+  return Response.json({ room: publicRoom(room), moves });
+}
+
+/** Actions: join | move | start */
+export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
+  const { code } = await ctx.params;
+  const body = await req.json().catch(() => ({}));
+  const { q, room } = await load(code);
+  if (!room) return Response.json({ error: "Room not found or expired" }, { status: 404 });
+  const seat = room.members.findIndex((m) => m.token === body.token);
+
+  if (body.action === "join") {
+    if (seat >= 0) return Response.json({ seat, token: body.token });
+    if (room.members.length >= MAX_MEMBERS) return Response.json({ error: "Room is full" }, { status: 409 });
+    const token = randomUUID();
+    const members = [...room.members, { name: String(body.name || "Guest").slice(0, 20), token }];
+    // Guard against two simultaneous joins by checking the member count we read.
+    const rows = await q`UPDATE rooms SET members = ${JSON.stringify(members)}, updated_at = now()
+      WHERE code = ${room.code} AND jsonb_array_length(members) = ${room.members.length} RETURNING code`;
+    if (!rows.length) return Response.json({ error: "Try again" }, { status: 409 });
+    return Response.json({ seat: members.length - 1, token });
+  }
+
+  if (seat < 0) return Response.json({ error: "Not in this room" }, { status: 403 });
+
+  if (body.action === "start") {
+    if (seat !== 0) return Response.json({ error: "Only the host picks the game" }, { status: 403 });
+    const seats = Math.max(2, Math.min(Number(body.seats) || 2, room.members.length));
+    await q`UPDATE rooms SET game = ${String(body.game)}, seats = ${seats}, match = match + 1, updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "move") {
+    if (body.match !== room.match) return Response.json({ error: "Stale match" }, { status: 409 });
+    if (seat >= room.seats) return Response.json({ error: "Spectators cannot move" }, { status: 403 });
+    try {
+      await q`INSERT INTO moves (code, match, idx, seat, data) VALUES (${room.code}, ${room.match}, ${Number(body.idx)}, ${seat}, ${JSON.stringify(body.data)})`;
+    } catch {
+      return Response.json({ error: "Move conflict" }, { status: 409 });
+    }
+    await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
+
+  return Response.json({ error: "Unknown action" }, { status: 400 });
+}

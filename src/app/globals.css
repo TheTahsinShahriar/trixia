@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  background-image: radial-gradient(ellipse at top, rgb(56 189 248 / 0.08), transparent 60%);
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
