@@ -33,16 +33,16 @@ export default function TileShift({ onWin }: { onWin: () => void }) {
   const reset = (size: number) => { setN(size); setTiles(shuffled(size)); setMoves(0); };
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="flex gap-2 items-center text-sm">
-        {[3, 4, 5].map((s) => <button key={s} onClick={() => reset(s)} className={`px-3 py-1 rounded-lg ${s === n ? "bg-sky-500" : "bg-white/10"}`}>{s}×{s}</button>)}
-        <span className="ml-3">Moves: {moves}</span>
+      <div className="flex gap-3 items-center text-sm"><div className="flex rounded-md border border-line overflow-hidden">
+        {[3, 4, 5].map((s) => <button key={s} onClick={() => reset(s)} className={`h-8 px-3 font-mono ${s === n ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{s}×{s}</button>)}</div>
+        <span className="font-mono text-muted">{moves} moves</span>
       </div>
-      <div className="grid gap-2 w-[min(90vw,420px)] aspect-square" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+      <div className="grid gap-2 w-[min(100cqw,calc(100cqh-64px),460px)] aspect-square" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
         {tiles.map((v, i) => (
-          <button key={i} onClick={() => click(i)} className={`rounded-xl text-2xl font-black transition ${v ? "bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-lg hover:brightness-110" : "bg-transparent"}`}>{v || ""}</button>
+          <button key={i} onClick={() => click(i)} className={`rounded-lg text-xl sm:text-2xl font-mono transition-colors ${v ? "bg-raised border border-line-strong hover:border-white/40 hover:bg-white/[0.06]" : "bg-transparent"}`}>{v || ""}</button>
         ))}
       </div>
-      {done && <p className="text-emerald-400 font-bold">Solved in {moves} moves! 🎉</p>}
+      {done && <p className="text-emerald-400 text-sm">Solved in {moves} moves</p>}
     </div>
   );
 }

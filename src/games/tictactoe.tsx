@@ -38,17 +38,18 @@ export const game: TurnGame<S, M> = {
 };
 
 export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
+  const line = LINES.find(([a, b, c]) => state.cells[a] !== null && state.cells[a] === state.cells[b] && state.cells[a] === state.cells[c]) ?? [];
   return (
-    <div className="grid grid-cols-3 gap-2 w-[min(90vw,360px)] aspect-square">
+    <div className="grid grid-cols-3 gap-px bg-line-strong w-[min(100cqw,calc(100cqh-64px),420px)] aspect-square rounded-xl overflow-hidden border border-line-strong">
       {state.cells.map((c, i) => (
         <button
           key={i}
           disabled={disabled || c !== null}
           onClick={() => onMove(i)}
-          className="rounded-xl bg-white/5 hover:bg-white/10 disabled:hover:bg-white/5 text-6xl font-black flex items-center justify-center transition"
+          className={`flex items-center justify-center transition-colors ${line.includes(i) ? "bg-blue-500/15" : "bg-bg hover:bg-surface disabled:hover:bg-bg"}`}
         >
-          {c === 0 && <span className="text-sky-400">X</span>}
-          {c === 1 && <span className="text-rose-400">O</span>}
+          {c === 0 && <svg viewBox="0 0 10 10" className="w-1/2 h-1/2 fade-up"><path d="M1 1l8 8M9 1 1 9" stroke="#3b82f6" strokeWidth="1.2" strokeLinecap="round" /></svg>}
+          {c === 1 && <svg viewBox="0 0 10 10" className="w-1/2 h-1/2 fade-up"><circle cx="5" cy="5" r="4" fill="none" stroke="#ededed" strokeWidth="1.2" /></svg>}
         </button>
       ))}
     </div>

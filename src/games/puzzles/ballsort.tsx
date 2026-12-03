@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
 
 const PALETTE = ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#ec4899", "#14b8a6"];
 const CAP = 4;
@@ -37,18 +38,18 @@ export default function BallSort({ onWin }: { onWin: () => void }) {
   return (
     <div className="flex flex-col items-center gap-6">
       <div className="flex gap-3 items-center text-sm">
-        <span>Level {lvl + 1}</span>
-        <button className="px-3 py-1 rounded-lg bg-white/10 disabled:opacity-40" disabled={!hist.length} onClick={() => { setTubes(hist[hist.length - 1]); setHist(hist.slice(0, -1)); }}>↶ Undo</button>
-        <button className="px-3 py-1 rounded-lg bg-white/10" onClick={() => go(lvl)}>Restart</button>
+        <span className="font-mono text-muted">Level {lvl + 1}</span>
+        <button className="btn-secondary h-8" disabled={!hist.length} onClick={() => { setTubes(hist[hist.length - 1]); setHist(hist.slice(0, -1)); }}><Icon name="undo" size={18} />Undo</button>
+        <button className="btn-secondary h-8" onClick={() => go(lvl)}><Icon name="restart_alt" size={18} />Restart</button>
       </div>
-      <div className="flex flex-wrap justify-center gap-4 max-w-[560px]">
+      <div className="flex flex-wrap justify-center gap-[clamp(8px,2.5cqw,18px)] max-w-[min(100cqw,620px)]">
         {tubes.map((t, i) => (
-          <button key={i} onClick={() => click(i)} className={`w-14 h-52 rounded-b-full border-4 border-t-0 flex flex-col-reverse items-center gap-1 p-1 transition ${sel === i ? "border-sky-400 -translate-y-3" : "border-white/30"}`}>
-            {t.map((b, j) => <span key={j} className="w-10 h-10 rounded-full shadow-inner" style={{ background: PALETTE[b] }} />)}
+          <button key={i} onClick={() => click(i)} className={`w-[clamp(40px,9cqw,56px)] h-[clamp(150px,calc(9cqw*3.8),210px)] rounded-b-full border-2 border-t-0 flex flex-col-reverse items-center gap-1 p-1 transition ${sel === i ? "border-blue-500 -translate-y-3" : "border-white/25 hover:border-white/40"}`}>
+            {t.map((b, j) => <span key={j} className="w-[78%] aspect-square rounded-full shadow-[inset_0_-4px_0_rgb(0_0_0/0.2)]" style={{ background: PALETTE[b] }} />)}
           </button>
         ))}
       </div>
-      {done && <button onClick={() => go(lvl + 1)} className="px-6 py-3 rounded-xl bg-emerald-500 font-bold">Next level →</button>}
+      {done && <button onClick={() => go(lvl + 1)} className="btn-primary">Next level<Icon name="arrow_forward" size={18} /></button>}
     </div>
   );
 }

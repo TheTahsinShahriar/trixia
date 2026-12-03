@@ -1,17 +1,20 @@
 "use client";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { gameMeta } from "@/games/registry";
 import { LocalMatch } from "@/components/LocalMatch";
 import { JoinRoom } from "@/components/JoinRoom";
+import { GameStage } from "@/components/GameStage";
+import { GameArt } from "@/components/GameArt";
+import { GameIcon } from "@/components/GameIcon";
 import { reward } from "@/lib/profile";
-import dynamic from "next/dynamic";
+import { Icon } from "@/components/Icon";
 
 // Puzzles shuffle on mount, so they render only in the browser.
 const Sudoku = dynamic(() => import("@/games/puzzles/sudoku"), { ssr: false });
 const BallSort = dynamic(() => import("@/games/puzzles/ballsort"), { ssr: false });
 const TileShift = dynamic(() => import("@/games/puzzles/tileshift"), { ssr: false });
-
 const PUZZLES = { sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift } as const;
 
 export function PlayClient({ id }: { id: string }) {
@@ -19,37 +22,53 @@ export function PlayClient({ id }: { id: string }) {
   const [mode, setMode] = useState<null | "ai" | "local">(null);
   const [players, setPlayers] = useState(meta.players?.[0] ?? 2);
   const [round, setRound] = useState(0);
-
   const Puzzle = PUZZLES[id as keyof typeof PUZZLES];
+  const start = (m: "ai" | "local") => { setMode(m); setRound((r) => r + 1); };
+
   return (
-    <div className="flex flex-col items-center gap-6">
-      <div className="flex items-center gap-3 w-full">
-        <Link href="/" className="text-slate-400 hover:text-white">← Games</Link>
-        <h1 className="text-2xl font-black mx-auto">{meta.emoji} {meta.name}</h1>
-        {mode && <button onClick={() => setMode(null)} className="text-slate-400 hover:text-white text-sm">Change mode</button>}
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <Link href={meta.kind === "puzzle" ? "/puzzles" : "/games"} className="hover:text-fg transition-colors">{meta.kind === "puzzle" ? "Puzzles" : "Board games"}</Link>
+        <Icon name="chevron_right" size={16} className="text-faint" />
+        <span className="text-fg flex items-center gap-1.5"><GameIcon id={id} size={16} />{meta.name}</span>
       </div>
 
-      {Puzzle ? <Puzzle onWin={() => reward(true, 20)} /> : mode ? (
-        <LocalMatch key={`${mode}${players}${round}`} gameId={id} mode={mode} players={players} />
+      {Puzzle ? (
+        <GameStage title={meta.name}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
+      ) : mode ? (
+        <GameStage title={<>{meta.name} <span className="text-faint font-normal">· {mode === "ai" ? "vs Computer" : "Same device"}</span></>}
+          toolbar={<button onClick={() => setMode(null)} className="h-8 px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5">Change mode</button>}>
+          <LocalMatch key={`${mode}${players}${round}`} gameId={id} mode={mode} players={players} />
+        </GameStage>
       ) : (
-        <div className="flex flex-col items-center gap-6 mt-4">
-          {meta.players && meta.players[1] > meta.players[0] && (
-            <div className="flex gap-2 items-center">
-              <span className="text-sm text-slate-400">Players</span>
-              {[...Array(meta.players[1] - meta.players[0] + 1)].map((_, i) => {
-                const n = meta.players![0] + i;
-                return <button key={n} onClick={() => setPlayers(n)} className={`w-10 h-10 rounded-lg font-bold ${n === players ? "bg-sky-500" : "bg-white/10"}`}>{n}</button>;
-              })}
+        <div className="grid lg:grid-cols-[1fr_1.1fr] gap-8 items-start">
+          <div className="flex flex-col gap-5">
+            <div className="rounded-xl border border-line bg-surface"><GameArt id={id} className="w-full h-auto" /></div>
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em]">{meta.name}</h1>
+              <p className="text-muted mt-2">{meta.tagline}</p>
             </div>
-          )}
-          <div className="grid sm:grid-cols-3 gap-4 w-full max-w-3xl">
-            <ModeCard emoji="🤖" title="vs Computer" text="Practice against the AI" onClick={() => { setMode("ai"); setRound((r) => r + 1); }} />
-            <ModeCard emoji="👥" title="Same device" text="Pass and play with a friend" onClick={() => { setMode("local"); setRound((r) => r + 1); }} />
-            <div className="rounded-2xl bg-white/5 border border-white/10 p-5 flex flex-col items-center gap-3 text-center">
-              <div className="text-4xl">🌐</div>
-              <div className="font-bold">Online</div>
-              <div className="text-sm text-slate-400">Share a code with friends</div>
-              <JoinRoom game={id} />
+          </div>
+          <div className="flex flex-col gap-4">
+            {meta.players && meta.players[1] > meta.players[0] && (
+              <div className="flex items-center justify-between rounded-xl border border-line p-4">
+                <span className="text-sm text-muted">Players</span>
+                <div className="flex rounded-md border border-line overflow-hidden">
+                  {[...Array(meta.players[1] - meta.players[0] + 1)].map((_, i) => {
+                    const n = meta.players![0] + i;
+                    return <button key={n} onClick={() => setPlayers(n)} className={`w-10 h-8 text-sm font-mono ${n === players ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{n}</button>;
+                  })}
+                </div>
+              </div>
+            )}
+            <Mode title="vs Computer" text="Practice against the built-in AI." onClick={() => start("ai")} icon="smart_toy" />
+            <Mode title="Same device" text="Pass and play with someone next to you." onClick={() => start("local")} icon="group" />
+            <div className="rounded-xl border border-line p-5 flex flex-col gap-4">
+              <div>
+                <div className="font-medium flex items-center gap-2"><Icon name="public" className="text-muted" /> Online with friends</div>
+                <div className="text-sm text-muted">Create a private room and share the code.</div>
+              </div>
+              <JoinRoom game={id} compact />
             </div>
           </div>
         </div>
@@ -58,12 +77,17 @@ export function PlayClient({ id }: { id: string }) {
   );
 }
 
-function ModeCard({ emoji, title, text, onClick }: { emoji: string; title: string; text: string; onClick: () => void }) {
+function Mode({ title, text, icon, onClick }: { title: string; text: string; icon: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 p-5 flex flex-col items-center gap-2 transition hover:-translate-y-1">
-      <div className="text-4xl">{emoji}</div>
-      <div className="font-bold">{title}</div>
-      <div className="text-sm text-slate-400">{text}</div>
+    <button onClick={onClick} className="group rounded-xl border border-line p-5 flex items-center gap-4 text-left hover:bg-surface hover:border-line-strong transition-colors">
+      <span className="w-10 h-10 rounded-lg border border-line flex items-center justify-center text-muted group-hover:text-fg">
+        <Icon name={icon} />
+      </span>
+      <span className="flex-1">
+        <span className="block font-medium">{title}</span>
+        <span className="block text-sm text-muted">{text}</span>
+      </span>
+      <Icon name="arrow_forward" className="text-faint group-hover:text-fg group-hover:translate-x-0.5 transition" />
     </button>
   );
 }

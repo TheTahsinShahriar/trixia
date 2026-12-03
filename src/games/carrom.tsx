@@ -128,7 +128,10 @@ const COIN_FILL = ["#f5f5f4", "#1c1917", "#dc2626", "#2563eb"];
 export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
   const [frame, setFrame] = useState<{ x: number; y: number; kind: number; in: boolean; r: number }[] | null>(null);
   const [sx, setSx] = useState(500);
-  const [aim, setAim] = useState<{ x: number; y: number } | null>(null);
+  const [aim, setAimState] = useState<{ x: number; y: number } | null>(null);
+  // Mirror aim in a ref so a quick flick (down/move/up before a re-render) still shoots.
+  const aimRef = useRef<{ x: number; y: number } | null>(null);
+  const setAim = (a: { x: number; y: number } | null) => { aimRef.current = a; setAimState(a); };
   const svg = useRef<SVGSVGElement>(null);
   const prevKey = useRef<string>("");
   const flip = mySeats.length === 1 && mySeats[0] === 1;
@@ -158,8 +161,9 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
   };
   const busy = disabled || frame !== null;
   const shoot = () => {
-    if (!aim) return;
-    const dx = sx - aim.x, dy = by - aim.y, d = Math.hypot(dx, dy);
+    const a = aimRef.current;
+    if (!a) return;
+    const dx = sx - a.x, dy = by - a.y, d = Math.hypot(dx, dy);
     setAim(null);
     if (d < 15) return;
     const shot = { x: sx, angle: Math.atan2(dy, dx), power: Math.min(45, d / 6) };
@@ -169,9 +173,9 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
   const bodies = frame ?? [...state.coins.map((c) => ({ ...c, r: COIN_R }))];
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg ref={svg} viewBox="0 0 1000 1000" className="w-[min(92vw,560px)] touch-none rounded-2xl shadow-2xl" style={{ transform: flip ? "rotate(180deg)" : undefined }}
+      <svg ref={svg} viewBox="0 0 1000 1000" className="w-[min(100cqw,calc(100cqh-180px),620px)] touch-none rounded-xl" style={{ transform: flip ? "rotate(180deg)" : undefined }}
         onPointerDown={(e) => { if (busy) return; const p = toBoard(e); if (Math.abs(p.y - by) < 50 && Math.abs(p.x - sx) < 50) setAim(p); }}
-        onPointerMove={(e) => { if (aim) setAim(toBoard(e)); }}
+        onPointerMove={(e) => { if (aimRef.current) setAim(toBoard(e)); }}
         onPointerUp={shoot}>
         <rect width="1000" height="1000" fill="#7c2d12" />
         <rect x="20" y="20" width="960" height="960" fill="#fde68a" />
@@ -192,13 +196,13 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
           </g>
         )}
       </svg>
-      <input type="range" min={BASE_MIN} max={BASE_MAX} value={sx} disabled={busy} onChange={(e) => setSx(+e.target.value)} className="w-[min(80vw,420px)] accent-sky-500" style={{ direction: flip ? "rtl" : "ltr" }} />
-      <p className="text-sm text-slate-400 text-center">Slide to place the striker, then drag back from it and release to shoot.</p>
+      <input type="range" min={BASE_MIN} max={BASE_MAX} value={sx} disabled={busy} onChange={(e) => setSx(+e.target.value)} className="w-[min(100cqw,420px)] accent-blue-500" style={{ direction: flip ? "rtl" : "ltr" }} />
+      <p className="text-xs text-muted text-center">Slide to place the striker, then drag back from it and release to shoot.</p>
       <div className="flex gap-6 text-sm">
-        <span>⚪ White: <b>{state.score[0]}</b></span>
-        <span>⚫ Black: <b>{state.score[1]}</b></span>
+        <span className="flex items-center gap-1.5 text-muted"><span className="w-3 h-3 rounded-full bg-stone-100" />White <b className="font-mono text-fg">{state.score[0]}</b></span>
+        <span className="flex items-center gap-1.5 text-muted"><span className="w-3 h-3 rounded-full bg-stone-900 border border-stone-500" />Black <b className="font-mono text-fg">{state.score[1]}</b></span>
       </div>
-      {state.msg && <p className="text-amber-300 text-sm">{state.msg}</p>}
+      {state.msg && <p className="text-amber-400 text-sm">{state.msg}</p>}
     </div>
   );
 }

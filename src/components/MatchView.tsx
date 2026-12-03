@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AnyGame } from "@/games/versus";
 import type { Outcome } from "@/lib/types";
 import { reward } from "@/lib/profile";
+import { Icon } from "./Icon";
 
 const SEAT_NAMES: Record<string, string[]> = {
   chess: ["White", "Black"],
@@ -21,33 +22,68 @@ export function seatLabel(gameId: string, seat: number, state?: { seats?: number
 }
 
 export function MatchView({
-  g, state, mySeats, onMove, players, names, busy, onRematch,
+  g, state, mySeats, onMove, players, names, busy, onRematch, rematchHint, onUndo,
 }: {
   g: AnyGame; state: unknown; mySeats: number[]; onMove: (m: unknown) => void; players: number;
-  names?: string[]; busy?: boolean; onRematch?: () => void;
+  names?: string[]; busy?: boolean; onRematch?: () => void; rematchHint?: string; onUndo?: () => void;
 }) {
   const outcome: Outcome = g.game.outcome(state);
   const turn = g.game.current(state);
   const myTurn = !outcome && mySeats.includes(turn) && !busy;
   const label = (s: number) => names?.[s] ? `${names[s]} (${seatLabel(g.game.id, s, state as never)})` : seatLabel(g.game.id, s, state as never);
+  const solo = mySeats.length === 1;
+  const won = !!outcome && !outcome.draw && solo && outcome.winner === mySeats[0];
+  const [earned, setEarned] = useState<number | null>(null);
+  const [peek, setPeek] = useState(false);
   const rewarded = useRef(false);
+
   useEffect(() => {
     if (!outcome) { rewarded.current = false; return; }
-    if (rewarded.current || mySeats.length === 0) return;
+    if (rewarded.current) return;
     rewarded.current = true;
-    // Only count wins/losses when exactly one side is the local player (vs AI or online).
-    if (mySeats.length === 1) reward(outcome.winner === mySeats[0]);
-  }, [outcome, mySeats]);
+    // XP only counts when exactly one side is the local player (vs AI or online).
+    if (solo) { const xp = won ? 25 : 5; reward(won, xp); queueMicrotask(() => setEarned(xp)); }
+  }, [outcome, solo, won]);
 
   let status: string;
-  if (outcome) status = outcome.draw ? "It's a draw!" : mySeats.length === 1 ? (outcome.winner === mySeats[0] ? "You win! 🎉" : `${label(outcome.winner!)} wins`) : `${label(outcome.winner!)} wins! 🎉`;
-  else status = myTurn ? (mySeats.length > 1 ? `${label(turn)} to move` : "Your turn") : `Waiting for ${label(turn)}…`;
+  if (outcome) status = outcome.draw ? "Draw" : solo ? (won ? "You won" : `${label(outcome.winner!)} won`) : `${label(outcome.winner!)} won`;
+  else if (myTurn) status = solo ? "Your turn" : `${label(turn)} to move`;
+  else status = mySeats.length === 0 ? `${label(turn)} to move` : `Waiting for ${label(turn)}…`;
+
+  const title = !outcome ? "" : outcome.draw ? "It's a draw" : solo ? (won ? "You won!" : "You lost") : `${label(outcome.winner!)} wins`;
 
   return (
     <div className="flex flex-col items-center gap-5">
-      <div className={`px-5 py-2 rounded-full text-sm font-semibold ${outcome ? "bg-emerald-500/20 text-emerald-300" : myTurn ? "bg-sky-500/20 text-sky-300" : "bg-white/5 text-slate-300"}`}>{status}</div>
-      <g.Board state={state} mySeats={mySeats} onMove={onMove} disabled={!myTurn} players={players} />
-      {outcome && onRematch && <button onClick={onRematch} className="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 font-bold">Play again</button>}
+      <div className="flex items-center gap-2">
+        <div aria-live="polite" className={`h-8 px-3 rounded-full border text-sm flex items-center gap-2 ${outcome ? "border-emerald-500/30 text-emerald-300" : myTurn ? "border-blue-500/40 text-fg" : "border-line text-muted"}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${outcome ? "bg-emerald-400" : myTurn ? "bg-blue-500 animate-pulse" : "bg-faint"}`} />{status}
+        </div>
+        {onUndo && !outcome && (
+          <button onClick={onUndo} title="Undo your last move" className="h-8 px-2.5 rounded-full border border-line text-sm text-muted hover:text-fg hover:bg-white/5 flex items-center gap-1">
+            <Icon name="undo" size={16} /> Undo
+          </button>
+        )}
+      </div>
+
+      <div className="relative">
+        <g.Board state={state} mySeats={mySeats} onMove={onMove} disabled={!myTurn} players={players} />
+        {outcome && !peek && (
+          <div className="absolute inset-0 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] rounded-xl fade-up">
+            <div className="rounded-xl border border-line-strong bg-surface px-8 py-6 flex flex-col items-center gap-3 text-center shadow-2xl min-w-64">
+              <Icon name={outcome.draw ? "handshake" : won || !solo ? "trophy" : "sentiment_dissatisfied"} size={40} fill
+                className={outcome.draw ? "text-muted" : won || !solo ? "text-amber-400" : "text-faint"} />
+              <div className="text-xl font-semibold tracking-tight">{title}</div>
+              {earned !== null && <div className="font-mono text-sm text-blue-400">+{earned} XP · +{won ? 10 : 1} coins</div>}
+              <div className="flex gap-2 mt-2">
+                <button onClick={() => setPeek(true)} className="btn-secondary">View board</button>
+                {onRematch ? <button onClick={onRematch} className="btn-primary"><Icon name="replay" size={18} />Play again</button>
+                  : rematchHint && <span className="text-sm text-muted self-center">{rematchHint}</span>}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      {outcome && peek && onRematch && <button onClick={onRematch} className="btn-primary"><Icon name="replay" size={18} />Play again</button>}
     </div>
   );
 }

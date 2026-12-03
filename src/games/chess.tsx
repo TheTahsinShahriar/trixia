@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Chess, type Move, type Square } from "chess.js";
+import { Chessboard } from "react-chessboard";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 
 type S = { fen: string; last?: [string, string] };
@@ -8,7 +9,6 @@ type M = { from: string; to: string; promotion?: string };
 
 const VAL: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const GLYPH: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-const FILES = "abcdefgh";
 
 function evaluate(c: Chess): number {
   // From white's perspective: material + light centralisation bonus.
@@ -78,43 +78,92 @@ export const game: TurnGame<S, M> = {
   },
 };
 
+const LIGHT = "#d9dee4", DARK = "#7d8b99", ACCENT = "rgb(59 130 246 / 0.38)";
+
 export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
   const [sel, setSel] = useState<string | null>(null);
+  const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
   const c = new Chess(state.fen);
   const flip = mySeats.length === 1 && mySeats[0] === 1;
-  const targets = sel && !disabled ? c.moves({ square: sel as Square, verbose: true }).map((m) => m.to) : [];
-  const click = (sq: string) => {
-    if (disabled) return;
-    const p = c.get(sq as Square);
-    if (p && p.color === c.turn()) return setSel(sq);
-    if (sel && targets.includes(sq as Square)) {
-      onMove({ from: sel, to: sq, promotion: "q" });
-      setSel(null);
-    }
+  const turnColor = c.turn();
+  const legalFrom = (sq: string) => c.moves({ square: sq as Square, verbose: true });
+  const targets = sel && !disabled ? legalFrom(sel) : [];
+
+  const tryMove = (from: string, to: string) => {
+    const m = legalFrom(from).find((x) => x.to === to);
+    if (!m) return false;
+    setSel(null);
+    if (m.promotion) { setPromo({ from, to }); return true; }
+    onMove({ from, to });
+    return true;
   };
-  const inCheck = c.inCheck();
-  const rows = [...Array(8).keys()];
+
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (state.last) for (const sq of state.last) squareStyles[sq] = { background: "rgb(59 130 246 / 0.22)" };
+  if (sel) squareStyles[sel] = { background: ACCENT };
+  for (const t of targets)
+    squareStyles[t.to] = {
+      ...squareStyles[t.to],
+      backgroundImage: t.captured
+        ? "radial-gradient(circle, transparent 58%, rgb(15 23 42 / 0.35) 60%)"
+        : "radial-gradient(circle, rgb(15 23 42 / 0.3) 17%, transparent 19%)",
+    };
+  if (c.inCheck()) {
+    const k = c.board().flat().find((p) => p && p.type === "k" && p.color === turnColor);
+    if (k) squareStyles[k.square] = { ...squareStyles[k.square], background: "radial-gradient(circle, rgb(239 68 68 / 0.85) 0%, rgb(239 68 68 / 0.35) 45%, transparent 75%)" };
+  }
+
+  // Captured material, derived from what's missing versus the starting set.
+  const START: Record<string, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+  const onBoard = c.board().flat().filter(Boolean);
+  const lost = (color: "w" | "b") => Object.entries(START).flatMap(([t, n]) => Array(Math.max(0, n - onBoard.filter((p) => p!.type === t && p!.color === color).length)).fill(t));
+  const tray = (color: "w" | "b") => (
+    <div className="h-6 flex items-center gap-0.5 text-lg leading-none text-muted">
+      {lost(color).map((t, i) => <span key={i} className={color === "w" ? "text-fg/70" : "text-faint"}>{GLYPH[t]}</span>)}
+    </div>
+  );
+
   return (
-    <div className="grid grid-cols-8 rounded-xl overflow-hidden shadow-2xl w-[min(92vw,520px)] aspect-square select-none">
-      {(flip ? [...rows].reverse() : rows).flatMap((y) =>
-        (flip ? [...rows].reverse() : rows).map((x) => {
-          const sq = FILES[x] + (8 - y);
-          const p = c.get(sq as Square);
-          const dark = (x + y) % 2 === 1;
-          const isLast = state.last?.includes(sq);
-          return (
-            <button key={sq} onClick={() => click(sq)}
-              className={`relative flex items-center justify-center text-[min(9vw,52px)] leading-none ${dark ? "bg-emerald-800" : "bg-emerald-100"} ${isLast ? "after:absolute after:inset-0 after:bg-yellow-300/40" : ""} ${sel === sq ? "after:absolute after:inset-0 after:bg-sky-400/50" : ""}`}>
-              {p && (
-                <span className={`relative z-10 ${p.color === "w" ? "text-white [text-shadow:0_0_2px_#000,0_1px_2px_#000]" : "text-stone-900 [text-shadow:0_0_1px_#fff]"} ${inCheck && p.type === "k" && p.color === c.turn() ? "drop-shadow-[0_0_8px_red]" : ""}`}>
-                  {GLYPH[p.type]}
-                </span>
-              )}
-              {targets.includes(sq as Square) && <span className="absolute z-20 w-1/3 h-1/3 rounded-full bg-sky-500/60" />}
-            </button>
-          );
-        }),
-      )}
+    <div className="flex flex-col gap-2 w-[min(100cqw,calc(100cqh-128px),640px)]">
+      {tray(flip ? "b" : "w")}
+      <div className="relative rounded-lg overflow-hidden border border-line-strong">
+        <Chessboard options={{
+          id: "trixia-chess",
+          position: state.fen,
+          boardOrientation: flip ? "black" : "white",
+          allowDragging: !disabled,
+          allowDrawingArrows: true,
+          animationDurationInMs: 180,
+          lightSquareStyle: { backgroundColor: LIGHT },
+          darkSquareStyle: { backgroundColor: DARK },
+          lightSquareNotationStyle: { color: DARK, fontFamily: "var(--font-geist-mono)", fontSize: 10, fontWeight: 600 },
+          darkSquareNotationStyle: { color: LIGHT, fontFamily: "var(--font-geist-mono)", fontSize: 10, fontWeight: 600 },
+          dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgb(59 130 246 / 0.8)" },
+          squareStyles,
+          canDragPiece: ({ piece }) => !disabled && piece.pieceType[0] === turnColor,
+          onPieceDrop: ({ sourceSquare, targetSquare }) => (targetSquare ? tryMove(sourceSquare, targetSquare) : false),
+          onSquareClick: ({ square, piece }) => {
+            if (disabled) return;
+            if (sel && tryMove(sel, square)) return;
+            setSel(piece && piece.pieceType[0] === turnColor && sel !== square ? square : null);
+          },
+        }} />
+        {promo && (
+          <div className="absolute inset-0 bg-bg/70 backdrop-blur-sm flex items-center justify-center fade-up">
+            <div className="rounded-xl border border-line-strong bg-surface p-3 flex flex-col items-center gap-2">
+              <span className="label">Promote to</span>
+              <div className="flex gap-1">
+                {["q", "r", "b", "n"].map((p) => (
+                  <button key={p} onClick={() => { onMove({ ...promo, promotion: p }); setPromo(null); }}
+                    className="w-14 h-14 rounded-lg hover:bg-white/10 text-4xl leading-none">{GLYPH[p]}</button>
+                ))}
+              </div>
+              <button onClick={() => setPromo(null)} className="text-xs text-muted hover:text-fg">Cancel</button>
+            </div>
+          </div>
+        )}
+      </div>
+      {tray(flip ? "w" : "b")}
     </div>
   );
 }

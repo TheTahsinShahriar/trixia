@@ -134,7 +134,7 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
   const colour = COLORS[state.seats[state.turn]];
   return (
     <div className="flex flex-col items-center gap-4">
-      <svg viewBox="0 0 100 100" className="w-[min(92vw,540px)] rounded-2xl shadow-2xl bg-white">
+      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-136px),620px)] rounded-xl border border-line-strong bg-white">
         {[0, 1, 2, 3].map((s) => {
           const [x, y] = [[0, 0], [9, 0], [9, 9], [0, 9]][s];
           return <g key={s}><rect x={x * u} y={y * u} width={6 * u} height={6 * u} fill={COLORS[s]} /><rect x={(x + 0.8) * u} y={(y + 0.8) * u} width={4.4 * u} height={4.4 * u} rx={2} fill="white" /></g>;
@@ -166,8 +166,8 @@ export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
         )}
       </svg>
       <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-xl bg-white text-slate-900 text-3xl font-black flex items-center justify-center shadow" style={{ outline: `4px solid ${colour}` }}>{shown ?? "–"}</div>
-        <button onClick={doRoll} disabled={disabled || roll !== null} className="px-6 py-3 rounded-xl font-bold text-white disabled:opacity-40" style={{ background: colour }}>
+        <div className="w-12 h-12 rounded-lg bg-white text-black text-2xl font-semibold font-mono flex items-center justify-center" style={{ boxShadow: `0 0 0 2px ${colour}` }}>{shown ?? "–"}</div>
+        <button onClick={doRoll} disabled={disabled || roll !== null} className="btn-primary">
           {roll !== null ? "Pick a token" : "Roll dice"}
         </button>
       </div>

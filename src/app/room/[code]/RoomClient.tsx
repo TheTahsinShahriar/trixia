@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GAMES, gameMeta } from "@/games/registry";
 import { VERSUS } from "@/games/versus";
 import { MatchView } from "@/components/MatchView";
+import { GameStage } from "@/components/GameStage";
+import { GameIcon } from "@/components/GameIcon";
+import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
 import { loadProfile } from "@/lib/profile";
 import { loadSeat, saveSeat } from "@/lib/room";
 
@@ -29,6 +33,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   const matchRef = useRef(-1);
   const movesRef = useRef<MoveRow[]>([]);
   const autoStarted = useRef(false);
+  const [notice, setNotice] = useState("");
+  const prevMembers = useRef<string[] | null>(null);
 
   // Join (or rejoin with the stored token).
   useEffect(() => {
@@ -53,6 +59,11 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
       movesRef.current = [];
       if (since !== -1) { setRoom(j.room); setMoves([]); return; }
     }
+    if (prevMembers.current && j.room.members.length > prevMembers.current.length) {
+      setNotice(`${j.room.members[j.room.members.length - 1]} joined`);
+      setTimeout(() => setNotice(""), 2500);
+    }
+    prevMembers.current = j.room.members;
     setRoom(j.room);
     if (j.moves.length) {
       const known = new Set(movesRef.current.map((m) => m.idx));
@@ -103,79 +114,97 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
 
   const link = typeof window !== "undefined" ? `${location.origin}/room/${code}` : "";
   const share = async () => {
-    if (navigator.share) { try { await navigator.share({ title: "Join my Trixia room", url: link }); return; } catch { /* fall back to copy */ } }
+    if (navigator.share) { try { await navigator.share({ title: "Join my Trixia Café room", url: link }); return; } catch { /* fall back to copy */ } }
     await navigator.clipboard.writeText(link);
     setCopied(true); setTimeout(() => setCopied(false), 1500);
   };
 
   if (error) return (
     <div className="flex flex-col items-center gap-4 mt-16">
-      <p className="text-rose-400">{error}</p>
-      <Link href="/" className="underline">Back to games</Link>
+      <p className="text-muted">{error}</p>
+      <Link href="/online" className="btn-secondary">Back</Link>
     </div>
   );
-  if (!room || seat === null) return <p className="text-center text-slate-400 mt-16">Joining room {code}…</p>;
+  if (!room || seat === null) return <p className="text-center text-muted mt-24 font-mono text-sm">Joining {code}…</p>;
 
   const isHost = seat === 0;
   const playing = seat < room.seats;
   const meta = room.game ? gameMeta(room.game) : null;
 
   return (
-    <div className="grid lg:grid-cols-[260px_1fr] gap-8">
-      <aside className="flex flex-col gap-4">
-        <div className="rounded-2xl bg-white/5 border border-white/10 p-4 flex flex-col gap-3">
-          <div className="text-xs uppercase tracking-widest text-slate-400">Room code</div>
-          <div className="font-mono text-3xl font-black tracking-[0.3em]">{code}</div>
-          <button onClick={share} className="px-3 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-sm font-bold">{copied ? "Link copied!" : "Invite friends"}</button>
-          <p className="text-xs text-slate-500">Private: only people with the code can join. Rooms expire after 2 hours of inactivity.</p>
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 grid lg:grid-cols-[1fr_280px] gap-4 lg:gap-6 items-start">
+      <section className="min-w-0">
+        {g && state && meta ? (
+          <GameStage title={meta.name}>
+            <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [seat] : []}
+              names={room.members.slice(0, room.seats)} onMove={send}
+              onRematch={isHost ? () => start(room.game!, room.seats) : undefined} rematchHint="Waiting for the host…" />
+          </GameStage>
+        ) : (
+          <div className="rounded-xl border border-dashed border-line-strong min-h-[50vh] flex flex-col items-center justify-center text-center gap-3 p-8">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            {room.members.length < 2 ? (
+              <><p className="font-medium">Waiting for friends</p><p className="text-sm text-muted">Share the code <span className="font-mono text-fg">{code}</span> to get started.</p></>
+            ) : isHost ? (
+              <><p className="font-medium">Everyone&apos;s here</p><p className="text-sm text-muted">Pick a game to start.</p></>
+            ) : (
+              <><p className="font-medium">You&apos;re in</p><p className="text-sm text-muted">Waiting for the host to pick a game.</p></>
+            )}
+          </div>
+        )}
+      </section>
+
+      <aside className="flex flex-col gap-3">
+        <div className="rounded-xl border border-line p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <span className="label">Room code</span>
+            <span className="flex items-center gap-1.5 text-xs text-muted"><span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />Live</span>
+          </div>
+          <div className="font-mono text-3xl font-semibold tracking-[0.25em]">{code}</div>
+          <button onClick={share} className="btn-primary w-full"><Icon name={copied ? "check" : "person_add"} size={18} />{copied ? "Link copied" : "Invite friends"}</button>
         </div>
-        <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-          <div className="text-xs uppercase tracking-widest text-slate-400 mb-2">Players</div>
-          <ul className="flex flex-col gap-1">
+        <div className="rounded-xl border border-line">
+          <div className="label px-4 pt-4 pb-2">Players · {room.members.length}/4</div>
+          <ul className="pb-2">
             {room.members.map((m, i) => (
-              <li key={i} className="flex items-center gap-2 text-sm">
-                <span className={`w-2 h-2 rounded-full ${i < room.seats || !room.game ? "bg-emerald-400" : "bg-slate-500"}`} />
-                {m}{i === seat && " (you)"}{i === 0 && " 👑"}
-                {room.game && i >= room.seats && <span className="text-slate-500 text-xs">watching</span>}
+              <li key={i} className="flex items-center gap-2.5 px-4 h-9 text-sm">
+                <Avatar name={m} size={22} />
+                <span className="truncate">{m}</span>
+                {i === seat && <span className="text-faint">(you)</span>}
+                <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-faint">
+                  {i === 0 ? <Icon name="crown" size={16} className="text-amber-400" fill /> : room.game && i >= room.seats ? "watching" : ""}
+                </span>
               </li>
             ))}
           </ul>
         </div>
         {isHost && (
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-            <div className="text-xs uppercase tracking-widest text-slate-400 mb-2">{room.game ? "Switch game" : "Pick a game"}</div>
-            <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-line p-2">
+            <div className="label px-2 pt-2 pb-2">{room.game ? "Switch game" : "Pick a game"}</div>
+            <div className="flex flex-col">
               {GAMES.filter((x) => x.kind === "versus").map((x) => {
                 const seats = Math.min(room.members.length, x.players![1]);
                 return (
                   <button key={x.id} disabled={room.members.length < 2} onClick={() => start(x.id, seats)}
-                    className={`px-2 py-2 rounded-lg text-xs text-left disabled:opacity-40 ${room.game === x.id ? "bg-sky-500/30" : "bg-white/5 hover:bg-white/10"}`}>
-                    {x.emoji} {x.name}
+                    className={`h-9 px-2 rounded-md flex items-center gap-2.5 text-sm text-left disabled:opacity-40 transition-colors ${room.game === x.id ? "bg-white/[0.07]" : "hover:bg-white/[0.04] text-muted hover:text-fg"}`}>
+                    <GameIcon id={x.id} size={17} className="shrink-0 opacity-80" />
+                    {x.name}
                   </button>
                 );
               })}
             </div>
-            {room.members.length < 2 && <p className="text-xs text-slate-500 mt-2">Waiting for a friend to join…</p>}
+          </div>
+        )}
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs text-faint">Private. Expires after 2h idle.</p>
+          <Link href="/" className="text-xs text-muted hover:text-fg flex items-center gap-1"><Icon name="logout" size={14} />Leave</Link>
+        </div>
+        {notice && (
+          <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 h-10 px-4 rounded-full border border-line-strong bg-raised shadow-2xl flex items-center gap-2 text-sm fade-up">
+            <Icon name="person_add" size={18} className="text-emerald-400" />{notice}
           </div>
         )}
       </aside>
-
-      <section className="flex flex-col items-center">
-        {g && state && meta ? (
-          <>
-            <h1 className="text-2xl font-black mb-4">{meta.emoji} {meta.name}</h1>
-            <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [seat] : []}
-              names={room.members.slice(0, room.seats)} onMove={send}
-              onRematch={isHost ? () => start(room.game!, room.seats) : undefined} />
-          </>
-        ) : (
-          <div className="text-center text-slate-400 mt-16 flex flex-col gap-2">
-            <div className="text-5xl">🎮</div>
-            {room.members.length < 2 ? <p>Share the code <b className="font-mono text-white">{code}</b> with a friend to get started.</p>
-              : isHost ? <p>Pick a game on the left to start.</p> : <p>Waiting for the host to pick a game…</p>}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

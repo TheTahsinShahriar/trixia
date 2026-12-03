@@ -1,4 +1,8 @@
-# Trixia
+# Trixia Café
+
+*Your place. Your people. Your games.*
+
+**Play now: https://trixia-cafe.vercel.app**
 
 Free, open-source classic games in the browser. Play against the computer, pass and play on one device, or share a room code and play online with friends. No ads, no accounts, no tracking.
 
@@ -16,7 +20,7 @@ Free, open-source classic games in the browser. Play against the computer, pass 
 
 ## Tech
 
-Next.js (App Router), React, Tailwind CSS, [chess.js](https://github.com/jhlywa/chess.js), and Postgres on [Neon](https://neon.tech) (only for rooms). Your profile, XP and coins stay in your browser's local storage.
+Next.js (App Router), React, Tailwind CSS, [chess.js](https://github.com/jhlywa/chess.js), [react-chessboard](https://github.com/Clariity/react-chessboard), and Postgres on [Neon](https://neon.tech) (only for rooms). Your profile, XP and coins stay in your browser's local storage.
 
 ## Run locally
 
@@ -33,6 +37,12 @@ The tables are created automatically on first use.
 
 Implement `TurnGame` from `src/lib/types.ts` (`init`, `current`, `apply`, `outcome`, `ai`) plus a `Board` component, then register it in `src/games/versus.ts` and `src/games/registry.ts`. Online play, AI mode and pass-and-play then work automatically.
 
+## Credits
+
+- Game icons by [game-icons.net](https://game-icons.net), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via [react-icons](https://react-icons.github.io/react-icons/).
+- UI icons: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
+- Fonts: [Geist](https://vercel.com/font) (OFL).
+
 ## License
 
-MIT
+MIT. Third-party assets keep their own licenses, listed above.

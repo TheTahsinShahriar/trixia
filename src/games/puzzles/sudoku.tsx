@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 function solve(g: number[]): boolean {
   const i = g.indexOf(0);
@@ -55,34 +56,34 @@ function Game({ level, onWin, onLevel, onNew }: { level: Level; onWin: () => voi
   const sv = sel !== null ? grid[sel] : 0;
   return (
     <div className="flex flex-col items-center gap-4">
-      <div className="flex gap-2">
+      <div className="flex rounded-md border border-line overflow-hidden">
         {(Object.keys(LEVELS) as Level[]).map((l) => (
-          <button key={l} onClick={() => onLevel(l)} className={`px-3 py-1 rounded-lg text-sm ${l === level ? "bg-sky-500" : "bg-white/10"}`}>{l}</button>
+          <button key={l} onClick={() => onLevel(l)} className={`h-8 px-3 text-sm ${l === level ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{l}</button>
         ))}
       </div>
-      <div className="grid grid-cols-9 w-[min(92vw,450px)] aspect-square bg-slate-200 rounded-lg overflow-hidden border-2 border-slate-300">
+      <div className="grid grid-cols-9 w-[min(100cqw,calc(100cqh-120px),480px)] aspect-square rounded-lg overflow-hidden border border-white/30">
         {grid.map((v, i) => {
           const r = Math.floor(i / 9), c = i % 9;
           const wrong = v && v !== sol[i];
           const peer = sel !== null && (Math.floor(sel / 9) === r || sel % 9 === c);
           return (
             <button key={i} onClick={() => setSel(i)}
-              className={`flex items-center justify-center text-[min(5vw,24px)] font-semibold
-                ${c % 3 === 2 && c < 8 ? "border-r-2 border-r-slate-400" : "border-r border-r-slate-300"}
-                ${r % 3 === 2 && r < 8 ? "border-b-2 border-b-slate-400" : "border-b border-b-slate-300"}
-                ${sel === i ? "bg-sky-300" : v && v === sv ? "bg-sky-100" : peer ? "bg-slate-100" : "bg-white"}
-                ${puzzle[i] ? "text-slate-900" : wrong ? "text-rose-600" : "text-sky-700"}`}>
+              className={`flex items-center justify-center text-[min(5cqw,3.4cqh,22px)] font-mono
+                ${c % 3 === 2 && c < 8 ? "border-r border-r-white/30" : "border-r border-r-white/[0.07]"}
+                ${r % 3 === 2 && r < 8 ? "border-b border-b-white/30" : "border-b border-b-white/[0.07]"}
+                ${sel === i ? "bg-blue-500/35" : v && v === sv ? "bg-blue-500/15" : peer ? "bg-white/[0.04]" : "bg-bg"}
+                ${puzzle[i] ? "text-fg" : wrong ? "text-red-400" : "text-blue-400"}`}>
               {v || ""}
             </button>
           );
         })}
       </div>
-      <div className="grid grid-cols-10 gap-1 w-[min(92vw,450px)]">
+      <div className="grid grid-cols-10 gap-1 w-[min(100cqw,calc(100cqh-120px),480px)]">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => (
-          <button key={n} onClick={() => put(n)} className="py-3 rounded-lg bg-white/10 hover:bg-white/20 font-bold">{n || "⌫"}</button>
+          <button key={n} onClick={() => put(n)} className="h-10 rounded-md border border-line hover:bg-white/5 font-mono">{n || <Icon name="backspace" size={18} />}</button>
         ))}
       </div>
-      {won && <p className="text-emerald-400 font-bold">Solved! 🎉 <button className="underline" onClick={onNew}>New puzzle</button></p>}
+      {won && <p className="text-emerald-400 text-sm">Solved. <button className="underline" onClick={onNew}>New puzzle</button></p>}
     </div>
   );
 }

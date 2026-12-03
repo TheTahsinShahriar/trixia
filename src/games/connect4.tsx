@@ -76,17 +76,29 @@ export const game: TurnGame<S, M> = {
   },
 };
 
+function winCells(s: S): number[] {
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const v = at(s.grid, x, y);
+      if (v === null || v === undefined) continue;
+      for (const [dx, dy] of [[1,0],[0,1],[1,1],[1,-1]])
+        if ([1, 2, 3].every((k) => at(s.grid, x + dx * k, y + dy * k) === v)) return [0, 1, 2, 3].map((k) => (y + dy * k) * W + x + dx * k);
+    }
+  return [];
+}
+
 export function Board({ state, onMove, disabled }: BoardProps<S, M>) {
+  const win = winCells(state);
   return (
-    <div className="bg-indigo-700 p-3 rounded-2xl grid grid-cols-7 gap-2 w-[min(92vw,460px)] shadow-xl">
+    <div className="bg-raised border border-line-strong p-2.5 sm:p-3 rounded-xl grid grid-cols-7 gap-1.5 sm:gap-2 w-[min(100cqw,calc((100cqh-64px)*7/6),560px)]">
       {state.grid.map((c, i) => (
         <button
           key={i}
           disabled={disabled || state.grid[i % W] !== null}
           onClick={() => onMove(i % W)}
           className={`aspect-square rounded-full transition ${
-            c === 0 ? "bg-amber-400" : c === 1 ? "bg-rose-500" : "bg-slate-900/80 hover:bg-slate-900/50"
-          } ${i === state.last ? "ring-4 ring-white/70" : ""}`}
+            c === 0 ? "bg-amber-400 shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]" : c === 1 ? "bg-red-500 shadow-[inset_0_-3px_0_rgb(0_0_0/0.2)]" : "bg-bg shadow-[inset_0_2px_4px_rgb(0_0_0/0.6)] hover:bg-white/5"
+          } ${win.includes(i) ? "ring-2 ring-white ring-offset-2 ring-offset-raised scale-105" : win.length ? "opacity-60" : i === state.last ? "ring-2 ring-white/50 ring-offset-2 ring-offset-raised" : ""}`}
         />
       ))}
     </div>

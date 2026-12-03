@@ -158,18 +158,18 @@ export function makeDraughts(r: Rules) {
     const targets = new Set(candidates.map((m) => (path.length ? m[path.length] : m[0])));
     const cells = [...Array(N * N).keys()];
     return (
-      <div className="grid rounded-xl overflow-hidden shadow-2xl w-[min(92vw,520px)] aspect-square" style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}>
+      <div className="grid rounded-lg overflow-hidden border border-line-strong w-[min(100cqw,calc(100cqh-64px),640px)] aspect-square" style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}>
         {(flip ? cells.reverse() : cells).map((i) => {
           const dark = ((i % N) + Math.floor(i / N)) % 2 === 1;
           const p = state.b[i];
           return (
-            <button key={i} onClick={() => click(i)} className={`relative flex items-center justify-center ${dark ? "bg-amber-900" : "bg-amber-100"}`}>
+            <button key={i} onClick={() => click(i)} className={`relative flex items-center justify-center ${dark ? "bg-[#3d4650]" : "bg-[#dfe3e6]"}`}>
               {p !== 0 && (
-                <span className={`w-[78%] h-[78%] rounded-full border-4 flex items-center justify-center text-sm font-bold shadow-md ${
-                  owner(p) === 0 ? "bg-stone-100 border-stone-300 text-stone-700" : "bg-stone-900 border-stone-700 text-amber-300"
-                } ${path[path.length - 1] === i ? "ring-4 ring-sky-400" : ""}`}>{isKing(p) ? "♛" : ""}</span>
+                <span className={`w-[78%] h-[78%] rounded-full border-[3px] flex items-center justify-center text-sm font-bold shadow-md ${
+                  owner(p) === 0 ? "bg-[#f4f4f5] border-[#d4d4d8] text-[#3b82f6]" : "bg-[#18181b] border-[#3f3f46] text-amber-400"
+                } ${path[path.length - 1] === i ? "ring-2 ring-[#3b82f6] ring-offset-2 ring-offset-[#3d4650]" : ""}`}>{isKing(p) ? "♛" : ""}</span>
               )}
-              {targets.has(i) && <span className="absolute w-1/3 h-1/3 rounded-full bg-sky-400/60 pointer-events-none" />}
+              {targets.has(i) && <span className="absolute w-1/3 h-1/3 rounded-full bg-[#3b82f6]/70 pointer-events-none" />}
             </button>
           );
         })}

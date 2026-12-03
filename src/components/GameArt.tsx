@@ -1,0 +1,107 @@
+import { GiChessKnight, GiChessPawn, GiChessQueen } from "react-icons/gi";
+// Minimal line-art thumbnails, one per game. Monochrome with a single accent per piece of art.
+const S = "rgb(255 255 255 / 0.55)";
+const F = "rgb(255 255 255 / 0.08)";
+
+function Checker({ n, accent, pieces }: { n: number; accent: string; pieces: [number, number, boolean][] }) {
+  const c = 64 / n;
+  return (
+    <g transform="translate(48 18)">
+      {[...Array(n * n)].map((_, i) => ((i % n) + Math.floor(i / n)) % 2 ? <rect key={i} x={(i % n) * c} y={Math.floor(i / n) * c} width={c} height={c} fill={F} /> : null)}
+      <rect width="64" height="64" fill="none" stroke={S} strokeWidth="0.75" />
+      {pieces.map(([x, y, a], i) => <circle key={i} cx={x * c + c / 2} cy={y * c + c / 2} r={c * 0.34} fill={a ? accent : "none"} stroke={a ? accent : S} strokeWidth="1" />)}
+    </g>
+  );
+}
+
+const ART: Record<string, React.ReactNode> = {
+  chess: (
+    <g>
+      <g transform="translate(48 18)">
+        {[...Array(64)].map((_, i) => ((i % 8) + Math.floor(i / 8)) % 2 ? <rect key={i} x={(i % 8) * 8} y={Math.floor(i / 8) * 8} width="8" height="8" fill={F} /> : null)}
+        <rect width="64" height="64" fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="0.75" />
+      </g>
+      {/* Nested icon SVGs: x/y/width/height place them on the mini board. */}
+      <GiChessKnight x="66" y="34" width="30" height="30" color="rgb(255 255 255 / 0.85)" />
+      <GiChessQueen x="51" y="20" width="16" height="16" color="rgb(255 255 255 / 0.35)" />
+      <GiChessPawn x="91" y="58" width="16" height="16" color="#3b82f6" />
+    </g>
+  ),
+  checkers: <Checker n={6} accent="#ef4444" pieces={[[1, 0, true], [3, 0, true], [0, 1, true], [2, 3, false], [4, 5, false], [1, 4, false]]} />,
+  draughts: <Checker n={8} accent="#f59e0b" pieces={[[1, 0, true], [3, 0, true], [5, 0, true], [2, 1, true], [0, 7, false], [2, 7, false], [4, 5, false], [6, 7, false]]} />,
+  ludo: (
+    <g transform="translate(48 18)" strokeWidth="0.75">
+      <rect width="64" height="64" fill="none" stroke={S} />
+      {[["#ef4444", 0, 0], ["#22c55e", 38, 0], ["#eab308", 38, 38], ["#3b82f6", 0, 38]].map(([c, x, y]) => (
+        <g key={c as string}>
+          <rect x={x as number} y={y as number} width="26" height="26" fill="none" stroke={c as string} />
+          <circle cx={(x as number) + 13} cy={(y as number) + 13} r="4" fill={c as string} />
+        </g>
+      ))}
+      <path d="M26 26 32 32 38 26M26 38 32 32 38 38" fill="none" stroke={S} />
+    </g>
+  ),
+  carrom: (
+    <g transform="translate(48 18)" fill="none" strokeWidth="0.9">
+      <rect width="64" height="64" stroke={S} />
+      {[[5, 5], [59, 5], [5, 59], [59, 59]].map(([x, y]) => <circle key={x * 100 + y} cx={x} cy={y} r="3.5" fill="rgb(255 255 255 / 0.3)" />)}
+      <circle cx="32" cy="32" r="12" stroke="rgb(255 255 255 / 0.25)" />
+      {[[32, 32, "#ef4444"], [27, 28, S], [37, 28, S], [27, 36, S], [37, 36, S], [32, 24, S], [32, 40, S]].map(([x, y, c], i) => <circle key={i} cx={x as number} cy={y as number} r="2.6" stroke={c as string} fill={i === 0 ? (c as string) : "none"} />)}
+      <circle cx="40" cy="54" r="4" stroke="#3b82f6" />
+      <path d="M40 50 35 42" stroke="#3b82f6" strokeDasharray="2 2" />
+    </g>
+  ),
+  "connect-four": (
+    <g transform="translate(46 22)">
+      <rect width="68" height="58" rx="4" fill="none" stroke={S} strokeWidth="0.75" />
+      {[...Array(42)].map((_, i) => {
+        const x = i % 7, y = Math.floor(i / 7);
+        const on = { 38: "#eab308", 39: "#ef4444", 31: "#eab308", 37: "#ef4444", 24: "#eab308", 32: "#ef4444", 17: "#eab308" }[i];
+        return <circle key={i} cx={6 + x * 9.3} cy={6 + y * 9.2} r="3.2" fill={on ?? "none"} stroke={on ?? "rgb(255 255 255 / 0.2)"} strokeWidth="0.75" />;
+      })}
+    </g>
+  ),
+  "tic-tac-toe": (
+    <g transform="translate(52 22)" fill="none" strokeWidth="1.2" strokeLinecap="round">
+      <path d="M19 0v56M37 0v56M0 19h56M0 37h56" stroke="rgb(255 255 255 / 0.3)" />
+      <path d="M4 4l11 11M15 4 4 15M23 23l10 10M33 23 23 33M41 41l11 11M52 41 41 52" stroke="#3b82f6" />
+      <circle cx="46.5" cy="9.5" r="5.5" stroke={S} />
+      <circle cx="9.5" cy="46.5" r="5.5" stroke={S} />
+    </g>
+  ),
+  sudoku: (
+    <g transform="translate(50 20)" fontFamily="var(--font-geist-mono)" fontSize="6.5" textAnchor="middle">
+      <rect width="60" height="60" fill="none" stroke={S} strokeWidth="0.75" />
+      <path d="M20 0v60M40 0v60M0 20h60M0 40h60" stroke="rgb(255 255 255 / 0.3)" strokeWidth="0.75" />
+      {["5", "3", "", "7", "", "9", "", "1", "8", "4", "", "6"].map((d, i) => d && <text key={i} x={10 + (i % 3) * 20} y={12 + Math.floor(i / 3) * 14} fill={i === 7 ? "#3b82f6" : "rgb(255 255 255 / 0.6)"}>{d}</text>)}
+    </g>
+  ),
+  "ball-sort": (
+    <g fill="none" strokeWidth="0.9">
+      {[["#ef4444", "#3b82f6", "#ef4444"], ["#22c55e", "#22c55e", "#3b82f6"], ["#3b82f6", "#ef4444"], []].map((t, i) => (
+        <g key={i} transform={`translate(${52 + i * 15} 26)`}>
+          <path d="M0 0v42a5 5 0 0 0 10 0V0" stroke={S} />
+          {t.map((c, j) => <circle key={j} cx="5" cy={42 - j * 10} r="3.8" fill={c} />)}
+        </g>
+      ))}
+    </g>
+  ),
+  "tile-shift": (
+    <g transform="translate(52 22)" fontFamily="var(--font-geist-mono)" fontSize="7" textAnchor="middle">
+      {[1, 2, 3, 4, 5, 6, 7, 0, 8].map((v, i) => v ? (
+        <g key={i} transform={`translate(${(i % 3) * 19} ${Math.floor(i / 3) * 19})`}>
+          <rect width="17" height="17" rx="2" fill={v === 8 ? "rgb(59 130 246 / 0.2)" : F} stroke={v === 8 ? "#3b82f6" : "rgb(255 255 255 / 0.25)"} strokeWidth="0.75" />
+          <text x="8.5" y="11" fill="rgb(255 255 255 / 0.7)">{v}</text>
+        </g>
+      ) : null)}
+    </g>
+  ),
+};
+
+export function GameArt({ id, className }: { id: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 160 100" className={className} aria-hidden>
+      {ART[id]}
+    </svg>
+  );
+}
