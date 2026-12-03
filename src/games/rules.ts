@@ -172,6 +172,19 @@ export const RULES: Record<string, Rules> = {
     ],
     controls: ["Tap a card to ask for its rank, then tap the player to ask."],
   },
+  flip: {
+    goal: "Be the first to play every card in your hand.",
+    rules: [
+      "Every card has two faces: a light side and a dark side. Everyone plays the side that's showing. The game starts on the light side.",
+      "Play a card that matches the colour, number or symbol on top of the discard pile. Wilds go on anything and let you pick the colour.",
+      "Light side: +1 makes the next player draw one and miss their turn, Skip jumps them, Reverse changes direction (a skip with two players), Wild +2 makes them draw two.",
+      "Dark side: +5 makes the next player draw five, Skip everyone gives you another turn, Wild draw colour makes the next player draw until they turn up the colour you named.",
+      "A Flip card turns everything over: every hand, the deck and the discard pile. The flip card's other face sets the new colour.",
+      "You always see the other side of everyone else's cards, so you know what they'd hold after a flip.",
+      "Can't (or don't want to) play? Draw a card. If it can be played you may play it, or keep it and pass.",
+    ],
+    controls: ["On one device, tap Show hand when it's your turn so nobody else peeks."],
+  },
   "crazy-eights": {
     goal: "Be the first to play every card in your hand.",
     rules: [

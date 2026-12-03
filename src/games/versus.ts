@@ -22,6 +22,7 @@ import * as dominoes from "./dominoes";
 import * as seabattle from "./seabattle";
 import * as gofish from "./gofish";
 import * as crazyeights from "./crazyeights";
+import * as flip from "./flip";
 import * as hearts from "./hearts";
 import * as spades from "./spades";
 import * as ginrummy from "./ginrummy";
@@ -33,5 +34,5 @@ export const VERSUS: Record<string, AnyGame> = {
   chess, checkers, draughts, ludo, carrom, "connect-four": withColors(connect4, [1, 0]), "tic-tac-toe": withColors(ttt, [3, 5]),
   "snakes-ladders": snakes, "last-card": lastcard, reversi, mancala, "dots-boxes": withColors(dots, [3, 0, 2, 1]),
   "chinese-checkers": withColors(chinese, [0, 2, 1, 3]), yacht, gomoku, morris, dominoes, "sea-battle": seabattle, "go-fish": gofish,
-  "crazy-eights": crazyeights, hearts, spades, "gin-rummy": ginrummy,
+  flip, "crazy-eights": crazyeights, hearts, spades, "gin-rummy": ginrummy,
 };

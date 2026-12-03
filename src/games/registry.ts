@@ -21,6 +21,7 @@ export const GAMES: GameMeta[] = [
   { id: "yacht", name: "Yacht", tagline: "Roll five dice, fill the score sheet, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "dominoes", name: "Dominoes", tagline: "Match the ends, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "go-fish", name: "Go Fish", tagline: "Ask, fish, make books, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "flip", name: "Flip", tagline: "Two-sided cards: flip to the harsh dark side, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "crazy-eights", name: "Crazy Eights", tagline: "Match suit or rank, eights are wild, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "hearts", name: "Hearts", tagline: "Dodge hearts and the queen of spades, 4 players", kind: "versus", players: [4, 4] },
   { id: "spades", name: "Spades", tagline: "Bid, take tricks, partners across, 4 players", kind: "versus", players: [4, 4] },

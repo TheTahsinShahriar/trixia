@@ -234,6 +234,13 @@ const ART: Record<string, React.ReactNode> = {
       <circle cx="129" cy="45" r="0.9" fill="white" />
     </g>
   ),
+  flip: (
+    <g>
+      <g transform="translate(48 22) rotate(-10 15 21)"><rect width="30" height="42" rx="4" fill="#dc5350" stroke="white" strokeWidth="1.5" /><text x="15" y="27" fontSize="14" fontWeight="700" textAnchor="middle" fill="white">7</text></g>
+      <g transform="translate(82 22) rotate(10 15 21)"><rect width="30" height="42" rx="4" fill="#15171b" stroke="#26b5a6" strokeWidth="1.5" /><text x="15" y="27" fontSize="13" fontWeight="700" textAnchor="middle" fill="#26b5a6">+5</text></g>
+      <path d="M72 16c6-6 14-6 18 0" fill="none" stroke="rgb(255 255 255 / 0.6)" strokeWidth="1.5" strokeLinecap="round" /><path d="M88 12l2 4-4 1" fill="none" stroke="rgb(255 255 255 / 0.6)" strokeWidth="1.5" strokeLinecap="round" />
+    </g>
+  ),
   "crazy-eights": (
     <g>
       {[[46, -14, "8", "♠", "#1f2328"], [66, -2, "8", "♥", "#d23f3c"], [86, 10, "8", "♦", "#d23f3c"]].map(([x, r, rank, suit, c], i) => (
