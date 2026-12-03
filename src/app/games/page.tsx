@@ -1,7 +1,7 @@
 import { GAMES } from "@/games/registry";
 import { GameGrid } from "@/components/GameGrid";
 
-export const metadata = { title: "Board games" };
+export const metadata = { title: "Board games", description: "Chess, Ludo, Carrom, Last Card, Chinese Checkers, Yacht and more. Play the computer, pass and play, or online with friends.", alternates: { canonical: "/games" } };
 
 export default function Page() {
   return (

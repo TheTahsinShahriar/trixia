@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare } from "react-icons/gi";
+import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare, GiStarFormation, GiRollingDiceCup, GiEmptyChessboard, GiWindmill, GiMinefield, GiDividedSquare } from "react-icons/gi";
 
 // Icons by game-icons.net (CC BY 3.0), via react-icons.
 const ICONS: Record<string, IconType> = {
@@ -15,6 +15,12 @@ const ICONS: Record<string, IconType> = {
   reversi: GiStoneSphere,
   mancala: GiStonePile,
   "dots-boxes": GiSquare,
+  "chinese-checkers": GiStarFormation,
+  yacht: GiRollingDiceCup,
+  gomoku: GiEmptyChessboard,
+  morris: GiWindmill,
+  minesweeper: GiMinefield,
+  "2048": GiDividedSquare,
   sudoku: GiPuzzle,
   "ball-sort": GiTestTubes,
   "tile-shift": GiCubes,

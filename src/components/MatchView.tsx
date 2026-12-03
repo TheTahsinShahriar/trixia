@@ -17,6 +17,8 @@ const SEAT_NAMES: Record<string, string[]> = {
   draughts: ["Light", "Dark"],
   "snakes-ladders": ["Red", "Green", "Yellow", "Blue"],
   reversi: ["Black", "White"],
+  gomoku: ["Black", "White"],
+  morris: ["White", "Black"],
   mancala: ["South", "North"],
   "dots-boxes": ["Blue", "Red", "Green", "Yellow"],
 };

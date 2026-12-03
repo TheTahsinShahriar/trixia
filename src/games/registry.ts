@@ -17,10 +17,16 @@ export const GAMES: GameMeta[] = [
   { id: "reversi", name: "Reversi", tagline: "Flank and flip", kind: "versus", players: [2, 2] },
   { id: "mancala", name: "Mancala", tagline: "Sow seeds, capture, fill your store", kind: "versus", players: [2, 2] },
   { id: "dots-boxes", name: "Dots and Boxes", tagline: "Close boxes, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "chinese-checkers", name: "Chinese Checkers", tagline: "Hop across the star, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "yacht", name: "Yacht", tagline: "Roll five dice, fill the score sheet, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "gomoku", name: "Gomoku", tagline: "Five in a row on a big board", kind: "versus", players: [2, 2] },
+  { id: "morris", name: "Nine Men's Morris", tagline: "Make mills, take pieces", kind: "versus", players: [2, 2] },
   { id: "connect-four", name: "Connect Four", tagline: "Four in a row wins", kind: "versus", players: [2, 2] },
   { id: "tic-tac-toe", name: "Tic-Tac-Toe", tagline: "Quick rounds", kind: "versus", players: [2, 2] },
   { id: "sudoku", name: "Sudoku", tagline: "Three difficulty levels", kind: "puzzle" },
   { id: "ball-sort", name: "Ball Sort", tagline: "Sort the colours", kind: "puzzle" },
+  { id: "minesweeper", name: "Minesweeper", tagline: "Clear the field, three sizes", kind: "puzzle" },
+  { id: "2048", name: "2048", tagline: "Slide and merge to 2048", kind: "puzzle" },
   { id: "tile-shift", name: "Tile Shift", tagline: "The sliding puzzle", kind: "puzzle" },
 ];
 

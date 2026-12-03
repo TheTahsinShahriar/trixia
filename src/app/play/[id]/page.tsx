@@ -8,7 +8,16 @@ export const generateStaticParams = () => GAMES.map((g) => ({ id: g.id }));
 
 export async function generateMetadata({ params }: PageProps<"/play/[id]">): Promise<Metadata> {
   const g = gameMeta((await params).id);
-  return { title: g ? `Play ${g.name} online` : "Game" };
+  if (!g) return { title: "Game" };
+  const how = g.kind === "puzzle" ? "Free in your browser, no sign-up." : "Against the computer, on one device, or online with friends. Free, no sign-up.";
+  const description = `${g.name}: ${g.tagline}. ${how}`;
+  return {
+    title: `Play ${g.name} online`,
+    description,
+    alternates: { canonical: `/play/${g.id}` },
+    openGraph: { title: `${g.name} · Trixia Café`, description, url: `/play/${g.id}` },
+    twitter: { card: "summary_large_image", title: `${g.name} · Trixia Café`, description },
+  };
 }
 
 // The game id is URL data, so it's read inside Suspense: the page shell stays shared and navigations stay instant.

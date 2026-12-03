@@ -1,6 +1,6 @@
 import { JoinRoom } from "@/components/JoinRoom";
 
-export const metadata = { title: "Play online" };
+export const metadata = { title: "Play online", description: "Create a private room, share the code and play with up to 4 friends. Chat, poke and switch games without re-pairing.", alternates: { canonical: "/online" } };
 
 const STEPS = [
   ["Create a room", "You get a private 5-letter code. There's no lobby and no public list."],

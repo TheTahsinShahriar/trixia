@@ -15,11 +15,13 @@ import { Icon } from "@/components/Icon";
 const Sudoku = dynamic(() => import("@/games/puzzles/sudoku"), { ssr: false });
 const BallSort = dynamic(() => import("@/games/puzzles/ballsort"), { ssr: false });
 const TileShift = dynamic(() => import("@/games/puzzles/tileshift"), { ssr: false });
-const PUZZLES = { sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift } as const;
+const Minesweeper = dynamic(() => import("@/games/puzzles/minesweeper"), { ssr: false });
+const Twenty48 = dynamic(() => import("@/games/puzzles/twenty48"), { ssr: false });
+const PUZZLES = { sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift, minesweeper: Minesweeper, "2048": Twenty48 } as const;
 
 // Two-player games let you pick your side against the computer. Seat 0 always moves first.
 const SIDES: Record<string, [string, string]> = {
-  chess: ["White", "Black"], checkers: ["Light", "Dark"], draughts: ["Light", "Dark"], carrom: ["White", "Black"], reversi: ["Black", "White"],
+  chess: ["White", "Black"], checkers: ["Light", "Dark"], draughts: ["Light", "Dark"], carrom: ["White", "Black"], reversi: ["Black", "White"], gomoku: ["Black", "White"], morris: ["White", "Black"],
 };
 
 export function PlayClient({ id }: { id: string }) {

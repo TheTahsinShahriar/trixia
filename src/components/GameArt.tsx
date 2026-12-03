@@ -128,6 +128,74 @@ const ART: Record<string, React.ReactNode> = {
       {[...Array(16)].map((_, i) => <circle key={i} cx={(i % 4) * 18} cy={Math.floor(i / 4) * 18} r="1.6" fill="rgb(255 255 255 / 0.85)" />)}
     </g>
   ),
+  "chinese-checkers": (
+    <g transform="translate(80 50)">
+      <path d="M0-30 26 15H-26ZM0 30-26-15H26Z" fill="rgb(255 255 255 / 0.05)" stroke={S} strokeWidth="0.75" strokeLinejoin="round" />
+      {[...Array(7)].flatMap((_, r) => [...Array(7)].map((__, c) => {
+        const x = (c - 3) * 6 + (r % 2) * 3, y = (r - 3) * 5.2;
+        const col = y < -8 ? "#dc5350" : y > 8 ? "#4b6fd6" : null;
+        return Math.abs(x) + Math.abs(y) * 0.6 < 22 ? <circle key={`${r}${c}`} cx={x} cy={y} r={col ? 2.1 : 1.1} fill={col ?? "rgb(255 255 255 / 0.35)"} /> : null;
+      }))}
+    </g>
+  ),
+  yacht: (
+    <g>
+      {[[46, 40, 5, -10], [72, 30, 5, 6], [98, 44, 5, -4], [60, 62, 3, 12], [86, 64, 6, -8]].map(([x, y, v, r], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${r} 9 9)`}>
+          <rect width="18" height="18" rx="4" fill={i === 4 ? "#e9a93c" : "rgb(255 255 255 / 0.08)"} stroke={i === 4 ? "#e9a93c" : S} strokeWidth="0.8" />
+          {({ 3: [[5, 5], [9, 9], [13, 13]], 5: [[5, 5], [13, 5], [9, 9], [5, 13], [13, 13]], 6: [[5, 4.5], [13, 4.5], [5, 9], [13, 9], [5, 13.5], [13, 13.5]] } as Record<number, number[][]>)[v].map(([cx, cy], k) => (
+            <circle key={k} cx={cx} cy={cy} r="1.5" fill={i === 4 ? "#1f2328" : "rgb(255 255 255 / 0.75)"} />
+          ))}
+        </g>
+      ))}
+    </g>
+  ),
+  gomoku: (
+    <g transform="translate(50 20)">
+      <path d={[...Array(7)].map((_, k) => `M0 ${k * 10}h60M${k * 10} 0v60`).join("")} stroke="rgb(255 255 255 / 0.25)" strokeWidth="0.6" />
+      {[[1, 5, 0], [2, 4, 0], [3, 3, 0], [4, 2, 0], [5, 1, 0], [2, 2, 1], [3, 4, 1], [4, 3, 1], [1, 3, 1]].map(([x, y, w], i) => (
+        <circle key={i} cx={x * 10} cy={y * 10} r="4.2" fill={w ? "#e6e8eb" : "#1f2328"} stroke={w ? "none" : S} strokeWidth="0.7" />
+      ))}
+      <path d="M10 50 50 10" stroke="#e9a93c" strokeWidth="1" strokeLinecap="round" opacity="0.8" />
+    </g>
+  ),
+  morris: (
+    <g transform="translate(50 20)" fill="none" stroke={S} strokeWidth="0.8">
+      <rect width="60" height="60" /><rect x="10" y="10" width="40" height="40" /><rect x="20" y="20" width="20" height="20" />
+      <path d="M30 0v20M30 40v20M0 30h20M40 30h20" />
+      {[[0, 0, 1], [30, 0, 1], [60, 0, 1], [10, 50, 0], [50, 30, 0], [40, 20, 1], [20, 40, 0]].map(([x, y, w], i) => (
+        <circle key={i} cx={x} cy={y} r="3.8" fill={w ? "#e6e8eb" : "#1f2328"} stroke={w ? "none" : S} />
+      ))}
+      <path d="M0 0h60" stroke="#e9a93c" strokeWidth="1.2" />
+    </g>
+  ),
+  minesweeper: (
+    <g transform="translate(52 22)" fontFamily="var(--font-geist-mono)" fontSize="7" fontWeight="600" textAnchor="middle">
+      {[...Array(25)].map((_, i) => {
+        const x = (i % 5) * 11.2, y = Math.floor(i / 5) * 11.2;
+        const open: Record<number, string> = { 0: "", 1: "1", 5: "1", 6: "2", 10: "1", 2: "1", 7: "", 11: "", 12: "1", 15: "2" };
+        const isOpen = i in open;
+        const nums: Record<string, string> = { "1": "#6b9cf2", "2": "#4fb985" };
+        return (
+          <g key={i}>
+            <rect x={x} y={y} width="10.2" height="10.2" rx="1.5" fill={isOpen ? "rgb(0 0 0 / 0.35)" : "rgb(255 255 255 / 0.12)"} />
+            {isOpen && open[i] && <text x={x + 5.1} y={y + 7.6} fill={nums[open[i]]}>{open[i]}</text>}
+            {i === 13 && <path d={`M${x + 3.5} ${y + 8}v-6l4 1.6-4 1.6`} fill="#e9a93c" stroke="#e9a93c" strokeWidth="0.6" strokeLinejoin="round" />}
+          </g>
+        );
+      })}
+    </g>
+  ),
+  "2048": (
+    <g transform="translate(52 22)" fontFamily="var(--font-geist-sans)" fontWeight="600" textAnchor="middle">
+      {[[0, 0, 2, "#2b3036"], [1, 0, 4, "#343b44"], [3, 0, 2, "#2b3036"], [1, 1, 8, "#3a58b0"], [2, 1, 16, "#4b6fd6"], [0, 2, 64, "#3a9f6f"], [2, 2, 128, "#c18526"], [3, 3, 2048, "#f4c25a"], [1, 3, 32, "#2c7d57"]].map(([c, r, v, bg]) => (
+        <g key={`${c}${r}`} transform={`translate(${(c as number) * 14.5} ${(r as number) * 14.5})`}>
+          <rect width="13" height="13" rx="2.2" fill={bg as string} />
+          <text x="6.5" y="8.6" fontSize={(v as number) >= 1000 ? 4.2 : (v as number) >= 100 ? 5 : 6} fill={v === 2048 ? "#1f2328" : "white"}>{v}</text>
+        </g>
+      ))}
+    </g>
+  ),
   sudoku: (
     <g transform="translate(50 20)" fontFamily="var(--font-geist-mono)" fontSize="6.5" textAnchor="middle">
       <rect width="60" height="60" fill="none" stroke={S} strokeWidth="0.75" />

@@ -1,7 +1,7 @@
 import { GAMES } from "@/games/registry";
 import { GameGrid } from "@/components/GameGrid";
 
-export const metadata = { title: "Puzzles" };
+export const metadata = { title: "Puzzles", description: "Sudoku, Minesweeper, 2048, Ball Sort and Tile Shift. Free, no sign-up.", alternates: { canonical: "/puzzles" } };
 
 export default function Page() {
   return (
