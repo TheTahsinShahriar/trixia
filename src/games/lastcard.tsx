@@ -324,7 +324,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
         </div>
       </div>
 
-      <div className="text-sm text-muted h-5">{s.log}</div>
+      <div className="text-sm text-muted h-5">{s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1))}</div>
 
       {hidden ? (
         <button onClick={() => setRevealed(s.turn)} className="btn-primary"><Icon name="visibility" size={18} />Show {nameOf(s.turn)}&apos;s hand</button>

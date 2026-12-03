@@ -48,6 +48,12 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
       return home(next) > home(prev) ? "capture" : "place";
     }
     case "carrom": return "strike";
+    case "sea-battle": {
+      if (next.last == null || next.last === prev.last) return "select";
+      const shooter = 1 - next.turn, fleet = next.fleets[1 - shooter];
+      return fleet?.some((sh: number[]) => sh.includes(next.last)) ? "capture" : "slide";
+    }
+    case "go-fish": return next.hands[prev.turn]?.length > prev.hands[prev.turn]?.length ? "place" : "slide";
     case "snakes-ladders": return !next.last ? "select" : next.last.to < next.last.land ? "capture" : "place";
     case "last-card": return next.discard?.length > (prev.discard?.length ?? 0) ? "place" : "slide";
     default: return "place";

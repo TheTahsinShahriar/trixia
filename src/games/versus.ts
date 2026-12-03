@@ -18,6 +18,9 @@ import * as gomoku from "./gomoku";
 import * as yacht from "./yacht";
 import * as morris from "./morris";
 import * as chinese from "./chinesecheckers";
+import * as dominoes from "./dominoes";
+import * as seabattle from "./seabattle";
+import * as gofish from "./gofish";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type AnyGame = { game: TurnGame<any, any>; Board: ComponentType<BoardProps<any, any>> };
@@ -25,5 +28,5 @@ export type AnyGame = { game: TurnGame<any, any>; Board: ComponentType<BoardProp
 export const VERSUS: Record<string, AnyGame> = {
   chess, checkers, draughts, ludo, carrom, "connect-four": withColors(connect4, [1, 0]), "tic-tac-toe": withColors(ttt, [3, 5]),
   "snakes-ladders": snakes, "last-card": lastcard, reversi, mancala, "dots-boxes": withColors(dots, [3, 0, 2, 1]),
-  "chinese-checkers": withColors(chinese, [0, 2, 1, 3]), yacht, gomoku, morris,
+  "chinese-checkers": withColors(chinese, [0, 2, 1, 3]), yacht, gomoku, morris, dominoes, "sea-battle": seabattle, "go-fish": gofish,
 };

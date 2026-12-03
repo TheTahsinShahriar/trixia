@@ -196,6 +196,44 @@ const ART: Record<string, React.ReactNode> = {
       ))}
     </g>
   ),
+  dominoes: (
+    <g>
+      {([[44, 40, 0, [6, 3]], [70, 40, 0, [3, 5]], [96, 33, 90, [5, 5]], [110, 40, 0, [5, 1]]] as [number, number, number, [number, number]][]).map(([x, y, rot, [a, b]], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${rot} 13 6.5)`}>
+          <rect width="26" height="13" rx="2.5" fill={i === 2 ? "#e9a93c" : "#ece8df"} />
+          <path d="M13 2v9" stroke="#b6ad9c" strokeWidth="0.7" />
+          {[a, b].map((n, h) => ({ 1: [[6.5, 6.5]], 3: [[3.5, 3.5], [6.5, 6.5], [9.5, 9.5]], 5: [[3.5, 3.5], [9.5, 3.5], [6.5, 6.5], [3.5, 9.5], [9.5, 9.5]], 6: [[3.5, 3], [9.5, 3], [3.5, 6.5], [9.5, 6.5], [3.5, 10], [9.5, 10]] } as Record<number, number[][]>)[n as number].map(([cx, cy], k) => (
+            <circle key={`${h}${k}`} cx={cx + h * 13} cy={cy} r="1.2" fill="#1f2328" />
+          )))}
+        </g>
+      ))}
+      <g transform="translate(58 62)">{[0, 1, 2].map((k) => <rect key={k} x={k * 16} width="13" height="24" rx="2.5" fill="rgb(255 255 255 / 0.08)" stroke={S} strokeWidth="0.7" />)}</g>
+    </g>
+  ),
+  "sea-battle": (
+    <g transform="translate(50 20)">
+      <rect width="60" height="60" rx="3" fill="#1f4466" opacity="0.7" />
+      <path d={[...Array(5)].map((_, k) => `M0 ${(k + 1) * 10}h60M${(k + 1) * 10} 0v60`).join("")} stroke="#16324a" strokeWidth="0.8" />
+      <rect x="11" y="11" width="38" height="8" rx="4" fill="#7d8b99" />
+      <rect x="41" y="31" width="8" height="28" rx="4" fill="#7d8b99" />
+      {[[15, 15, 1], [25, 15, 1], [45, 45, 1], [25, 35, 0], [5, 45, 0], [55, 5, 0]].map(([x, y, h], i) => (
+        <circle key={i} cx={x} cy={y} r={h ? 2.6 : 1.4} fill={h ? "#dc5350" : "rgb(255 255 255 / 0.5)"} />
+      ))}
+    </g>
+  ),
+  "go-fish": (
+    <g>
+      {[[52, -12, "7", "♥", "#d23f3c"], [68, 0, "7", "♣", "#1f2328"], [84, 12, "7", "♠", "#1f2328"]].map(([x, r, rank, suit, c], i) => (
+        <g key={i} transform={`translate(${x} 26) rotate(${r} 12 18)`}>
+          <rect width="24" height="35" rx="3" fill="#f7f6f2" />
+          <text x="4" y="8" fontSize="6.5" fontWeight="600" fill={c as string}>{rank}</text>
+          <text x="12" y="23" fontSize="11" textAnchor="middle" fill={c as string}>{suit}</text>
+        </g>
+      ))}
+      <path d="M116 46c6-6 14-6 18 0-4 6-12 6-18 0Zm0 0-5-4v8Z" fill="#4b6fd6" />
+      <circle cx="129" cy="45" r="0.9" fill="white" />
+    </g>
+  ),
   sudoku: (
     <g transform="translate(50 20)" fontFamily="var(--font-geist-mono)" fontSize="6.5" textAnchor="middle">
       <rect width="60" height="60" fill="none" stroke={S} strokeWidth="0.75" />
