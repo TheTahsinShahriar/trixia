@@ -280,7 +280,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const myTurn = !disabled && s.turn === viewer;
   const hand = s.hands[viewer] ?? [];
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
-  const top = s.discard.slice(-3);
+  const top = s.discard.slice(-4);
 
   const playCard = (id: number) => {
     if (cardOf(s, id).c === -1) setChoosing(id);
@@ -307,15 +307,27 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
       </div>
 
       <div className="flex items-center gap-6 sm:gap-10 py-2">
-        <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative disabled:cursor-default group">
-          <CardView className="group-enabled:group-hover:-translate-y-1" />
-          <CardView className="absolute top-0 left-0 -translate-x-[3px] -translate-y-[3px] -z-10" />
-          <span className="absolute -bottom-6 inset-x-0 text-center text-xs text-faint">{s.pile.length}</span>
-        </button>
-        <div className="relative w-[var(--cw)] aspect-[5/7]">
-          {top.map((id, j) => (
-            <CardView key={id} card={cardOf(s, id)} className={`absolute inset-0 ${j === top.length - 1 ? "anim-land" : ""}`} style={{ rotate: `${((id * 37) % 15) - 7}deg` }} />
+        {/* Draw pile: a few backs offset into a neat stack; the top one lifts on hover. */}
+        <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative w-[var(--cw)] aspect-[5/7] disabled:cursor-default group">
+          {[...Array(Math.min(3, Math.max(1, Math.ceil(s.pile.length / 20))))].map((_, j, all) => (
+            <div key={j} className="absolute inset-0" style={{ transform: `translate(${(all.length - 1 - j) * -3}px, ${(all.length - 1 - j) * -3}px)` }}>
+              <CardView className={j === all.length - 1 ? "group-enabled:group-hover:-translate-y-1.5" : ""} />
+            </div>
           ))}
+          <span className="absolute -bottom-6 inset-x-0 text-center text-xs text-faint tabular-nums">{s.pile.length}</span>
+        </button>
+        {/* Discard pile: the last few cards scattered on top of each other, the newest sliding in. */}
+        <div className="relative w-[var(--cw)] aspect-[5/7]">
+          {top.map((id, j) => {
+            const rot = ((id * 37) % 17) - 8, dx = ((id * 53) % 9) - 4, dy = ((id * 29) % 7) - 3;
+            const newest = j === top.length - 1;
+            return (
+              <div key={id} className={`absolute inset-0 ${newest ? "anim-discard" : ""}`}
+                style={{ transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`, filter: newest ? undefined : `brightness(${0.7 + 0.1 * j})` }}>
+                <CardView card={cardOf(s, id)} />
+              </div>
+            );
+          })}
         </div>
         <div className="flex flex-col items-center gap-2 text-xs text-muted">
           <span className="w-7 h-7 rounded-full border-2 border-white transition-colors" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />

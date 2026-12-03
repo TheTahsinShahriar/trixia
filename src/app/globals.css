@@ -94,6 +94,10 @@ button:not(:disabled) {
 .anim-tumble { animation: tumble 0.45s linear infinite; }
 @keyframes land { 0% { transform: scale(1.18); } 60% { transform: scale(0.94); } 100% { transform: scale(1); } }
 .anim-land { animation: land 0.25s ease-out; }
+/* A card tossed onto a pile: slides in from below, spinning a touch, and settles. Uses `translate`/`scale`
+   so it composes with the card's own resting `transform`. */
+@keyframes discard-kf { 0% { translate: 0 48px; scale: 1.12; opacity: 0; rotate: -10deg; } 70% { translate: 0 -2px; scale: 0.98; opacity: 1; rotate: 1deg; } 100% { translate: 0 0; scale: 1; rotate: 0deg; } }
+.anim-discard { animation: discard-kf 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Captured pieces: stay visible until jumped, then shrink away. */
 @keyframes pop-out-kf { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
