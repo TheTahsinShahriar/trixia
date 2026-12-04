@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GROUPS, gameMeta, gamesIn } from "@/games/registry";
 import { VERSUS } from "@/games/versus";
 import { MatchView } from "@/components/MatchView";
@@ -16,7 +16,23 @@ import { randomSeed } from "@/lib/rng";
 // to the host, which checks whose turn it is and sends the full move list back to everyone.
 type Match = { game: string; seed: number; moves: unknown[] };
 type Shared = { names: string[]; match: Match | null };
-type Msg = { hello: string } | { sync: Shared; you: number } | { move: unknown; at: number };
+type Aim = { seat: number; idx: number; data: unknown };
+type Msg = { hello: string } | { sync: Shared; you: number } | { move: unknown; at: number } | { aim: Aim };
+
+/** Live aim goes out at most this often (the direct link is quick, so about 30 a second). */
+const AIM_MS = 33;
+
+/** Sends the latest value at most every AIM_MS, always ending with the last one. */
+function useThrottled(send: (v: unknown) => void) {
+  const o = useRef<{ v: unknown; t: ReturnType<typeof setTimeout> | null }>({ v: null, t: null });
+  const sendRef = useRef(send);
+  useEffect(() => { sendRef.current = send; }, [send]);
+  useEffect(() => () => { if (o.current.t) clearTimeout(o.current.t); }, []);
+  return useCallback((v: unknown) => {
+    o.current.v = v;
+    if (!o.current.t) o.current.t = setTimeout(() => { o.current.t = null; sendRef.current(o.current.v); }, AIM_MS);
+  }, []);
+}
 
 const isCode = (t: string) => t.startsWith("TX1");
 
@@ -65,13 +81,15 @@ function CopyCode({ code }: { code: string }) {
   return <button onClick={async () => { await navigator.clipboard.writeText(code); setOk(true); setTimeout(() => setOk(false), 1200); }} className="text-xs text-faint hover:text-fg flex items-center gap-1"><Icon name={ok ? "check" : "content_copy"} size={14} />{ok ? "Copied" : "Copy code instead"}</button>;
 }
 
-function Board({ shared, me, onMove }: { shared: Shared; me: number; onMove: (m: unknown) => void }) {
+function Board({ shared, me, onMove, aim, onAim }: { shared: Shared; me: number; onMove: (m: unknown) => void; aim: Aim | null; onAim: (a: unknown) => void }) {
   const match = shared.match!;
   const g = VERSUS[match.game], meta = gameMeta(match.game)!;
   const state = useMemo(() => match.moves.reduce((s, m) => g.game.apply(s, m), g.game.init(shared.names.length, match.seed)), [g, match, shared.names.length]);
+  // Whoever's turn it is: everyone else watches their aim live.
+  const peerAim = aim && aim.seat === g.game.current(state) && aim.idx === match.moves.length ? aim.data : null;
   return (
     <GameStage inline title={<>{meta.name} <span className="text-faint font-normal">· Nearby</span></>} rules={{ id: meta.id, name: meta.name }}>
-      <MatchView key={match.seed} g={g} state={state} players={shared.names.length} mySeats={[me]} names={shared.names} onMove={onMove} />
+      <MatchView key={match.seed} g={g} state={state} players={shared.names.length} mySeats={[me]} names={shared.names} onMove={onMove} onAim={onAim} peerAim={peerAim} />
     </GameStage>
   );
 }
@@ -83,6 +101,7 @@ function Host({ name }: { name: string }) {
   const shared = useRef<Shared>({ names: [name], match: null });
   const [pending, setPending] = useState<null | { code: string; accept: (r: string) => Promise<void>; scanning: boolean; error?: string }>(null);
 
+  const [aim, setAim] = useState<Aim | null>(null);
   const broadcast = useCallback(() => guests.current.forEach((c, seat) => c?.send({ sync: shared.current, you: seat })), []);
   const update = useCallback((s: Partial<Shared>) => {
     shared.current = { ...shared.current, ...s };
@@ -114,16 +133,27 @@ function Host({ name }: { name: string }) {
           update({ names: [...shared.current.names, String(m.hello).slice(0, 20) || "Guest"] });
           setPending(null);
         } else if ("move" in m && seat >= 0) play(seat, m.move);
+        else if ("aim" in m && seat >= 0) {
+          // A guest lining up a shot: show it here and pass it on to the other guests.
+          const a = { ...m.aim, seat };
+          setAim(a);
+          guests.current.forEach((c, s) => { if (s !== seat) c?.send({ aim: a }); });
+        }
       },
     });
     setPending({ code: inv.code, accept: inv.accept, scanning: false });
   };
 
+  const hostAim = useThrottled((data) => {
+    const a = { seat: 0, idx: shared.current.match?.moves.length ?? 0, data };
+    guests.current.forEach((c) => c?.send({ aim: a }));
+  });
+
   const start = (game: string) => update({ match: { game, seed: randomSeed(), moves: [] } });
 
   if (match) return (
     <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-3">
-      <Board shared={{ names, match }} me={0} onMove={(m) => play(0, m)} />
+      <Board shared={{ names, match }} me={0} onMove={(m) => play(0, m)} aim={aim} onAim={hostAim} />
       <button onClick={() => update({ match: null })} className="self-center btn-secondary"><Icon name="grid_view" size={18} />Pick another game</button>
     </div>
   );
@@ -191,19 +221,23 @@ function Guest({ name }: { name: string }) {
   const [shared, setShared] = useState<Shared | null>(null);
   const [me, setMe] = useState(0);
   const channel = useRef<Channel | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
+  const movesRef = useRef(0);
+  useEffect(() => { movesRef.current = shared?.match?.moves.length ?? 0; }, [shared]);
+  const guestAim = useThrottled((data) => channel.current?.send({ aim: { seat: me, idx: movesRef.current, data } }));
 
   const join = useCallback(async (code: string) => {
     const a = await answer(code, {
       onOpen: () => { setStep("wait"); },
       onClose: () => setStep("lost"),
-      onMessage: (raw) => { const m = raw as Msg; if ("sync" in m) { setShared(m.sync); setMe(m.you); } },
+      onMessage: (raw) => { const m = raw as Msg; if ("sync" in m) { setShared(m.sync); setMe(m.you); } else if ("aim" in m) setAim(m.aim); },
     });
     setReply(a.code); setStep("reply");
     a.ready.then((c) => { channel.current = c; c.send({ hello: name }); });
   }, [name]);
 
   if (shared?.match && step !== "lost") return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6"><Board shared={shared} me={me} onMove={(m) => channel.current?.send({ move: m, at: shared.match!.moves.length })} /></div>
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6"><Board shared={shared} me={me} onMove={(m) => channel.current?.send({ move: m, at: shared.match!.moves.length })} aim={aim} onAim={guestAim} /></div>
   );
 
   return (
