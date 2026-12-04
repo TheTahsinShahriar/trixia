@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { SEAT_COLORS } from "@/lib/palette";
 import { rand } from "@/lib/rng";
-import { useHoldAim, gauss } from "./aim";
+import { useHoldAim, gauss, useSmooth } from "./aim";
 
 // Archery: four ends of three arrows, shot from 18, 30, 50 and then 70 metres, so the target shrinks each end.
 // Each end has its own wind (the same for everyone, set from the match seed): it pushes every arrow sideways, more
@@ -73,7 +73,7 @@ function Target({ end }: { end: number }) {
   );
 }
 
-export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, names, colors, onAim, peerAim }: BoardProps<S, M>) {
   const svg = useRef<SVGSVGElement>(null);
   const [flash, setFlash] = useState("");
   const colorOf = (p: number) => colors?.[p] ?? SEAT_COLORS[p % 4];
@@ -92,7 +92,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     return () => clearTimeout(t);
   }, [lastKey]);
 
-  const { aim, handlers } = useHoldAim({
+  const { aim: myAim, handlers } = useHoldAim({
     enabled: !disabled && !over, sway: 5, steady: 1.4,
     toUnits: (cx, cy) => {
       const r = svg.current!.getBoundingClientRect(), k = 300 / r.width;
@@ -100,6 +100,10 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     },
     onThrow: (x, y) => onMove({ x, y }),
   });
+  // Live view (online rooms): your sight as you hold; watchers see the thrower's sway, smoothed.
+  useEffect(() => { onAim?.(myAim ? { x: myAim.x, y: myAim.y, w: myAim.wobble } : null); }, [myAim, onAim]);
+  const peer = useSmooth(disabled && peerAim ? (peerAim as { x: number; y: number; w: number }) : null);
+  const aim = peer ? { x: peer.x, y: peer.y, wobble: peer.w } : myAim;
   const w = state.wind[end];
 
   return (

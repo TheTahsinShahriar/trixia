@@ -65,10 +65,11 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function MatchView({
-  g, state, mySeats, onMove, players, names, busy, onRematch, rematchHint, onUndo,
+  g, state, mySeats, onMove, players, names, busy, onRematch, rematchHint, onUndo, onAim, peerAim,
 }: {
   g: AnyGame; state: unknown; mySeats: number[]; onMove: (m: unknown) => void; players: number;
   names?: string[]; busy?: boolean; onRematch?: () => void; rematchHint?: string; onUndo?: () => void;
+  onAim?: (aim: unknown) => void; peerAim?: unknown;
 }) {
   const outcome: Outcome = g.game.outcome(state);
   const turn = g.game.current(state);
@@ -127,7 +128,7 @@ export function MatchView({
       </div>
 
       <div className="relative">
-        <g.Board state={state} mySeats={mySeats} onMove={onMove} disabled={!myTurn} players={players} names={names} />
+        <g.Board state={state} mySeats={mySeats} onMove={onMove} disabled={!myTurn} players={players} names={names} onAim={myTurn ? onAim : undefined} peerAim={myTurn ? null : peerAim} />
         {outcome && !peek && (
           <div className="absolute inset-0 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] rounded-xl fade-up">
             <div className="rounded-xl border border-line-strong bg-surface px-8 py-6 flex flex-col items-center gap-3 text-center shadow-2xl min-w-64">

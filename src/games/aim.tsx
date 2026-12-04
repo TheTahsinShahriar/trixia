@@ -61,3 +61,37 @@ export function useHoldAim({ enabled, toUnits, sway, onThrow, steady = 1 }: {
 
 /** Normal-ish random offset for the computer's hand (Box–Muller). */
 export const gauss = (sd: number) => Math.sqrt(-2 * Math.log(Math.random() || 1e-9)) * Math.cos(2 * Math.PI * Math.random()) * sd;
+
+/**
+ * Smooths another player's live aim, which arrives a few times a second, into motion every frame: each number
+ * eases towards its latest value. Returns null when there's no live aim. Send directions as x/y parts, not angles,
+ * so easing never spins the long way round.
+ */
+export function useSmooth<T extends Record<string, number>>(target: T | null | undefined): T | null {
+  const [shown, setShown] = useState<T | null>(null);
+  const cur = useRef<T | null>(null);
+  const goal = useRef<T | null>(null);
+  const key = target ? JSON.stringify(target) : "";
+  useEffect(() => {
+    goal.current = key ? (JSON.parse(key) as T) : null;
+    let raf = 0;
+    const step = () => {
+      const c = cur.current, g = goal.current;
+      if (!g) { cur.current = null; setShown(null); return; }
+      if (!c) { cur.current = g; setShown(g); return; } // first sight: appear where they are
+      let moving = false;
+      const next = { ...c } as Record<string, number>;
+      for (const k of Object.keys(g)) {
+        const d = g[k] - (c[k] ?? g[k]);
+        next[k] = Math.abs(d) < 1e-3 ? g[k] : (c[k] ?? g[k]) + d * 0.22;
+        if (next[k] !== g[k]) moving = true;
+      }
+      cur.current = next as T;
+      setShown(next as T);
+      if (moving) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [key]);
+  return shown;
+}

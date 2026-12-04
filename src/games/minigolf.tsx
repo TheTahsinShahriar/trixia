@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { SEAT_COLORS } from "@/lib/palette";
 import { rand } from "@/lib/rng";
+import { useSmooth } from "./aim";
 
 // Minigolf: six holes on a shared course, 2 to 4 players. Players take turns putting; whoever is still out keeps
 // taking turns until everyone has holed out (or picked up after MAX strokes). Fewest strokes over the round wins.
@@ -265,7 +266,7 @@ function Ball({ at, color, ghost }: { at: [number, number]; color: string; ghost
   );
 }
 
-export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, names, colors, onAim, peerAim }: BoardProps<S, M>) {
   const svg = useRef<SVGSVGElement>(null);
   const [anim, setAnim] = useState<{ hole: number; who: number; at: [number, number] } | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
@@ -313,11 +314,17 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     const r = svg.current!.getBoundingClientRect();
     return { x: ((cx - r.left) / r.width) * W, y: ((cy - r.top) / r.height) * H, scale: W / r.width };
   };
-  const aim = useMemo(() => {
+  const myAim = useMemo(() => {
     if (!drag) return null;
     const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, d = Math.hypot(dx, dy);
     return { angle: Math.atan2(dy, dx), power: Math.min(1, d / 380), d };
   }, [drag]);
+  // Live view (online rooms): report your aim as you pull back; watchers see the other player's, smoothed.
+  useEffect(() => {
+    onAim?.(myAim && myAim.d >= 18 ? { dx: Math.cos(myAim.angle), dy: Math.sin(myAim.angle), p: myAim.power } : { dx: 1, dy: 0, p: 0 });
+  }, [myAim, onAim]);
+  const peer = useSmooth(disabled && peerAim ? (peerAim as { dx: number; dy: number; p: number }) : null);
+  const aim = peer ? (peer.p > 0.02 ? { angle: Math.atan2(peer.dy, peer.dx), power: peer.p, d: 99 } : null) : myAim;
 
   const down = (e: React.PointerEvent) => {
     if (busy || e.button > 0) return;
@@ -328,7 +335,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   };
   const move = (e: React.PointerEvent) => { if (drag) { const p = toBoard(e.clientX, e.clientY); setDrag({ ...drag, x: p.x, y: p.y }); } };
   const up = () => {
-    const a = aim;
+    const a = myAim;
     setDrag(null);
     if (!a || a.d < 18) return; // a tap, or let go where you started: cancel
     navigator.vibrate?.(10);
@@ -375,7 +382,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
         <Course hole={hole} />
         {balls.map((p) => <Ball key={p} at={state.pos[p]} color={colorOf(p)} ghost={p !== state.turn} />)}
         {anim && <Ball at={anim.at} color={colorOf(anim.who)} />}
-        {!busy && aim && aim.d >= 18 && (
+        {(peer || !busy) && aim && aim.d >= 18 && (
           <g pointerEvents="none">
             <line x1={me[0]} y1={me[1]} x2={me[0] + Math.cos(aim.angle) * (60 + aim.power * 260)} y2={me[1] + Math.sin(aim.angle) * (60 + aim.power * 260)}
               stroke="white" strokeWidth="5" strokeDasharray="2 14" strokeLinecap="round" opacity="0.9" />

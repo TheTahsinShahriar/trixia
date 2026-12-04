@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { SEAT_COLORS } from "@/lib/palette";
 import { Icon } from "@/components/Icon";
+import { useSmooth } from "./aim";
 
 // Bowling: ten frames, ten pins, standard scoring (strikes and spares carry the next balls; three balls in the
 // tenth for a strike or spare). 1 to 4 bowlers take whole frames in turn. Lane units: 1000 long, 160 wide, ball
@@ -162,7 +163,7 @@ function Pin({ x, y, down }: { x: number; y: number; down?: boolean }) {
   );
 }
 
-export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, names, colors, onAim, peerAim }: BoardProps<S, M>) {
   const svg = useRef<SVGSVGElement>(null);
   const [anim, setAnim] = useState<Frame | null>(null);
   const [y, setY] = useState(LW / 2);
@@ -215,12 +216,19 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
       ? { x: L - ((cy - r.top) / r.height) * L, y: ((cx - r.left) / r.width) * LW, px: r.height / L }
       : { x: ((cx - r.left) / r.width) * L, y: ((cy - r.top) / r.height) * LW, px: r.width / L };
   };
-  const aim = useMemo(() => {
+  const myAim = useMemo(() => {
     if (!drag) return null;
     const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y;
     if (dx <= 0) return { angle: 0, power: 0, ok: false };
     return { angle: Math.max(-0.12, Math.min(0.12, Math.atan2(dy, dx))), power: Math.min(1, Math.hypot(dx, dy) / 260), ok: Math.hypot(dx, dy) > 14 };
   }, [drag]);
+  // Live view (online rooms): report where you stand, your hook and your pull; watchers see the other bowler's.
+  useEffect(() => {
+    onAim?.({ y, s: spin, ...(myAim?.ok ? { dx: Math.cos(myAim.angle), dy: Math.sin(myAim.angle), p: myAim.power } : { dx: 1, dy: 0, p: 0 }) });
+  }, [myAim, y, spin, onAim]);
+  const peer = useSmooth(disabled && peerAim ? (peerAim as { y: number; s: number; dx: number; dy: number; p: number }) : null);
+  const aim = peer ? { angle: Math.atan2(peer.dy, peer.dx), power: peer.p, ok: peer.p > 0.02 } : myAim;
+  const aimY = peer ? peer.y : y;
 
   const down = (e: React.PointerEvent) => {
     if (busy || e.button > 0) return;
@@ -232,7 +240,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   };
   const move = (e: React.PointerEvent) => { if (drag) { const p = toLane(e.clientX, e.clientY); setDrag({ ...drag, x: p.x, y: p.y }); } };
   const up = () => {
-    const a = aim;
+    const a = myAim;
     setDrag(null);
     if (!a?.ok) return;
     navigator.vibrate?.(12);
@@ -240,7 +248,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   };
 
   const pins = anim?.pins ?? PINS.map(([x, py], i) => ({ x, y: py, down: !state.standing[i] })).filter((p) => !p.down);
-  const ballAt = anim ? anim.ball : busy ? null : ([START, y] as [number, number]);
+  const ballAt = anim ? anim.ball : peer ? ([START, peer.y] as [number, number]) : busy ? null : ([START, y] as [number, number]);
 
   return (
     <div className={`flex ${vertical ? "flex-row items-stretch" : "flex-col"} items-center gap-4 ${vertical ? "h-[min(100cqh,900px)]" : "w-[min(100cqw,1000px)] [@container(min-aspect-ratio:4/3)_and_(max-height:620px)]:w-[min(calc(100cqw-190px),1000px)]"}`}>
@@ -258,10 +266,10 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
           {[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={i} d={`M${330 + Math.abs(i - 3) * 22} ${20 + i * 20}l12 -4l-12 -4z`} fill="#7a4b20" opacity="0.7" />)}
           <rect x="800" y="0" width={L - 800} height={LW} fill="#d8b07a" opacity="0.5" />
           {pins.map((p, i) => <Pin key={i} x={p.x} y={p.y} down={p.down} />)}
-          {!busy && aim?.ok && (
+          {(peer || !busy) && aim?.ok && (
             <g pointerEvents="none">
-              <path d={`M${START} ${y}L${START + Math.cos(aim.angle) * (120 + aim.power * 420)} ${y + Math.sin(aim.angle) * (120 + aim.power * 420)}`} stroke="white" strokeWidth="2.5" strokeDasharray="2 9" strokeLinecap="round" opacity="0.85" />
-              <path d={`M${START} ${y}L${START - Math.cos(aim.angle) * (14 + aim.power * 40)} ${y - Math.sin(aim.angle) * (14 + aim.power * 40)}`} stroke={colorOf(state.turn)} strokeWidth="9" strokeLinecap="round" opacity="0.5" />
+              <path d={`M${START} ${aimY}L${START + Math.cos(aim.angle) * (120 + aim.power * 420)} ${aimY + Math.sin(aim.angle) * (120 + aim.power * 420)}`} stroke="white" strokeWidth="2.5" strokeDasharray="2 9" strokeLinecap="round" opacity="0.85" />
+              <path d={`M${START} ${aimY}L${START - Math.cos(aim.angle) * (14 + aim.power * 40)} ${aimY - Math.sin(aim.angle) * (14 + aim.power * 40)}`} stroke={colorOf(state.turn)} strokeWidth="9" strokeLinecap="round" opacity="0.5" />
             </g>
           )}
           {ballAt && (

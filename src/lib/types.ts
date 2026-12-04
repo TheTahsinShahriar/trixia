@@ -32,4 +32,8 @@ export interface BoardProps<S, M> {
   names?: string[];
   /** Colour per seat, when players picked one. */
   colors?: string[];
+  /** Shot games: report your aim as you line up (online rooms stream it to everyone watching). */
+  onAim?: (aim: unknown) => void;
+  /** Shot games: the aim of whoever is lining up a shot elsewhere, close to live; null when there's none. */
+  peerAim?: unknown;
 }

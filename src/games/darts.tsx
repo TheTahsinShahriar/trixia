@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { SEAT_COLORS } from "@/lib/palette";
-import { useHoldAim, gauss } from "./aim";
+import { useHoldAim, gauss, useSmooth } from "./aim";
 
 // Darts, count-up: eight visits of three darts each; the highest total wins. Board units are millimetres from the
 // bull, as on a real board. The move is where the dart landed, so the reducer only has to score it.
@@ -102,7 +102,7 @@ function Dart({ x, y, color, fresh }: { x: number; y: number; color: string; fre
   );
 }
 
-export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, names, colors, onAim, peerAim }: BoardProps<S, M>) {
   const svg = useRef<SVGSVGElement>(null);
   const [flash, setFlash] = useState<string>("");
   const colorOf = (p: number) => colors?.[p] ?? SEAT_COLORS[p % 4];
@@ -119,7 +119,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     return () => clearTimeout(t);
   }, [lastKey]);
 
-  const { aim, handlers } = useHoldAim({
+  const { aim: myAim, handlers } = useHoldAim({
     enabled: !disabled && !over,
     sway: 7,
     toUnits: (cx, cy) => {
@@ -128,6 +128,10 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     },
     onThrow: (x, y) => onMove({ x, y }),
   });
+  // Live view (online rooms): your sight as you hold; watchers see the thrower's sway, smoothed.
+  useEffect(() => { onAim?.(myAim ? { x: myAim.x, y: myAim.y, w: myAim.wobble } : null); }, [myAim, onAim]);
+  const peer = useSmooth(disabled && peerAim ? (peerAim as { x: number; y: number; w: number }) : null);
+  const aim = peer ? { x: peer.x, y: peer.y, wobble: peer.w } : myAim;
   // Darts of the visit in progress stay in the board; once it's over, the last visit's darts show until the next throw.
   const shown = state.visit.length ? state.visit : [];
   const visitTotal = state.visit.reduce((a, h) => a + h.score, 0);

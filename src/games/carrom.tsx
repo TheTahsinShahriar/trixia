@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { Icon } from "@/components/Icon";
+import { useSmooth } from "./aim";
 
 // Board units: 0..1000. Coins: kind 0 = white, 1 = black, 2 = queen. Seat 0 shoots from the bottom, seat 1 from the top.
 // Classic: seat 0 plays white, seat 1 black; first to pocket all of theirs wins. Freestyle: any coin scores for
@@ -258,7 +259,7 @@ type Drag =
   | { mode: "place"; px: number; offset: number }
   | { mode: "aim"; x0: number; y0: number; x: number; y: number; scale: number; startPx: [number, number]; nowPx: [number, number] };
 
-export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, mySeats, names, onAim, peerAim }: BoardProps<S, M>) {
   const [frame, setFrame] = useState<Frame | null>(null);
   const [sx, setSx] = useState(500);
   const [drag, setDragState] = useState<Drag | null>(null);
@@ -295,7 +296,11 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
 
   const busy = disabled || frame !== null;
   const clampX = (x: number) => Math.max(BASE_MIN, Math.min(BASE_MAX, x));
-  const free = strikerFree(state.coins, sx, seat);
+  // Live view: whoever is watching sees the shooter's striker slide and their aim, close to live (online rooms).
+  const peer = useSmooth(disabled && peerAim ? (peerAim as { x: number; dx: number; dy: number; p: number }) : null);
+  useEffect(() => { if (!busy) onAim?.({ x: sx, dx: 0, dy: -1, p: 0 }); }, [sx, busy, onAim]);
+  const viewX = peer ? peer.x : sx;
+  const free = strikerFree(state.coins, viewX, seat);
 
   // Arrow keys nudge the striker (Shift for fine steps).
   useEffect(() => {
@@ -342,7 +347,10 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
     if (!d) return;
     const p = toBoard(e.clientX, e.clientY);
     if (d.mode !== "aim") return;
-    setDrag({ ...d, x: p.x, y: p.y, nowPx: [e.clientX, e.clientY] });
+    const next = { ...d, x: p.x, y: p.y, nowPx: [e.clientX, e.clientY] as [number, number] };
+    setDrag(next);
+    const a = aimOf(next);
+    onAim?.(a.px >= 14 ? { x: sx, dx: Math.cos(a.angle), dy: Math.sin(a.angle), p: a.power / MAX_POWER } : { x: sx, dx: 0, dy: -1, p: 0 });
   };
   const up = () => {
     const d = dragRef.current;
@@ -356,9 +364,10 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
   };
 
   const pieces = frame ?? state.coins.map((c) => ({ ...c, r: COIN_R, sink: c.in ? 1 : 0 }));
-  const aim = drag?.mode === "aim" ? aimOf(drag) : null;
+  const aim = peer ? (peer.p > 0.02 ? { angle: Math.atan2(peer.dy, peer.dx), power: peer.p * MAX_POWER, px: 99 } : null)
+    : drag?.mode === "aim" ? aimOf(drag) : null;
   const aiming = aim && aim.px >= 14;
-  const hit = aiming ? firstHit(state.coins, sx, by, aim.angle) : null;
+  const hit = aiming ? firstHit(state.coins, viewX, by, aim.angle) : null;
   const nameOf = (p: number) => names?.[p] ?? (mode === "classic" ? ["White", "Black"][p] : `Player ${p + 1}`);
   const left = (k: number) => state.coins.filter((c) => c.kind === k && !c.in).length;
   const hint = busy ? "" : !free ? "The striker is sitting on a coin. Slide it somewhere clear."
@@ -410,22 +419,22 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
         {!frame && !busy && <rect x={BASE_MIN - 35} y={by - 35} width={BASE_MAX - BASE_MIN + 70} height="70" rx="35" fill="#3e63dd" opacity={0.08} />}
         {pieces.map((b, i) => <Piece key={i} {...b} />)}
         {!frame && (
-          <g opacity={busy ? 0.45 : 1}>
+          <g opacity={busy && !peer ? 0.45 : 1}>
             {aiming && hit && (
               <g pointerEvents="none">
                 {/* Path to the first contact, a ghost striker there, and where the struck coin (or the striker) goes next. */}
-                <line x1={sx} y1={by} x2={hit.x} y2={hit.y} stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 14" opacity="0.9" />
+                <line x1={viewX} y1={by} x2={hit.x} y2={hit.y} stroke="white" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 14" opacity="0.9" />
                 <circle cx={hit.x} cy={hit.y} r={STRIKER_R} fill="none" stroke="white" strokeWidth="3" opacity="0.7" />
                 <line x1={hit.coin ? hit.coin.x : hit.x} y1={hit.coin ? hit.coin.y : hit.y}
                   x2={(hit.coin ? hit.coin.x : hit.x) + Math.cos(hit.out) * (60 + aim.power * 3)} y2={(hit.coin ? hit.coin.y : hit.y) + Math.sin(hit.out) * (60 + aim.power * 3)}
                   stroke={hit.coin ? "#ffd166" : "white"} strokeWidth="4" strokeLinecap="round" opacity={hit.coin ? 0.95 : 0.4} strokeDasharray={hit.coin ? undefined : "2 12"} />
                 {/* Pull-back band behind the striker, longer with more power. */}
-                <line x1={sx} y1={by} x2={sx - Math.cos(aim.angle) * (20 + aim.power * 3.2)} y2={by - Math.sin(aim.angle) * (20 + aim.power * 3.2)}
+                <line x1={viewX} y1={by} x2={viewX - Math.cos(aim.angle) * (20 + aim.power * 3.2)} y2={by - Math.sin(aim.angle) * (20 + aim.power * 3.2)}
                   stroke={C.striker} strokeWidth="10" strokeLinecap="round" opacity="0.45" />
               </g>
             )}
             {!busy && !drag && free && <circle cx={sx} cy={by} r={STRIKER_R + 10} fill="none" stroke="white" strokeWidth="3" opacity="0.6" style={{ cursor: "grab" }}><animate attributeName="r" values={`${STRIKER_R + 6};${STRIKER_R + 16};${STRIKER_R + 6}`} dur="1.4s" repeatCount="indefinite" /></circle>}
-            <Piece x={sx} y={by} r={STRIKER_R} kind={3} sink={0} bad={!free} />
+            <Piece x={viewX} y={by} r={STRIKER_R} kind={3} sink={0} bad={!free} />
           </g>
         )}
       </svg>

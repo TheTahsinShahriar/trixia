@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { db, ROOM_TTL, type Member } from "@/lib/db";
 
 const MAX_MEMBERS = 10;
-type RoomRow = { code: string; members: Member[]; game: string | null; match: number; seats: number; lineup: number[] | null };
+type RoomRow = { code: string; members: Member[]; game: string | null; match: number; seats: number; lineup: number[] | null; aim: Aim | null; aim_at: string | null };
+/** The aim someone is lining up: who, for which match and move, and the game's own aim data. */
+type Aim = { seat: number; match: number; idx: number; data: unknown };
 /** Member indices playing, in seat order. Everyone else watches. */
 const lineupOf = (r: RoomRow) => r.lineup ?? [...Array(Math.min(r.seats, r.members.length)).keys()];
 
@@ -21,6 +23,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
   const { code } = await ctx.params;
   const { q, room } = await load(code);
   if (!room) return Response.json({ error: "Room not found or expired" }, { status: 404 });
+  // Live aim, fresh within the last few seconds. `?aim=1` asks for nothing else (the fast poll while watching a shot).
+  const fresh = room.aim && room.aim_at && Date.now() - new Date(room.aim_at).getTime() < 4000 && room.aim.match === room.match ? room.aim : null;
+  if (new URL(req.url).searchParams.get("aim")) return Response.json({ aim: fresh });
   const since = Number(new URL(req.url).searchParams.get("since") ?? -1);
   const moves = await q`SELECT idx, seat, data FROM moves WHERE code = ${room.code} AND match = ${room.match} AND idx > ${since} ORDER BY idx`;
   // Chat: everything after the last id the client has seen; on first load, the latest 50.
@@ -30,10 +35,10 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
     : await q`SELECT id, seat, kind, body, target FROM chat WHERE code = ${room.code} AND id > ${after} ORDER BY id`;
   // Someone still has the room open: keep it alive (at most one write every 5 minutes).
   await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code} AND updated_at < now() - interval '5 minutes'`;
-  return Response.json({ room: publicRoom(room), moves, chat: chat.map((m) => ({ ...m, id: Number(m.id) })) });
+  return Response.json({ room: publicRoom(room), moves, chat: chat.map((m) => ({ ...m, id: Number(m.id) })), aim: fresh });
 }
 
-/** Actions: join | rename | move | start | chat | poke */
+/** Actions: join | rename | move | aim | start | chat | poke */
 export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   const body = await req.json().catch(() => ({}));
@@ -70,6 +75,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
     const lineup = [...new Set((picked as unknown[]).map(Number))].filter((i: number) => Number.isInteger(i) && i >= 0 && i < room.members.length) as number[];
     if (lineup.length < 2) return Response.json({ error: "Pick at least two players" }, { status: 400 });
     await q`UPDATE rooms SET game = ${String(body.game)}, seats = ${lineup.length}, lineup = ${JSON.stringify(lineup)}, match = match + 1, updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "aim") {
+    if (body.match !== room.match || !lineupOf(room).includes(seat)) return Response.json({ ok: false });
+    const data = JSON.stringify(body.data ?? null);
+    if (data.length > 400) return Response.json({ error: "Too big" }, { status: 400 });
+    const aim: Aim = { seat, match: room.match, idx: Number(body.idx) || 0, data: body.data ?? null };
+    await q`UPDATE rooms SET aim = ${JSON.stringify(aim)}, aim_at = now() WHERE code = ${room.code}`;
     return Response.json({ ok: true });
   }
 

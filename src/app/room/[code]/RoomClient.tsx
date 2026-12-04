@@ -20,6 +20,9 @@ type Room = { members: string[]; game: string | null; match: number; seats: numb
 type MoveRow = { idx: number; seat: number; data: unknown };
 
 const POLL_MS = 1000;
+/** Games where you line up a shot: the shooter streams their aim and everyone else watches it close to live. */
+const LIVE = new Set(["carrom", "mini-golf", "stones", "bowling", "darts", "archery"]);
+const AIM_MS = 160, WATCH_MS = 250;
 
 export function RoomFromUrl() {
   const { code } = useParams<{ code: string }>();
@@ -196,6 +199,38 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     }
   };
 
+  // Live aim. Sending: the latest aim goes out at most every AIM_MS (a trailing send, so the last position always lands).
+  const aimOut = useRef<{ data: unknown; timer: ReturnType<typeof setTimeout> | null }>({ data: null, timer: null });
+  const sendAim = useCallback((data: unknown) => {
+    const o = aimOut.current;
+    o.data = data;
+    if (o.timer || !room) return;
+    o.timer = setTimeout(() => {
+      o.timer = null;
+      fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "aim", token, match: room.match, idx: movesRef.current.length, data: o.data }) }).catch(() => {});
+    }, AIM_MS);
+  }, [code, token, room]);
+  // Watching: while someone else is lining up a shot, ask for their aim a few times a second.
+  const [peerAim, setPeerAim] = useState<unknown>(null);
+  const turnSeat = g && state ? g.game.current(state) : -1;
+  const watching = !!g && !!state && !!room?.game && LIVE.has(room.game) && !g.game.outcome(state) && turnSeat !== (room?.lineup.indexOf(seat ?? -1) ?? -1);
+  const lineupKey = room?.lineup.join(",");
+  useEffect(() => {
+    if (!watching) return;
+    let live = true;
+    const lineup = (lineupKey ?? "").split(",").map(Number);
+    const look = async () => {
+      const r = await fetch(`/api/rooms/${code}?aim=1`, { cache: "no-store" }).catch(() => null);
+      const j = r?.ok ? await r.json() : null;
+      if (!live) return;
+      const a = j?.aim as { seat: number; idx: number; data: unknown } | null;
+      setPeerAim(a && a.idx === movesRef.current.length && lineup.indexOf(a.seat) === turnSeat ? a.data : null);
+    };
+    look();
+    const stop = every(WATCH_MS, look);
+    return () => { live = false; stop(); setPeerAim(null); };
+  }, [watching, turnSeat, lineupKey, code, moves.length]);
+
   const link = typeof window !== "undefined" ? `${location.origin}/room/${code}` : "";
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: "Join my Trixia Café room", url: link }); return; } catch { /* fall back to copy */ } }
@@ -237,6 +272,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           <GameStage inline title={meta.name} rules={{ id: meta.id, name: meta.name }}>
             <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [mySeat] : []}
               names={room.lineup.map((i) => room.members[i])} onMove={send}
+              onAim={room.game && LIVE.has(room.game) ? sendAim : undefined} peerAim={peerAim}
               onRematch={isHost ? () => start(room.game!, room.lineup) : undefined} rematchHint="Waiting for the host…" />
           </GameStage>
         ) : (

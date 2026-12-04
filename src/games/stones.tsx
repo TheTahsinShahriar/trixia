@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { SEAT_COLORS } from "@/lib/palette";
+import { useSmooth } from "./aim";
 
 // Stones: slide stones down the ice at the target, like curling. Each end both players slide four stones, taking
 // turns. Then whoever has the stone nearest the centre scores one point for every stone of theirs nearer than the
@@ -124,7 +125,7 @@ function Stone({ s, color, ghost }: { s: { x: number; y: number }; color: string
   );
 }
 
-export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, M>) {
+export function Board({ state, onMove, disabled, names, colors, onAim, peerAim }: BoardProps<S, M>) {
   const svg = useRef<SVGSVGElement>(null);
   const [frame, setFrame] = useState<Stone[] | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
@@ -158,17 +159,23 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   }, [lastKey]);
 
   const busy = disabled || !!frame || over;
-  const aim = useMemo(() => {
+  const myAim = useMemo(() => {
     if (!drag) return null;
     const dx = drag.x0 - drag.x, dy = drag.y0 - drag.y, d = Math.hypot(dx, dy);
     return { angle: Math.max(-0.4, Math.min(0.4, Math.atan2(dy, Math.max(1, dx)))), power: Math.min(1, d / 420), d: dx > 0 ? d : 0 };
   }, [drag]);
+  // Live view (online rooms): report your aim as you pull back; watchers see the other player's, smoothed.
+  useEffect(() => {
+    onAim?.(myAim && myAim.d >= 18 ? { dx: Math.cos(myAim.angle), dy: Math.sin(myAim.angle), p: myAim.power } : { dx: 1, dy: 0, p: 0 });
+  }, [myAim, onAim]);
+  const peer = useSmooth(disabled && peerAim ? (peerAim as { dx: number; dy: number; p: number }) : null);
+  const aim = peer ? (peer.p > 0.02 ? { angle: Math.atan2(peer.dy, peer.dx), power: peer.p, d: 99 } : null) : myAim;
   const toBoard = (cx: number, cy: number) => {
     const r = svg.current!.getBoundingClientRect();
     return { x: ((cx - r.left) / r.width) * W, y: ((cy - r.top) / r.height) * H };
   };
   const up = () => {
-    const a = aim;
+    const a = myAim;
     setDrag(null);
     if (!a || a.d < 18) return;
     navigator.vibrate?.(10);
@@ -202,7 +209,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
         <path d={`M${HOG} 0V${H}`} stroke="#dc5350" strokeWidth="4" opacity="0.6" />
         <path d={`M${BACK} 0V${H}`} stroke="#4b6fd6" strokeWidth="2" opacity="0.4" />
         <rect x={LAUNCH[0] - 26} y={LAUNCH[1] - 10} width="16" height="20" rx="4" fill="#5c6670" />
-        {!busy && aim && aim.d >= 18 && (
+        {(peer || !busy) && aim && aim.d >= 18 && (
           <g pointerEvents="none">
             <line x1={LAUNCH[0]} y1={LAUNCH[1]} x2={LAUNCH[0] + Math.cos(aim.angle) * (reach - LAUNCH[0])} y2={LAUNCH[1] + Math.sin(aim.angle) * (reach - LAUNCH[0])}
               stroke="#1f2328" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" opacity="0.55" />

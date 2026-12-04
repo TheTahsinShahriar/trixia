@@ -39,6 +39,9 @@ export async function db() {
     )`;
     // Which members play the current match, in seat order (null: the first `seats` members).
     await q`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS lineup jsonb`;
+    // Live aim: the player lining up a shot overwrites this a few times a second so others can watch it.
+    await q`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS aim jsonb`;
+    await q`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS aim_at timestamptz`;
     await q`CREATE INDEX IF NOT EXISTS chat_code_id ON chat (code, id)`;
   })().catch((e) => { ready = null; throw e; });
   await ready;
