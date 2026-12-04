@@ -319,6 +319,9 @@ function CardBack() {
         <pattern id={`hatch${id}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <path d="M0 0V3" stroke="white" strokeWidth="0.35" opacity="0.05" />
         </pattern>
+        <linearGradient id={`leaf${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#f6dfa0" /><stop offset="0.5" stopColor="#d9a441" /><stop offset="1" stopColor="#a87426" />
+        </linearGradient>
         <radialGradient id={`glow${id}`} cx="50%" cy="50%" r="50%">
           <stop offset="0" stopColor={GOLD} stopOpacity="0.22" /><stop offset="1" stopColor={GOLD} stopOpacity="0" />
         </radialGradient>
@@ -339,16 +342,19 @@ function CardBack() {
       <g fill="none" stroke={GOLD} strokeWidth="0.18" opacity="0.18">
         {[...Array(24)].map((_, i) => <ellipse key={i} cx="50" cy="70" rx="24" ry="7" transform={`rotate(${i * 7.5} 50 70)`} />)}
       </g>
-      {/* Medallion with the Trixia mark. */}
-      <circle cx="50" cy="70" r="17.5" fill="#121418" stroke={GOLD} strokeWidth="0.7" />
-      <circle cx="50" cy="70" r="15.4" fill="none" stroke={GOLD} strokeOpacity="0.4" strokeWidth="0.3" strokeDasharray="0.7 0.9" />
-      <g transform="translate(43.6 58.6) scale(0.533)">
-        <rect x="2" y="2" width="9" height="9" rx="2" fill="#ece6d6" />
-        <rect x="13" y="2" width="9" height="9" rx="4.5" fill="none" stroke="#ece6d6" strokeWidth="2" />
-        <rect x="2" y="13" width="9" height="9" rx="4.5" fill="none" stroke="#ece6d6" strokeWidth="2" />
-        <rect x="13" y="13" width="9" height="9" rx="2" fill="#3b82f6" />
+      {/* Medallion: the Trixia mark in gold leaf, the name set in an italic serif, and CAFÉ in spaced capitals. */}
+      <circle cx="50" cy="70" r="19" fill="#111317" stroke={`url(#leaf${id})`} strokeWidth="0.9" />
+      <circle cx="50" cy="70" r="16.9" fill="none" stroke={GOLD} strokeOpacity="0.35" strokeWidth="0.25" />
+      <g transform="translate(45.2 55.4) scale(0.4)">
+        <rect x="2" y="2" width="9" height="9" rx="2" fill={`url(#leaf${id})`} />
+        <rect x="13" y="2" width="9" height="9" rx="4.5" fill="none" stroke={`url(#leaf${id})`} strokeWidth="2" />
+        <rect x="2" y="13" width="9" height="9" rx="4.5" fill="none" stroke={`url(#leaf${id})`} strokeWidth="2" />
+        <rect x="13" y="13" width="9" height="9" rx="2" fill="#3b82f6" stroke={`url(#leaf${id})`} strokeWidth="1" />
       </g>
-      <text x="50" y="80.2" textAnchor="middle" fontFamily="var(--font-geist-sans), sans-serif" fontWeight="600" fontSize="4" letterSpacing="1.4" fill="#ece6d6">TRIXIA</text>
+      <text x="50" y="74.6" textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontStyle="italic" fontSize="8.6" fill={`url(#leaf${id})`}>Trixia</text>
+      <path d="M41 77.6H47.4M52.6 77.6H59" stroke={GOLD} strokeOpacity="0.6" strokeWidth="0.25" />
+      <rect x="49.3" y="76.9" width="1.4" height="1.4" transform="rotate(45 50 77.6)" fill={GOLD} />
+      <text x="50.5" y="81.6" textAnchor="middle" fontFamily="var(--font-geist-sans), sans-serif" fontWeight="500" fontSize="2.3" letterSpacing="1.1" fill="#e6d3a3">CAFÉ</text>
     </svg>
   );
 }
