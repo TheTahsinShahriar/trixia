@@ -18,12 +18,6 @@ export function GameStage({ title, toolbar, children, rules, onBack, inline }: {
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [help]);
-  // While a game is on screen (inline ones too), a downward swipe mustn't pull-to-refresh and lose the match.
-  useEffect(() => {
-    const html = document.documentElement;
-    html.classList.add("in-game");
-    return () => html.classList.remove("in-game");
-  }, []);
   // Immersive on small screens: lock the page behind the stage while it covers the viewport.
   useEffect(() => {
     if (inline) return;

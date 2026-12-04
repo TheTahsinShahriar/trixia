@@ -105,8 +105,7 @@ button:not(:disabled) {
   .sq-board { width: min(calc(100cqw - 240px), calc(100cqh - 12px), 620px); }
 }
 /* App feel: no grey tap flash, no pull-to-refresh bounce past the page, no text selection on buttons. */
-html { -webkit-tap-highlight-color: transparent; }
-html.in-game, html.in-game body { overscroll-behavior-y: none; }
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 button, [role="button"] { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 /* Field games (Minigolf, Stones): the course gets the space; on a wide stage the scorecard moves to the side. */
 .field-col { width: min(100cqw, 1000px, calc((100cqh - 150px) * var(--ar))); min-width: 280px; }

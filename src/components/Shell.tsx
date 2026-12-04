@@ -5,7 +5,7 @@ import { GAMES, GROUPS, gamesIn } from "@/games/registry";
 import { useProfile } from "@/lib/profile";
 import { GameIcon } from "./GameIcon";
 import { Avatar } from "./Avatar";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Logo } from "./Logo";
 
 import { Icon } from "./Icon";
@@ -140,6 +140,38 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 w-full">{children}</main>
       </div>
       <Suspense><MobileTabs /></Suspense>
+      <UpdateBar />
     </>
+  );
+}
+
+// A new version was deployed while this tab was open. Pull-to-refresh is off (it would end games by accident), so
+// offer the update here instead: checked when the app comes back to the front and every few minutes.
+function UpdateBar() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") return;
+    let last = 0;
+    const check = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 60000) return;
+      last = Date.now();
+      const r = await fetch("/api/version", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+      if (r?.v && r.v !== process.env.NEXT_PUBLIC_BUILD) setReady(true);
+    };
+    check();
+    const t = setInterval(check, 10 * 60000);
+    document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", check); };
+  }, []);
+  if (!ready) return null;
+  return (
+    <div className="fixed z-[60] left-1/2 -translate-x-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6 land:bottom-4 anim-land">
+      <div className="flex items-center gap-1 h-11 pl-4 pr-1.5 rounded-full border border-line bg-[#17181b]/95 backdrop-blur-md shadow-lg text-sm whitespace-nowrap">
+        <Icon name="system_update" size={18} className="text-emerald-400" />
+        <span className="mx-2">New version ready</span>
+        <button onClick={() => location.reload()} className="h-8 px-3.5 rounded-full bg-fg text-bg font-medium">Update</button>
+        <button onClick={() => setReady(false)} aria-label="Later" className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-fg"><Icon name="close" size={18} /></button>
+      </div>
+    </div>
   );
 }
