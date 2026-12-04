@@ -1,5 +1,8 @@
 "use client";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+import classicDeck from "../../public/cards/last-card/classic/deck.json";
+import mercilessDeck from "../../public/cards/last-card/merciless/deck.json";
+import allwildDeck from "../../public/cards/last-card/allwild/deck.json";
 import type { BoardProps, TurnGame } from "@/lib/types";
 import * as flipMode from "./flip";
 import { shuffle } from "@/lib/rng";
@@ -29,26 +32,39 @@ const OUT_AT = 25;
 const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "w+6": 6, "w+10": 10 };
 const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
 
-function build(mode: Mode): Card[] {
-  const d: Card[] = [];
-  // All Wild: 112 cards, every one wild, so anything goes on anything. Only the actions matter.
-  if (mode === "allwild") {
-    for (const [k, n] of [["wild", 26], ["skip", 22], ["rev", 22], ["+2", 22], ["+4", 12], ["skipall", 8]] as [Kind, number][])
-      for (let i = 0; i < n; i++) d.push({ c: -1, k });
-    return d;
+// Each mode's deck is defined in public/cards/last-card/<mode>/deck.json: every card, how many copies, and its image.
+// Change a count there to change the deck; replace an image file (or point "image" at a new one) to restyle a card.
+// Card names are "<colour>-<kind>": red, yellow, green, blue or wild, then 0-9, skip, rev, plus2, plus4, skipall,
+// discall, roulette, wild, wplus4, wplus6 or wplus10.
+type DeckFile = { back: string; cards: { card: string; count: number; image: string }[] };
+const COLOR_KEYS = ["red", "yellow", "green", "blue"];
+const KINDS = new Set(["skip", "rev", "+2", "+4", "wild", "w+4", "w+6", "w+10", "skipall", "discall", "roulette"]);
+/** File-safe name for a card: "red-7", "blue-plus2", "wild-wplus4". */
+export const cardKey = (c: Card) => `${c.c === -1 ? "wild" : COLOR_KEYS[c.c]}-${String(c.k).replace("+", "plus")}`;
+function parseCard(name: string): Card | null {
+  const [col, raw] = name.split(/-(.+)/);
+  const c = col === "wild" ? -1 : COLOR_KEYS.indexOf(col);
+  const kind = raw?.replace("plus", "+");
+  if (c < -1 || !kind) return null;
+  if (/^\d$/.test(kind)) return { c, k: Number(kind) };
+  return KINDS.has(kind) ? { c, k: kind as Kind } : null;
+}
+type Deck = { cards: Card[]; images: Map<string, string>; back: string };
+function fromFile(mode: string, d: DeckFile): Deck {
+  const cards: Card[] = [], images = new Map<string, string>();
+  for (const e of d.cards) {
+    const card = parseCard(e.card);
+    if (!card) { console.warn(`last-card/${mode}/deck.json: unknown card "${e.card}"`); continue; }
+    for (let i = 0; i < e.count; i++) cards.push(card);
+    if (e.image) images.set(cardKey(card), `/cards/last-card/${mode}/${e.image}`);
   }
-  for (let c = 0; c < 4; c++) {
-    d.push({ c, k: 0 });
-    for (let n = 1; n <= 9; n++) d.push({ c, k: n }, { c, k: n });
-    for (const k of ["skip", "rev", "+2"] as Kind[]) d.push({ c, k }, { c, k });
-    if (mode === "merciless") for (const k of ["+4", "skipall", "discall"] as Kind[]) d.push({ c, k }, { c, k });
-  }
-  const wilds: Kind[] = mode === "classic" ? ["wild", "w+4"] : ["wild", "w+4", "w+6", "w+10", "roulette"];
-  for (const k of wilds) for (let i = 0; i < 4; i++) d.push({ c: -1, k });
-  return d;
+  return { cards, images, back: `/cards/last-card/${mode}/${d.back}` };
 }
 type FlipMove = Parameters<typeof flipMode.game.apply>[1];
-const DECKS: Record<Exclude<Mode, "flip">, Card[]> = { classic: build("classic"), merciless: build("merciless"), allwild: build("allwild") };
+export const DECK_FILES: Record<Exclude<Mode, "flip">, Deck> = {
+  classic: fromFile("classic", classicDeck), merciless: fromFile("merciless", mercilessDeck), allwild: fromFile("allwild", allwildDeck),
+};
+const DECKS = { classic: DECK_FILES.classic.cards, merciless: DECK_FILES.merciless.cards, allwild: DECK_FILES.allwild.cards };
 const cardOf = (s: S, id: number) => DECKS[s.mode as Exclude<Mode, "flip">][id];
 
 /* ---------- rules ---------- */
@@ -226,6 +242,15 @@ export const game: TurnGame<S, M> = {
 
 /* ---------- view ---------- */
 
+/** Which mode's deck.json images cards use. "drawn" forces the built-in drawing (used to export the defaults). */
+export const ArtDeck = createContext<string>("classic");
+/** Every distinct card in a mode's deck, in deck order. */
+export function cardFaces(mode: Exclude<Mode, "flip">): Card[] {
+  const seen = new Set<string>();
+  return DECKS[mode].filter((c) => !seen.has(cardKey(c)) && !!seen.add(cardKey(c)));
+}
+export type { Card };
+
 export const CARD_COLORS = [PLAYER.red, PLAYER.amber, PLAYER.green, PLAYER.blue];
 const COLOR_NAMES = ["Red", "Yellow", "Green", "Blue"];
 function label(k: Kind) {
@@ -246,6 +271,21 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
 
 export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
   const base = "relative w-[var(--cw)] aspect-[5/7] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";
+  const mode = useContext(ArtDeck);
+  const deck = DECK_FILES[mode as Exclude<Mode, "flip">];
+  const art = deck && (card ? deck.images.get(cardKey(card)) : deck.back);
+  const [broken, setBroken] = useState<string | null>(null);
+  if (art && broken !== art) {
+    const Tag = onClick ? "button" : "div";
+    return (
+      <Tag {...(onClick ? { type: "button" as const, onClick } : {})} aria-label={card ? label(card.k) : "Card back"}
+        className={`${base} overflow-hidden bg-[#1f2328] ${lift ? "-translate-y-3 hover:-translate-y-4 cursor-pointer" : ""} ${dim ? "brightness-[0.55]" : ""} ${className}`} style={style}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={art} alt="" draggable={false} onError={() => setBroken(art)}
+          ref={(el) => { if (el?.complete && !el.naturalWidth) setBroken(art); }} className="absolute inset-0 w-full h-full object-cover" />
+      </Tag>
+    );
+  }
   if (!card) return (
     <div className={`${base} bg-[#1f2328] border-2 border-white/90 flex items-center justify-center ${className}`} style={style}>
       <div className="absolute inset-[5px] rounded-[6px] bg-[repeating-linear-gradient(45deg,#2b3138_0_4px,#252a30_4px_8px)]" />
@@ -283,11 +323,11 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
         {modes.map(([id, name, blurb], i) => (
           <button key={id} disabled={!canPick} onClick={() => onMove({ setup: id })}
             className="text-left rounded-xl border border-line p-4 flex flex-col gap-3 hover:border-line-strong hover:bg-white/[0.03] transition-colors disabled:opacity-60 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
-            <div className="flex [--cw:44px]">
+            <ArtDeck.Provider value={id}><div className="flex [--cw:44px]">
               {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : id === "flip" ? [{ c: 1, k: "rev" }, { c: -1, k: "wild" }, { c: 3, k: "skipall" }] : id === "allwild" ? [{ c: -1, k: "skip" }, { c: -1, k: "+2" }, { c: -1, k: "rev" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
                 <CardView key={j} card={c as Card} className={j ? "-ml-3" : ""} style={{ rotate: `${(j - 1) * 8}deg` }} />
               ))}
-            </div>
+            </div></ArtDeck.Provider>
             <div><div className="font-medium">{name}</div><div className="text-sm text-muted mt-0.5">{blurb}</div></div>
           </button>
         ))}
@@ -299,6 +339,8 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
 export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [choosing, setChoosing] = useState<number | null>(null);
   const [revealed, setRevealed] = useState<number | null>(null);
+  // Cards new in your hand since the last render (drawn or dealt), for the draw animation.
+  const [seen, setSeen] = useState<{ viewer: number; key: string; fresh: number[] }>({ viewer: -1, key: "", fresh: [] });
   if (s.mode === null) return <Setup canPick={!disabled && mySeats.includes(s.turn)} onMove={onMove} />;
   if (s.mode === "flip") return <flipMode.Board state={s.flip!} onMove={onMove} disabled={disabled} mySeats={mySeats} names={names} players={s.players} />;
 
@@ -310,6 +352,12 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const hand = s.hands[viewer] ?? [];
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const top = s.discard.slice(-4);
+  // Cards that arrived in your hand since the last turn (drawn or dealt) get the draw animation.
+  if (seen.viewer !== viewer || seen.key !== hand.join()) {
+    const before = seen.viewer === viewer ? seen.key.split(",").map(Number) : [];
+    setSeen({ viewer, key: hand.join(), fresh: hand.filter((id) => !before.includes(id)) });
+  }
+  const fresh = seen.fresh;
 
   const playCard = (id: number) => {
     if (cardOf(s, id).c === -1 && s.mode !== "allwild") setChoosing(id);
@@ -320,14 +368,15 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const others = [...Array(s.players).keys()].map((i) => (viewer + 1 + i) % s.players).filter((p) => p !== viewer);
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,760px)] [--cw:clamp(58px,11cqw,96px)]">
+    <ArtDeck.Provider value={s.mode ?? "classic"}>
+    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(70px,14cqw,128px)]">
       <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
         {others.map((p) => (
           <div key={p} className={`flex flex-col items-center gap-1.5 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}>
-            <div className="flex [--cw:clamp(34px,5.6cqw,46px)]">
-              {[...Array(Math.min(s.hands[p].length, 9))].map((_, j) => <CardView key={j} className={j ? "-ml-[calc(var(--cw)*0.74)]" : ""} />)}
+            <div className="flex [--cw:clamp(42px,7.5cqw,64px)]">
+              {[...Array(Math.min(s.hands[p].length, 12))].map((_, j) => <CardView key={j} className={`anim-draw ${j ? "-ml-[calc(var(--cw)*0.74)]" : ""}`} style={{ animationDelay: `${Math.min(j, 7) * 40}ms` }} />)}
             </div>
-            <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
+            <div className={`text-base flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
               {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}
               {nameOf(p)} · {s.out[p] ? "out" : `${s.hands[p].length} card${s.hands[p].length === 1 ? "" : "s"}`}
             </div>
@@ -343,7 +392,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
               <CardView className={j === all.length - 1 ? "group-enabled:group-hover:-translate-y-1.5" : ""} />
             </div>
           ))}
-          <span className="absolute -bottom-6 inset-x-0 text-center text-xs text-faint tabular-nums">{s.pile.length}</span>
+          <span className="absolute -bottom-6 inset-x-0 text-center text-sm text-faint tabular-nums">{s.pile.length}</span>
         </button>
         {/* Discard pile: the last few cards scattered on top of each other, the newest sliding in. */}
         <div className="relative w-[var(--cw)] aspect-[5/7]">
@@ -359,13 +408,13 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           })}
         </div>
         <div className="flex flex-col items-center gap-2 text-xs text-muted">
-          {s.mode !== "allwild" && <span className="w-7 h-7 rounded-full border-2 border-white transition-colors" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />}
-          <Icon name={s.dir === 1 ? "rotate_right" : "rotate_left"} size={20} />
-          {s.penalty > 0 && <span className="px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 font-semibold anim-land" key={s.penalty}>+{s.penalty}</span>}
+          {s.mode !== "allwild" && <span key={s.color} className="w-10 h-10 rounded-full border-2 border-white transition-colors anim-land" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />}
+          <span key={s.dir} className="anim-land"><Icon name={s.dir === 1 ? "rotate_right" : "rotate_left"} size={28} /></span>
+          {s.penalty > 0 && <span className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 text-sm font-semibold anim-land" key={s.penalty}>+{s.penalty}</span>}
         </div>
       </div>
 
-      <div className="text-sm text-muted h-5">{s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1))}</div>
+      <div key={s.log} className="text-base text-muted h-6 fade-up">{s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1))}</div>
 
       {hidden ? (
         <button onClick={() => setRevealed(s.turn)} className="btn-primary"><Icon name="visibility" size={18} />Show {nameOf(s.turn)}&apos;s hand</button>
@@ -374,9 +423,10 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           <div className="flex justify-center max-w-full overflow-x-auto pt-4 pb-2 px-4">
             {hand.map((id, j) => {
               const ok = myTurn && playable(s, id);
+              const k = fresh.indexOf(id);
               return (
                 <CardView key={id} card={cardOf(s, id)} lift={ok} dim={myTurn && !ok} onClick={ok ? () => playCard(id) : undefined}
-                  className={`fade-up ${j ? "-ml-[calc(var(--cw)*0.42)]" : ""}`} />
+                  className={`${k >= 0 ? "anim-draw" : ""} ${j ? "-ml-[calc(var(--cw)*0.42)]" : ""}`} style={k >= 0 ? { animationDelay: `${Math.min(k, 10) * 70}ms` } : undefined} />
               );
             })}
           </div>
@@ -402,5 +452,6 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
         </div>
       )}
     </div>
+    </ArtDeck.Provider>
   );
 }

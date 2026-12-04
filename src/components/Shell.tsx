@@ -46,6 +46,8 @@ function Sidebar() {
           <Item href="/" active={path === "/"}><Icon name="home" size={20} fill={path === "/"} /> Home</Item>
           <Item href="/online" active={path === "/online" || path.startsWith("/room")}><Icon name="public" size={20} /> Play online</Item>
           <Item href="/profile" active={path === "/profile"}><Icon name="person" size={20} fill={path === "/profile"} /> Profile</Item>
+          {/* Developer tools: only exists while running the dev server. */}
+          {process.env.NODE_ENV === "development" && <Item href="/dev" active={path.startsWith("/dev")}><Icon name="build" size={20} fill={path.startsWith("/dev")} /> Maintenance</Item>}
         </Group>
         {GROUPS.map((grp) => (
           <Group key={grp.id} title={grp.title}>

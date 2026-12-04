@@ -1,0 +1,11 @@
+{
+  "back": "back.png",
+  "cards": [
+    {"card": "wild-wild", "count": 26, "image": "wild-wild.png"},
+    {"card": "wild-skip", "count": 22, "image": "wild-skip.png"},
+    {"card": "wild-rev", "count": 22, "image": "wild-rev.png"},
+    {"card": "wild-plus2", "count": 22, "image": "wild-plus2.png"},
+    {"card": "wild-plus4", "count": 12, "image": "wild-plus4.png"},
+    {"card": "wild-skipall", "count": 8, "image": "wild-skipall.png"}
+  ]
+}
