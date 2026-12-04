@@ -16,8 +16,10 @@ type S = {
   players: number; rng: number; pair: number[]; side: 0 | 1;
   hands: number[][]; pile: number[]; discard: number[]; color: number; turn: number; dir: 1 | -1;
   drew: number | null; winner: number | null; flips: number; log: string;
+  /** Went down to one card without calling it: the next player may catch them for 2 cards. */
+  vulnerable?: number | null;
 };
-type M = { play: number; color?: number } | { draw: true } | { pass: true };
+type M = { play: number; color?: number; last?: boolean } | { catch: true } | { draw: true } | { pass: true };
 
 function faces(side: 0 | 1): Face[] {
   const f: Face[] = [];
@@ -81,6 +83,15 @@ export const game: TurnGame<S, M> = {
   apply(prev, m) {
     if (prev.winner !== null) return prev;
     const s = clone(prev), me = s.turn;
+    if ("catch" in m) {
+      if (s.vulnerable == null || s.vulnerable === me) return prev;
+      const v = s.vulnerable;
+      drawCards(s, v, 2);
+      s.vulnerable = null;
+      s.log = `Player ${me + 1} caught Player ${v + 1}: +2 for not calling last card`;
+      return s;
+    }
+    s.vulnerable = null;
     if ("pass" in m) {
       if (s.drew === null) return prev;
       s.drew = null; s.turn = next(s, me); s.log = `Player ${me + 1} passed`;
@@ -102,6 +113,7 @@ export const game: TurnGame<S, M> = {
     s.color = f.c >= 0 ? f.c : Math.max(0, Math.min(3, m.color ?? 0));
     s.log = `Player ${me + 1} played ${label(f.k)}`;
     if (!s.hands[me].length) { s.winner = me; return s; }
+    if (s.hands[me].length === 1) { if (m.last) s.log = `Player ${me + 1}: last card!`; else s.vulnerable = me; }
     let steps = 1;
     const victim = next(s, me);
     const n = DRAW[f.k as string];
@@ -126,6 +138,7 @@ export const game: TurnGame<S, M> = {
   },
   outcome: (s): Outcome => (s.winner !== null ? { winner: s.winner } : null),
   ai(s) {
+    if (s.vulnerable != null && s.vulnerable !== s.turn) return { catch: true };
     const hand = s.hands[s.turn], ok = hand.filter((id) => playable(s, id));
     if (!ok.length) return s.drew !== null ? { pass: true } : { draw: true };
     const counts = [0, 1, 2, 3].map((c) => hand.filter((id) => faceOf(s, id).c === c).length);
@@ -143,7 +156,7 @@ export const game: TurnGame<S, M> = {
       return v;
     };
     const pick = ok.reduce((a, b) => (score(b) > score(a) ? b : a));
-    return { play: pick, color: best };
+    return { play: pick, color: best, ...(hand.length === 2 && Math.random() < 0.9 ? { last: true } : {}) };
   },
   aiDelay: (s) => (s.log.includes("flipped") ? 1400 : 900),
 };
@@ -213,6 +226,7 @@ export function FlipCard({ face, side, onClick, lift, dim, selected, className =
 export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [choosing, setChoosing] = useState<number | null>(null);
   const [revealed, setRevealed] = useState<number | null>(null);
+  const [calling, setCalling] = useState(false);
   const shared = mySeats.length > 1;
   const viewer = shared ? s.turn : mySeats[0] ?? 0;
   const hidden = shared && revealed !== s.turn && s.winner === null;
@@ -220,7 +234,8 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const other = (1 - s.side) as 0 | 1;
   const others = [...Array(s.players).keys()].map((i) => (viewer + 1 + i) % s.players).filter((p) => p !== viewer);
-  const play = (id: number) => (faceOf(s, id).c === -1 ? setChoosing(id) : onMove({ play: id }));
+  const call = calling ? { last: true } : {};
+  const play = (id: number) => { if (faceOf(s, id).c === -1) setChoosing(id); else { onMove({ play: id, ...call }); setCalling(false); } };
   const colors = s.side === 0 ? LIGHT_COLORS : DARK_COLORS;
 
   return (
@@ -279,12 +294,20 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
                 onClick={ok ? () => play(id) : undefined} className={`fade-up ${j ? "-ml-[calc(var(--cw)*0.42)]" : ""}`} />;
             })}
           </div>
+          <div className="flex gap-2 min-h-9">
+            {myTurn && s.vulnerable != null && s.vulnerable !== viewer && <button onClick={() => onMove({ catch: true })} className="btn-primary anim-land"><Icon name="front_hand" size={18} />Catch {nameOf(s.vulnerable)}: +2</button>}
+            {myTurn && s.hands[viewer].length === 2 && s.hands[viewer].some((id) => playable(s, id)) && (
+              <button onClick={() => setCalling(!calling)} className={`${calling ? "btn-primary" : "btn-secondary"} anim-land`} aria-pressed={calling}>
+                <Icon name="campaign" size={18} />{calling ? "Calling last card" : "Last card!"}
+              </button>
+            )}
+          </div>
           <div className="min-h-10 flex flex-wrap items-center justify-center gap-2 text-sm text-muted">
             {choosing !== null ? (
               <>
                 <span>Pick a colour</span>
                 {colors.map((c, i) => (
-                  <button key={i} onClick={() => { onMove({ play: choosing, color: i }); setChoosing(null); }} aria-label={COLOR_NAMES[s.side][i]}
+                  <button key={i} onClick={() => { onMove({ play: choosing, color: i, ...call }); setChoosing(null); setCalling(false); }} aria-label={COLOR_NAMES[s.side][i]}
                     className="w-10 h-10 rounded-lg border-2 border-white/80 hover:scale-110 transition-transform" style={{ background: c }} />
                 ))}
                 <button onClick={() => setChoosing(null)} className="ml-1 hover:text-fg">Cancel</button>

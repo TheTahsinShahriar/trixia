@@ -35,6 +35,9 @@ const SIDES: Record<string, [string, string]> = {
   chess: ["White", "Black"], checkers: ["Light", "Dark"], draughts: ["Light", "Dark"], carrom: ["White", "Black"], reversi: ["Black", "White"], gomoku: ["Black", "White"], morris: ["White", "Black"],
 };
 
+// Last Card plays one of four versions, picked here before the match starts.
+const VERSIONS = [["classic", "Classic"], ["merciless", "Merciless"], ["flip", "Flip"], ["allwild", "All Wild"]] as const;
+
 export function PlayClient({ id }: { id: string }) {
   const meta = gameMeta(id)!;
   const group = GROUPS.find((g) => g.id === groupOf(meta))!;
@@ -45,6 +48,7 @@ export function PlayClient({ id }: { id: string }) {
   const [mode, setMode] = useState<null | "ai" | "local">(resume ? (qMode as "ai" | "local") : null);
   const [players, setPlayers] = useState(resume && meta.players && qPlayers >= meta.players[0] && qPlayers <= meta.players[1] ? qPlayers : meta.players?.[0] ?? 2);
   const [round, setRound] = useState(0);
+  const [version, setVersion] = useState<string>(() => (VERSIONS.some(([v]) => v === q.get("version")) ? q.get("version")! : "classic"));
   const [side, setSide] = useState(resume && (qSide === 0 || qSide === 1) ? qSide : 0);
   const sides = meta.players?.[1] === 2 ? SIDES[id] ?? ["Go first", "Go second"] : null;
   const Puzzle = PUZZLES[id as keyof typeof PUZZLES];
@@ -61,9 +65,9 @@ export function PlayClient({ id }: { id: string }) {
       {Puzzle ? (
         <GameStage title={meta.name} rules={{ id, name: meta.name }}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
       ) : mode ? (
-        <GameStage rules={{ id, name: meta.name }} title={<>{meta.name} <span className="text-faint font-normal">· {mode === "ai" ? "vs Computer" : "Same device"}</span></>}
-          toolbar={<button onClick={() => setMode(null)} className="h-8 px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5">Change mode</button>}>
-          <LocalMatch key={`${mode}${players}${side}${round}`} gameId={id} mode={mode} players={players} side={mode === "ai" && sides ? side : 0} />
+        <GameStage rules={{ id, name: meta.name }} title={<>{meta.name} <span className="text-faint font-normal">· {id === "last-card" && `${VERSIONS.find(([v]) => v === version)![1]} · `}{mode === "ai" ? "vs Computer" : "Same device"}</span></>}
+          toolbar={<button onClick={() => setMode(null)} title="Change mode" aria-label="Change mode" className="h-8 px-2 sm:px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5 flex items-center gap-1.5 whitespace-nowrap transition-colors"><Icon name="tune" size={18} /><span className="hidden sm:inline">Change mode</span></button>}>
+          <LocalMatch key={`${mode}${players}${side}${version}${round}`} gameId={id} mode={mode} players={players} setup={id === "last-card" ? { setup: version } : undefined} side={mode === "ai" && sides ? side : 0} />
         </GameStage>
       ) : (
         <div className="grid lg:grid-cols-[1fr_1fr] gap-8 lg:gap-14 items-center py-4 lg:py-10">
@@ -75,6 +79,16 @@ export function PlayClient({ id }: { id: string }) {
             </div>
           </div>
           <div className="flex flex-col">
+            {id === "last-card" && (
+              <div className="flex items-center justify-between gap-3 pb-5">
+                <span className="text-sm text-muted">Version</span>
+                <div className="flex flex-wrap rounded-md border border-line overflow-hidden">
+                  {VERSIONS.map(([v, label]) => (
+                    <button key={v} onClick={() => setVersion(v)} className={`h-8 px-3 text-sm transition-colors ${v === version ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
             {meta.players && meta.players[1] > meta.players[0] && (
               <div className="flex items-center justify-between pb-5">
                 <span className="text-sm text-muted">Players</span>

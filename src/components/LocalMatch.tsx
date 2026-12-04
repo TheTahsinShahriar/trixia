@@ -5,17 +5,18 @@ import { MatchView } from "./MatchView";
 import { after } from "@/lib/ticker";
 import { randomSeed } from "@/lib/rng";
 
-/** `side` is the seat you play against the computer (0 moves first). */
-export function LocalMatch({ gameId, mode, players, side = 0 }: { gameId: string; mode: "ai" | "local"; players: number; side?: number }) {
+/** `side` is the seat you play against the computer (0 moves first). `setup`: an opening move that picks the game's version (Last Card). */
+export function LocalMatch({ gameId, mode, players, side = 0, setup }: { gameId: string; mode: "ai" | "local"; players: number; side?: number; setup?: unknown }) {
   const g = VERSUS[gameId];
+  const fresh = () => { const s = g.game.init(players, randomSeed()); return setup ? g.game.apply(s, setup) : s; };
   // Saved per game/mode/players so a reload continues the match.
-  const key = `trixia:match:${gameId}:${mode}:${players}${side ? `:s${side}` : ""}`;
+  const key = `trixia:match:${gameId}:${mode}:${players}${side ? `:s${side}` : ""}${setup ? `:${JSON.stringify(setup)}` : ""}`;
   const [history, setHistory] = useState<unknown[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? "null");
       if (Array.isArray(saved) && saved.length) return saved;
     } catch {}
-    return [g.game.init(players, randomSeed())];
+    return [fresh()];
   });
   const [round, setRound] = useState(0);
   useEffect(() => {
@@ -47,6 +48,6 @@ export function LocalMatch({ gameId, mode, players, side = 0 }: { gameId: string
       names={mode === "ai" ? [...Array(players).keys()].map((p) => (p === side ? "You" : "Computer")) : undefined}
       onMove={(m) => push(g.game.apply(state, m))}
       onUndo={canUndo ? undo : undefined}
-      onRematch={() => { setHistory([g.game.init(players, randomSeed())]); setRound((r) => r + 1); }} />
+      onRematch={() => { setHistory([fresh()]); setRound((r) => r + 1); }} />
   );
 }

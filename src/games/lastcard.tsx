@@ -13,7 +13,7 @@ import { Icon } from "@/components/Icon";
 // Classic: skip, reverse, +2 and wild +4. Merciless: draw cards stack, bigger draws (+6, +10),
 // skip everyone, discard a whole colour, colour roulette, and anyone holding 25 cards is out.
 
-type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "wr+4" | "skipall" | "discall" | "roulette";
+type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "wr+4" | "skip2" | "t+2" | "swap" | "skipall" | "discall" | "roulette";
 type Card = { c: number; k: Kind }; // c = -1 for wild cards
 type Mode = "classic" | "merciless" | "allwild" | "flip";
 // Flip mode hands the whole match to the Flip engine (two-sided cards), kept in `flip`.
@@ -27,8 +27,10 @@ type S = {
   flip?: FlipState;
   /** Merciless colour roulette: the player who must name a colour, then draw until it turns up. */
   roulette?: number | null;
+  /** Someone who went down to one card without calling it: the next player may catch them for 2 cards. */
+  vulnerable?: number | null;
 };
-type M = { setup: Mode } | FlipMove | { play: number; color?: number; target?: number } | { draw: true } | { pass: true } | { roulette: number };
+type M = { setup: Mode } | FlipMove | { play: number; color?: number; target?: number; last?: boolean } | { draw: true } | { pass: true } | { roulette: number } | { catch: true };
 
 const OUT_AT = 25;
 const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "wr+4": 4, "w+6": 6, "w+10": 10 };
@@ -40,7 +42,7 @@ const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
 // discall, roulette, wild, wplus4, wplus6 or wplus10.
 type DeckFile = { aspect?: number[]; back: string; cards: { card: string; count: number; image: string }[] };
 const COLOR_KEYS = ["red", "yellow", "green", "blue"];
-const KINDS = new Set(["skip", "rev", "+2", "+4", "wild", "w+4", "w+6", "w+10", "wr+4", "skipall", "discall", "roulette"]);
+const KINDS = new Set(["skip", "rev", "+2", "+4", "wild", "w+4", "w+6", "w+10", "wr+4", "skip2", "t+2", "swap", "skipall", "discall", "roulette"]);
 /** File-safe name for a card: "red-7", "blue-plus2", "wild-wplus4". */
 export const cardKey = (c: Card) => `${c.c === -1 ? "wild" : COLOR_KEYS[c.c]}-${String(c.k).replace("+", "plus")}`;
 function parseCard(name: string): Card | null {
@@ -159,6 +161,18 @@ export const game: TurnGame<S, M> = {
     const s = clone(prev);
     const me = s.turn;
 
+    // Catch: the player whose turn it is points out that the last player didn't call their last card. It doesn't use up the turn.
+    if ("catch" in m) {
+      if (s.vulnerable == null || s.vulnerable === me) return prev;
+      const v = s.vulnerable;
+      drawCards(s, v, 2);
+      s.vulnerable = null;
+      s.log = `Player ${me + 1} caught Player ${v + 1}: +2 for not calling last card`;
+      mercy(s);
+      return s;
+    }
+    s.vulnerable = null; // any other move ends the chance to catch
+
     // Colour roulette: the victim names a colour and draws until it turns up, then loses their turn.
     if ((s.roulette != null) !== ("roulette" in m)) return prev;
     if ("roulette" in m) {
@@ -216,6 +230,8 @@ export const game: TurnGame<S, M> = {
     if (card.k === "skip") steps = 2;
     else if (card.k === "rev") { s.dir = (s.dir * -1) as 1 | -1; if (alive(s) === 2) steps = 0; }
     else if (card.k === "skipall") steps = 0;
+    // Skip two: the next two players miss a turn (with two players, you simply go again).
+    else if (card.k === "skip2") steps = alive(s) === 2 ? 0 : 3;
     else if (card.k === "discall") {
       const same = s.hands[me].filter((id) => cardOf(s, id).c === card.c);
       s.hands[me] = s.hands[me].filter((id) => !same.includes(id));
@@ -228,11 +244,29 @@ export const game: TurnGame<S, M> = {
       else { s.penalty += dn; s.stackMin = dn; }
     }
     if (!s.hands[me].length) { s.winner = me; return s; }
-    // Merciless 7–0 rule: a 7 swaps your hand with a player you pick; a 0 passes every hand along in the direction of play.
-    if (s.mode === "merciless" && card.k === 7) {
+    if (s.hands[me].length === 1) {
+      if ((m as { last?: boolean }).last) s.log = `Player ${me + 1}: last card!`;
+      else s.vulnerable = me;
+    }
+    // The chosen player for a 7, Targeted Draw 2 or Forced Swap; otherwise whoever holds the fewest cards.
+    const pickTarget = () => {
       const others = s.hands.map((_, p) => p).filter((p) => p !== me && !s.out[p]);
       const want = (m as { target?: number }).target ?? -1;
-      const t = others.includes(want) ? want : others.reduce((a, b) => (s.hands[b].length < s.hands[a].length ? b : a));
+      return others.includes(want) ? want : others.reduce((a, b) => (s.hands[b].length < s.hands[a].length ? b : a));
+    };
+    if (card.k === "t+2") {
+      const t = pickTarget();
+      drawCards(s, t, 2);
+      s.log = `Player ${me + 1} made Player ${t + 1} draw 2`;
+    } else if (card.k === "swap") {
+      const t = pickTarget();
+      [s.hands[me], s.hands[t]] = [s.hands[t], s.hands[me]];
+      s.vulnerable = null;
+      s.log = `Player ${me + 1} swapped hands with Player ${t + 1}`;
+    }
+    // Merciless 7–0 rule: a 7 swaps your hand with a player you pick; a 0 passes every hand along in the direction of play.
+    if (s.mode === "merciless" && card.k === 7) {
+      const t = pickTarget();
       [s.hands[me], s.hands[t]] = [s.hands[t], s.hands[me]];
       s.log = `Player ${me + 1} swapped hands with Player ${t + 1}`;
     } else if (s.mode === "merciless" && card.k === 0) {
@@ -250,6 +284,7 @@ export const game: TurnGame<S, M> = {
     if (s.mode === null) return { setup: (["classic", "merciless", "allwild", "flip"] as const)[Math.floor(Math.random() * 4)] };
     if (s.mode === "flip") return flipMode.game.ai(s.flip!);
     const hand = s.hands[s.turn];
+    if (s.vulnerable != null && s.vulnerable !== s.turn) return { catch: true };
     if (s.roulette != null) {
       // Name the colour you hold most of, so whatever you draw is likely useful.
       const c = [0, 1, 2, 3].map((k) => hand.filter((id) => cardOf(s, id).c === k).length);
@@ -272,7 +307,9 @@ export const game: TurnGame<S, M> = {
     const pick = ok.reduce((a, b) => (score(b) > score(a) ? b : a));
     // A 7 swaps with whoever holds the fewest cards.
     const target = s.hands.map((_, p) => p).filter((p) => p !== s.turn && !s.out[p]).reduce((a, b) => (a < 0 || s.hands[b].length < s.hands[a].length ? b : a), -1 as number);
-    return { play: pick, color: best, ...(target >= 0 ? { target } : {}) };
+    // The computer remembers to call its last card nine times in ten.
+    const last = hand.length === 2 && Math.random() < 0.9;
+    return { play: pick, color: best, ...(target >= 0 ? { target } : {}), ...(last ? { last } : {}) };
   },
   aiDelay: (s) => (s.mode === "flip" ? flipMode.game.aiDelay?.(s.flip!) ?? 900 : 900),
 };
@@ -291,9 +328,9 @@ export type { Card };
 export const CARD_COLORS = [PLAYER.red, PLAYER.amber, PLAYER.green, PLAYER.blue];
 const COLOR_NAMES = ["Red", "Yellow", "Green", "Blue"];
 function label(k: Kind) {
-  return ({ skip: "Skip", rev: "Reverse", wild: "Wild", skipall: "Skip all", discall: "Discard all", roulette: "Roulette", "wr+4": "Wild reverse +4" } as Record<string, string>)[k as string] ?? String(k).replace("w", "Wild ");
+  return ({ skip: "Skip", rev: "Reverse", wild: "Wild", skipall: "Skip all", discall: "Discard all", roulette: "Roulette", "wr+4": "Wild reverse +4", skip2: "Skip two", "t+2": "Targeted +2", swap: "Forced swap" } as Record<string, string>)[k as string] ?? String(k).replace("w", "Wild ");
 }
-const GLYPH: Partial<Record<string, string>> = { skip: "block", rev: "sync_alt", skipall: "fast_forward", discall: "layers_clear", roulette: "casino", wild: "palette" };
+const GLYPH: Partial<Record<string, string>> = { skip2: "keyboard_double_arrow_right", swap: "swap_horiz", skip: "block", rev: "sync_alt", skipall: "fast_forward", discall: "layers_clear", roulette: "casino", wild: "palette" };
 
 function Face({ k, small }: { k: Kind; small?: boolean }) {
   const icon = typeof k === "string" ? GLYPH[k] : undefined;
@@ -302,7 +339,7 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
     <span aria-hidden className="material-symbols-rounded select-none leading-none block"
       style={{ fontSize: small ? "calc(var(--cw) * 0.17)" : "calc(var(--cw) * 0.42)", fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>{icon}</span>
   );
-  const txt = typeof k === "number" ? String(k) : k === "wr+4" ? "⇄+4" : k.replace("w", "");
+  const txt = typeof k === "number" ? String(k) : k === "wr+4" ? "⇄+4" : k === "t+2" ? "◎+2" : k.replace("w", "");
   return <span className={small ? "text-[calc(var(--cw)*0.16)] font-bold leading-none" : "text-[calc(var(--cw)*0.38)] font-bold tracking-tight leading-none"}>{txt}</span>;
 }
 
@@ -425,7 +462,8 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
 
 export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [choosing, setChoosing] = useState<number | null>(null);
-  const [swapping, setSwapping] = useState<number | null>(null); // a 7 waiting for who to swap with
+  const [swapping, setSwapping] = useState<number | null>(null); // a 7, Forced Swap or Targeted +2 waiting for its target
+  const [calling, setCalling] = useState(false); // "Last card!" pressed before playing your second-to-last card
   const [revealed, setRevealed] = useState<number | null>(null);
   // Cards new in your hand since the last render (drawn or dealt), for the draw animation.
   const [seen, setSeen] = useState<{ viewer: number; key: string; fresh: number[] }>({ viewer: -1, key: "", fresh: [] });
@@ -450,8 +488,9 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const playCard = (id: number) => {
     const others = [...Array(s.players).keys()].filter((p) => p !== viewer && !s.out[p]);
     if (cardOf(s, id).c === -1 && s.mode !== "allwild" && cardOf(s, id).k !== "roulette") setChoosing(id);
-    else if (s.mode === "merciless" && cardOf(s, id).k === 7 && others.length > 1 && hand.length > 1) setSwapping(id);
-    else onMove({ play: id });
+    else if (((s.mode === "merciless" && cardOf(s, id).k === 7) || cardOf(s, id).k === "swap") && others.length > 1 && hand.length > 1) setSwapping(id);
+    else if (cardOf(s, id).k === "t+2" && others.length > 1) setSwapping(id);
+    else { onMove({ play: id, ...(calling ? { last: true } : {}) }); setCalling(false); }
   };
 
   // Opponents in seating order starting after the viewer.
@@ -521,6 +560,12 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
             })}
           </div>
           <div className="flex gap-2 h-9">
+            {myTurn && s.vulnerable != null && s.vulnerable !== viewer && <button onClick={() => onMove({ catch: true })} className="btn-primary anim-land"><Icon name="front_hand" size={18} />Catch {nameOf(s.vulnerable)}: +2</button>}
+            {myTurn && hand.length === 2 && hand.some((id) => playable(s, id)) && (
+              <button onClick={() => setCalling(!calling)} className={`${calling ? "btn-primary" : "btn-secondary"} anim-land`} aria-pressed={calling}>
+                <Icon name="campaign" size={18} />{calling ? "Calling last card" : "Last card!"}
+              </button>
+            )}
             {myTurn && s.penalty > 0 && <button onClick={() => onMove({ draw: true })} className="btn-secondary">Take +{s.penalty}</button>}
             {myTurn && s.drew !== null && <button onClick={() => onMove({ pass: true })} className="btn-secondary">Keep it and pass</button>}
             {myTurn && s.penalty === 0 && s.drew === null && !hand.some((id) => playable(s, id)) && <button onClick={() => onMove({ draw: true })} className="btn-primary">Draw</button>}
@@ -546,10 +591,10 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
       {swapping !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] fade-up" onClick={() => setSwapping(null)}>
           <div className="rounded-xl border border-line-strong bg-surface p-5 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-            <div className="font-medium">Swap hands with…</div>
+            <div className="font-medium">{cardOf(s, swapping).k === "t+2" ? "Who draws 2?" : "Swap hands with…"}</div>
             <div className="flex flex-col gap-2 w-56">
               {[...Array(s.players).keys()].filter((p) => p !== viewer && !s.out[p]).map((p) => (
-                <button key={p} onClick={() => { onMove({ play: swapping, target: p }); setSwapping(null); }}
+                <button key={p} onClick={() => { onMove({ play: swapping, target: p, ...(calling ? { last: true } : {}) }); setSwapping(null); setCalling(false); }}
                   className="h-11 px-4 rounded-lg border border-line hover:border-line-strong hover:bg-white/5 flex items-center justify-between">
                   <span>{nameOf(p)}</span><span className="text-sm text-muted tabular-nums">{s.hands[p].length} cards</span>
                 </button>

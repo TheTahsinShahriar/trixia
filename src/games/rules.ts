@@ -87,6 +87,7 @@ export const RULES: Record<string, Rules> = {
       "Play a card that matches the top card's colour, number or symbol. Wild cards go on anything and let you pick the colour.",
       "Skip jumps the next player. Reverse changes direction (with two players, it acts as a skip).",
       "Can't play? Draw. If the card you drew can be played, you may play it or pass.",
+      "Down to one card? Tap Last card! as you play. If someone catches you before the next player moves, you draw 2. This applies in every mode.",
     ],
     more: [
       { title: "Classic", items: ["+2 and wild +4 make the next player draw and lose their turn."] },
@@ -115,8 +116,9 @@ export const RULES: Record<string, Rules> = {
       {
         title: "All Wild",
         items: [
-          "Every card is wild, so you can always play. No colours or numbers: just Wild, Skip, Reverse, +2, +4 and Skip all.",
-          "+2 and +4 make the next player draw and lose their turn. Skip all skips everyone else, so you play again.",
+          "Every card is wild, so you can always play. No colours or numbers: Wild, Skip, Skip two, Reverse, +2, +4, Targeted +2 and Forced swap.",
+          "+2 and +4 make the next player draw and lose their turn. Skip two jumps the next two players.",
+          "Targeted +2: pick any player to draw 2. Forced swap: swap hands with a player you choose.",
         ],
       },
     ],
