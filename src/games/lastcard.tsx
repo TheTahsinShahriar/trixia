@@ -346,7 +346,7 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
 const GOLD = "#d9a441";
 /** The card back: deep charcoal, a fine gold frame, a guilloché rosette and the Trixia mark in a medallion. */
 /** The Trixia card back, drawn to the deck's card shape: `h` is the height when the width is 100. */
-function CardBack({ h = 140 }: { h?: number }) {
+export function CardBack({ h = 140 }: { h?: number }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden>
@@ -400,7 +400,7 @@ function CardBack({ h = 140 }: { h?: number }) {
 }
 
 /** Card height for a width of 100, from the deck's aspect ("5/7" → 140). */
-const deckHeight = (deck?: Deck) => { const [w, h] = (deck?.aspect ?? "5/7").split("/").map(Number); return (100 * h) / w; };
+export const deckHeight = (deck?: Deck) => { const [w, h] = (deck?.aspect ?? "5/7").split("/").map(Number); return (100 * h) / w; };
 
 export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
   const base = "relative w-[var(--cw)] aspect-[var(--ca,5/7)] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";

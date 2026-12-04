@@ -1,5 +1,7 @@
 import { readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 // Dev server only: the /dev/cards editor saves card images and counts into public/cards/last-card/<mode>,
 // updating that mode's deck.json. In a production build this route answers 404, so the live site can't write files.
@@ -51,7 +53,7 @@ export async function PATCH(req: Request) {
   return Response.json({ ok: true });
 }
 
-/** Delete a card's image so it falls back to the built-in drawing: JSON { mode, key }. */
+/** Replace a card's image with a fresh render of the built-in drawing at the deck's current shape: JSON { mode, key }. */
 export async function DELETE(req: Request) {
   if (process.env.NODE_ENV !== "development") return off();
   const { mode, key } = await req.json();
@@ -59,5 +61,8 @@ export async function DELETE(req: Request) {
   const d = await readDeck(mode);
   const image = key === "back" ? d.back : d.cards.find((c) => c.card === key)?.image;
   if (image) await unlink(join(ROOT, mode, image)).catch(() => {});
+  const port = new URL(req.url).port || "3000";
+  // If the render fails, the game still falls back to drawing the card itself.
+  await promisify(execFile)(process.execPath, ["scripts/export-cards.mjs", port, `--only=${mode}:${key}`], { cwd: process.cwd(), timeout: 60_000 }).catch(() => {});
   return Response.json({ ok: true });
 }
