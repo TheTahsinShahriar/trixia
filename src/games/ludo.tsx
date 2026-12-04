@@ -161,26 +161,16 @@ export function Die({ value, rolling, color, size = "w-16 h-16" }: { value: numb
   );
 }
 
-// Pawn drawn in a 100-unit box centred on the square: head, collar, flared body and base.
-const PAWN_PARTS = (
-  <>
-    <circle cy="-24" r="15" />
-    <path d="M-9-10C-10 4-20 16-25 28H25C20 16 10 4 9-10Z" />
-    <ellipse cy="-9" rx="14" ry="4.5" />
-    <ellipse cy="29" rx="30" ry="9" />
-  </>
-);
-
-/** A Ludo pawn: white outline layer underneath, colour on top, a darker base for depth and a small highlight. */
+/** A Ludo token: a map-pin, white rim around a glossy coloured dome, standing on a coloured ring. */
 function Pawn({ color, deep, size }: { color: string; deep: string; size: number }) {
   return (
-    <g transform={`scale(${size}) translate(0 -4)`}>
-      <ellipse cy="37" rx="27" ry="7" fill="black" opacity="0.4" />
-      <g fill="white" stroke="white" strokeWidth="9" strokeLinejoin="round">{PAWN_PARTS}</g>
-      <g fill={color}>{PAWN_PARTS}</g>
-      <ellipse cy="29" rx="30" ry="9" fill={deep} />
-      <ellipse cy="-9" rx="14" ry="4.5" fill={deep} />
-      <circle cx="-5" cy="-29" r="4.5" fill="white" opacity="0.55" />
+    <g transform={`scale(${size})`}>
+      <ellipse cy="26" rx="27" ry="10" fill={deep} opacity="0.35" />
+      <ellipse cy="26" rx="22" ry="8" fill="none" stroke={deep} strokeWidth="5" />
+      <path d="M0 27C-6 14-24 4-24-16A24 24 0 1 1 24-16C24 4 6 14 0 27Z" fill="#f4f3ef" stroke="#9c988f" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cy="-16" r="15" fill={color} />
+      <path d="M-15-16A15 15 0 0 0 15-16A15 11 0 0 1-15-16Z" fill={deep} opacity="0.55" />
+      <ellipse cx="-5" cy="-23" rx="5.5" ry="3.8" fill="white" opacity="0.6" />
     </g>
   );
 }
@@ -188,7 +178,8 @@ function Pawn({ color, deep, size }: { color: string; deep: string; size: number
 const STAR ="M0,-0.32 L0.094,-0.13 L0.304,-0.099 L0.152,0.049 L0.188,0.258 L0,0.16 L-0.188,0.258 L-0.152,0.049 L-0.304,-0.099 L-0.094,-0.13Z";
 // Flat palette, same family as the chess board.
 // Dark board to match the app: charcoal track and yard insets, colour only where it carries meaning.
-const BOARD = { cell: "#2b3036", line: "#16191d", star: "#68737f", yardInner: "#1c1f24" };
+// A light board like the printed classic, in soft paper tones and the app's slightly muted seat colours.
+const BOARD = { cell: "#efede7", line: "#c4bfb4", star: "#a29d92", yardInner: "#efede7" };
 
 export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [roll, setRoll] = useState<number | null>(null);
@@ -248,16 +239,16 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-140px),620px)] select-none rounded-lg border border-line-strong overflow-hidden" style={{ background: BOARD.line }}>
+      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-140px),620px)] select-none rounded-xl border border-line-strong overflow-hidden shadow-[0_8px_30px_rgb(0_0_0/0.35)]" style={{ background: BOARD.line }}>
         {/* Yards: solid colour with a light inset holding four token spots. */}
         {[0, 1, 2, 3].map((s) => {
           const [x, y] = [[0, 0], [9, 0], [9, 9], [0, 9]][s];
           const active = state.seats.includes(s);
           return (
             <g key={s} opacity={active ? 1 : 0.35}>
-              <rect x={x * u} y={y * u} width={6 * u} height={6 * u} fill={SEAT_DEEP[s]} />
-              <rect x={(x + 1) * u} y={(y + 1) * u} width={4 * u} height={4 * u} rx="1.6" fill={BOARD.yardInner} />
-              {[0, 1, 2, 3].map((k) => <circle key={k} cx={(YARD[s][0] + (k % 2) * 2 + 0.5) * u} cy={(YARD[s][1] + Math.floor(k / 2) * 2 + 0.5) * u} r={u * 0.4} fill={SEAT_DEEP[s]} opacity="0.45" />)}
+              <rect x={x * u} y={y * u} width={6 * u} height={6 * u} fill={COLORS[s]} />
+              <rect x={(x + 1) * u} y={(y + 1) * u} width={4 * u} height={4 * u} rx="0.8" fill={BOARD.yardInner} stroke={SEAT_DEEP[s]} strokeWidth="0.35" />
+              {[0, 1, 2, 3].map((k) => <circle key={k} cx={(YARD[s][0] + (k % 2) * 2 + 0.5) * u} cy={(YARD[s][1] + Math.floor(k / 2) * 2 + 0.5) * u} r={u * 0.42} fill={COLORS[s]} opacity="0.9" />)}
             </g>
           );
         })}
@@ -266,20 +257,24 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
           const startSeat = [0, 13, 26, 39].indexOf(i);
           return (
             <g key={i}>
-              <rect x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={startSeat >= 0 ? SEAT_DEEP[startSeat] : BOARD.cell} />
-              {SAFE.includes(i) && startSeat < 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill={BOARD.star} />}
-              {startSeat >= 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill="white" opacity="0.85" />}
+              <rect x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={startSeat >= 0 ? COLORS[startSeat] : BOARD.cell} />
+              {SAFE.includes(i) && startSeat < 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill="white" stroke={BOARD.star} strokeWidth="0.035" strokeLinejoin="round" />}
+              {startSeat >= 0 && <path d={STAR} transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) scale(${u * 1.05})`} fill="white" opacity="0.9" />}
             </g>
           );
         })}
         {/* Home columns */}
         {[0, 1, 2, 3].map((s) => homeOf(s).map(([x, y], i) => (
-          <rect key={`${s}${i}`} x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={SEAT_DEEP[s]} />
+          <rect key={`${s}${i}`} x={x * u + 0.18} y={y * u + 0.18} width={u - 0.36} height={u - 0.36} fill={COLORS[s]} />
         )))}
+        {/* Arrows on the square where each colour turns into its home lane. */}
+        {([[0, 7, 0], [7, 0, 90], [14, 7, 180], [7, 14, 270]] as const).map(([x, y, rot], s) => (
+          <path key={s} d="M-1.3 0H1.3M0.4-0.9L1.3 0L0.4 0.9" transform={`translate(${(x + 0.5) * u} ${(y + 0.5) * u}) rotate(${rot})`} fill="none" stroke={COLORS[s]} strokeWidth="0.45" strokeLinecap="round" strokeLinejoin="round" />
+        ))}
         {/* Centre */}
         {[0, 1, 2, 3].map((s) => {
           const c = 7.5 * u, pts = [[[6, 6], [6, 9]], [[6, 6], [9, 6]], [[9, 6], [9, 9]], [[6, 9], [9, 9]]][s];
-          return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={SEAT_DEEP[s]} />;
+          return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={COLORS[s]} />;
         })}
         {/* Tokens: flat discs. Each hop bounces; a captured token glides back to its yard. */}
         {placed.map((o, k) => {
@@ -292,9 +287,9 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
           return (
             <g key={`${o.pi}-${o.ti}`} onClick={() => clickable && pick(o.ti)}
               style={{ cursor: clickable ? "pointer" : "default", transition: `transform ${toYard ? ".55s cubic-bezier(.45,0,.25,1)" : ".14s ease-out"}`, transform: `translate(${(x + 0.5 + off) * u}px, ${(y + 0.5) * u}px)` }}>
-              {clickable && <circle r={u * 0.56} fill="none" stroke="white" strokeWidth="0.45"><animate attributeName="r" values={`${u * 0.48};${u * 0.62};${u * 0.48}`} dur="1.1s" repeatCount="indefinite" /></circle>}
+              {clickable && <circle r={u * 0.56} fill="none" stroke="#1f2328" strokeWidth="0.45"><animate attributeName="r" values={`${u * 0.48};${u * 0.62};${u * 0.48}`} dur="1.1s" repeatCount="indefinite" /></circle>}
               <g key={o.p} className={o.p >= 0 ? "anim-hop" : ""}>
-                <Pawn color={COLORS[o.seat]} deep={SEAT_DEEP[o.seat]} size={u * 0.0112} />
+                <Pawn color={COLORS[o.seat]} deep={SEAT_DEEP[o.seat]} size={u * 0.016} />
               </g>
             </g>
           );
