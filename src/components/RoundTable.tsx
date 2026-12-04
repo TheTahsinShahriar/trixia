@@ -7,7 +7,7 @@ import type { ReactElement, ReactNode } from "react";
  */
 export function RoundTable({ seats, children }: { seats: ReactElement[]; children: ReactNode }) {
   return (
-    <div className="relative w-full h-[clamp(380px,60cqw,540px)]">
+    <div className="relative w-full h-[clamp(220px,min(60cqw,50cqh),540px)]">
       <div className="absolute left-[4%] right-[4%] top-[14%] -bottom-[4%] rounded-[50%] border border-white/[0.06] bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.035),transparent_70%)]" />
       {seats.map((seat, i) => {
         const a = Math.PI * (1 - (i + 1) / (seats.length + 1));

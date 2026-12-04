@@ -241,7 +241,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
   return (
     // Re-keyed on every flip so the whole table turns over.
-    <div key={s.flips} className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,94px)] anim-flip">
+    <div key={s.flips} className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(44px,min(11cqw,13cqh),94px)] anim-flip">
       <RoundTable seats={others.map((p) => (
           <div key={p} className="flex flex-col items-center gap-1.5">
             {/* Their cards from behind: you see the other side. */}

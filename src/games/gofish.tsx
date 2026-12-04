@@ -99,7 +99,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const log = s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1));
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,96px)]">
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(44px,min(11cqw,13cqh),96px)]">
       <RoundTable seats={others.map((p) => {
           const target = myTurn && rank !== null && s.hands[p].length > 0;
           return (

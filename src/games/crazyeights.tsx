@@ -107,7 +107,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const play = (id: number) => (rankOf(id) === EIGHT ? setChoosing(id) : onMove({ play: id }));
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,96px)]">
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(44px,min(11cqw,13cqh),96px)]">
       <RoundTable seats={others.map((p) => <Seat key={p} name={nameOf(p)} count={s.hands[p].length} active={s.turn === p && !over} info={`${s.hands[p].length} cards`} />)}>
         <div className="flex items-center gap-6 sm:gap-10 py-1">
         <button onClick={() => onMove({ draw: true })} disabled={!myTurn || canPlay(s) || !stockLeft || hidden} title="Draw"

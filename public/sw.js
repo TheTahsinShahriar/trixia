@@ -1,8 +1,8 @@
 // Trixia Café service worker: makes the app installable and playable offline.
 // Pages: network first, falling back to cache. Static assets and sounds: cache first.
 // Room API calls are never cached.
-const CACHE = "trixia-v1";
-const PRECACHE = ["/", "/games", "/puzzles", "/online", "/profile"];
+const CACHE = "trixia-v2";
+const PRECACHE = ["/", "/games", "/puzzles", "/online", "/local", "/profile"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

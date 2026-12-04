@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { useMuted } from "@/lib/sound";
 import { RulesSheet } from "./HowToPlay";
+import { Fit } from "./Fit";
 
 /** Framed play area with a fullscreen toggle (button or the F key) and, given `rules`, a How to play sheet. */
 export function GameStage({ title, toolbar, children, rules }: { title: React.ReactNode; toolbar?: React.ReactNode; children: React.ReactNode; rules?: { id: string; name: string } }) {
@@ -35,7 +36,7 @@ export function GameStage({ title, toolbar, children, rules }: { title: React.Re
     else ref.current?.requestFullscreen?.().catch(() => {});
   };
   return (
-    <div ref={ref} className={`relative overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : "rounded-xl border border-line h-[calc(100dvh-11.5rem)] lg:h-[calc(100dvh-8.5rem)] min-h-[520px]"}`}>
+    <div ref={ref} className={`relative overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : "rounded-xl border border-line h-[calc(100dvh-12rem)] lg:h-[calc(100dvh-8.5rem)] min-h-[520px]"}`}>
       <div className="h-12 px-3 sm:px-4 flex items-center gap-3 border-b border-line shrink-0">
         <div className="font-medium text-sm truncate min-w-0">{title}</div>
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
@@ -58,7 +59,7 @@ export function GameStage({ title, toolbar, children, rules }: { title: React.Re
       </div>
       {/* Size container: boards size themselves with cqw/cqh so they always fit, including fullscreen. */}
       <div className="flex-1 min-h-0 p-3 sm:p-6 bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.03),transparent_70%)]">
-        <div className="w-full h-full [container-type:size] flex items-center-safe justify-center-safe overflow-auto">{children}</div>
+        <div className="w-full h-full [container-type:size] flex items-center-safe justify-center-safe overflow-hidden"><Fit>{children}</Fit></div>
       </div>
       {rules && <RulesSheet id={rules.id} title={rules.name} open={help} onClose={() => setHelp(false)} />}
     </div>

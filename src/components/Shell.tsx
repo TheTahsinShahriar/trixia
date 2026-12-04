@@ -83,7 +83,12 @@ function MobileTop() {
   return (
     <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center border-b border-line bg-bg/80 backdrop-blur-md">
       <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight"><Logo className="w-5 h-5" /> Trixia</Link>
-      <span className="ml-auto text-xs text-muted flex items-center gap-1">Level {levelOf(p.xp)} · <Icon name="paid" size={16} className="text-amber-400" fill /> {p.coins}</span>
+      {process.env.NODE_ENV === "development" && <Link href="/dev" aria-label="Maintenance" className="ml-auto mr-1 w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-fg"><Icon name="build" size={20} /></Link>}
+      <Link href="/profile" className={`${process.env.NODE_ENV === "development" ? "" : "ml-auto "}h-9 pl-3 pr-1 rounded-full border border-line flex items-center gap-2 text-xs text-muted hover:text-fg transition-colors`}>
+        <span>Lv {levelOf(p.xp)}</span>
+        <span className="flex items-center gap-0.5 text-fg tabular-nums"><Icon name="paid" size={15} className="text-amber-400" fill />{p.coins}</span>
+        <Avatar name={p.nickname || "Guest"} size={26} />
+      </Link>
     </header>
   );
 }
@@ -97,12 +102,19 @@ function MobileTabs() {
     { href: "/online", label: "Online", icon: "public", on: path === "/online" || path.startsWith("/room") },
     { href: "/profile", label: "Profile", icon: "account_circle", on: path === "/profile" },
   ];
+  const at = tabs.findIndex((t) => t.on);
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/90 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
-      <div className="grid grid-cols-5 h-16">
+    // Docked tab bar; the highlight slides to the current section.
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
+      <div className="relative mx-auto max-w-lg h-16 p-1.5 grid grid-cols-5">
+        {at >= 0 && (
+          <span aria-hidden className="absolute top-1.5 bottom-1.5 left-1.5 rounded-xl bg-white/[0.08] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
+            style={{ width: "calc((100% - 12px) / 5)", transform: `translateX(${at * 100}%)` }} />
+        )}
         {tabs.map((t) => (
-          <Link key={t.href} href={t.href} className={`flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${t.on ? "text-fg" : "text-faint"}`}>
-            <Icon name={t.icon} fill={t.on} size={24} />
+          <Link key={t.href} href={t.href} aria-current={t.on ? "page" : undefined}
+            className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors active:scale-95 ${t.on ? "text-fg" : "text-faint hover:text-muted"}`}>
+            <Icon name={t.icon} fill={t.on} size={22} className="transition-transform" />
             {t.label}
           </Link>
         ))}
@@ -121,7 +133,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {/* Nav reads the URL, so it streams in under Suspense. */}
       <Suspense fallback={<aside className="hidden lg:block fixed inset-y-0 left-0 w-64 border-r border-line" />}><Sidebar /></Suspense>
       <MobileTop />
-      <div className="lg:pl-64 flex flex-col min-h-screen pb-16 lg:pb-0">
+      <div className="lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-0">
         <main className="flex-1 w-full">{children}</main>
       </div>
       <Suspense><MobileTabs /></Suspense>

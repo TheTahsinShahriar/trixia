@@ -1,10 +1,12 @@
+import Link from "next/link";
 import { JoinRoom } from "@/components/JoinRoom";
+import { Icon } from "@/components/Icon";
 
-export const metadata = { title: "Play online", description: "Create a private room, share the code and play with up to 4 friends. Chat, poke and switch games without re-pairing.", alternates: { canonical: "/online" } };
+export const metadata = { title: "Play online", description: "Create a private room, share the code and play with up to 9 friends. Chat, poke and switch games without re-pairing.", alternates: { canonical: "/online" } };
 
 const STEPS = [
   ["Create a room", "You get a private 5-letter code. There's no lobby and no public list."],
-  ["Share the code", "Friends type it in or open your invite link. Up to 4 people per room."],
+  ["Share the code", "Friends type it in or open your invite link. Up to 10 people per room."],
   ["Play anything", "The host picks a game, and can switch games without anyone re-pairing."],
 ];
 
@@ -17,6 +19,10 @@ export default function Page() {
         <p className="text-muted max-w-md mx-auto">No accounts. Rooms expire after 2 hours of inactivity, and a refresh keeps your seat.</p>
       </div>
       <div className="w-full max-w-md"><JoinRoom /></div>
+      <Link href="/local" className="group flex items-center gap-3 text-sm text-muted hover:text-fg transition-colors">
+        <Icon name="wifi_tethering" size={20} />No internet? Play nearby over Wi-Fi or a hotspot
+        <Icon name="arrow_forward" size={16} className="group-hover:translate-x-0.5 transition-transform" />
+      </Link>
       <ol className="grid sm:grid-cols-3 gap-8 w-full text-left mt-8 pt-8 border-t border-line">
         {STEPS.map(([t, d], i) => (
           <li key={t} className="flex flex-col gap-1.5">

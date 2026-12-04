@@ -505,9 +505,9 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
   return (
     <ArtDeck.Provider value={s.mode ?? "classic"}>
-    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(70px,14cqw,128px)]" style={{ ["--ca" as string]: DECK_FILES[s.mode as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
+    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(46px,min(14cqw,14cqh),128px)]" style={{ ["--ca" as string]: DECK_FILES[s.mode as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
       {/* A round table: you sit at the bottom, everyone else around the far side in turn order (the next seat is on your left). */}
-      <div className="relative w-full h-[clamp(380px,60cqw,540px)]">
+      <div className="relative w-full h-[clamp(220px,min(60cqw,50cqh),540px)]">
         <div className="absolute left-[4%] right-[4%] top-[14%] -bottom-[4%] rounded-[50%] border border-white/[0.06] bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.035),transparent_70%)]" />
         {others.map((p, i) => {
           const a = Math.PI * (1 - (i + 1) / (others.length + 1));
