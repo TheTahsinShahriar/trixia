@@ -91,7 +91,7 @@ export const RULES: Record<string, Rules> = {
     more: [
       { title: "Classic", items: ["+2 and wild +4 make the next player draw and lose their turn."] },
       {
-        title: "Ruthless",
+        title: "Merciless",
         items: [
           "Draw cards stack: answer one with a draw card of equal or higher value to pass the total on. Otherwise you take the lot.",
           "Bigger draws: +4 in colours, plus wild +6 and wild +10.",

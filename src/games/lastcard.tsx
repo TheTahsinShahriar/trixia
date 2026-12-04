@@ -7,7 +7,7 @@ import { PLAYER } from "@/lib/palette";
 import { Icon } from "@/components/Icon";
 
 // Last Card: a colour-matching shedding game. Empty your hand first to win.
-// Classic: skip, reverse, +2 and wild +4. Ruthless: draw cards stack, bigger draws (+6, +10),
+// Classic: skip, reverse, +2 and wild +4. Merciless: draw cards stack, bigger draws (+6, +10),
 // skip everyone, discard a whole colour, colour roulette, and anyone holding 25 cards is out.
 
 type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "skipall" | "discall" | "roulette";
@@ -87,7 +87,7 @@ function drawCards(s: S, p: number, n: number): number[] {
   return got;
 }
 
-/** Ruthless: knock out anyone holding too many cards; their cards go to the bottom of the pile. */
+/** Merciless: knock out anyone holding too many cards; their cards go to the bottom of the pile. */
 function mercy(s: S) {
   if (s.mode !== "ruthless") return;
   s.hands.forEach((h, p) => {
@@ -155,7 +155,7 @@ export const game: TurnGame<S, M> = {
         if (s.out[s.turn]) s.turn = next(s, s.turn);
         return s;
       }
-      // Classic draws one; Ruthless keeps drawing until something can be played.
+      // Classic draws one; Merciless keeps drawing until something can be played.
       let got: number[] = [], total = 0;
       do { got = drawCards(s, me, 1); total += got.length; }
       while (s.mode === "ruthless" && got.length && !playable({ ...s, drew: null }, got[0]));
@@ -272,7 +272,7 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
 function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }) {
   const modes: [Mode, string, string][] = [
     ["classic", "Classic", "Match colour or number. Skip, reverse, +2 and wild +4."],
-    ["ruthless", "Ruthless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
+    ["ruthless", "Merciless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
     ["flip", "Flip", "Two-sided cards. A Flip card turns every card over to the harsh dark side: draw 5, skip everyone, wild until a colour."],
     ["allwild", "All Wild", "Every card is wild: you can always play. Skips, reverses, +2, +4 and skip all."],
   ];
