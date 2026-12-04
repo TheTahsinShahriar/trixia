@@ -94,7 +94,8 @@ export const RULES: Record<string, Rules> = {
         title: "Merciless",
         items: [
           "Draw cards stack: answer one with a draw card of equal or higher value to pass the total on. Otherwise you take the lot.",
-          "Bigger draws: +4 in colours, plus wild +6 and wild +10.",
+          "A 168-card deck. Bigger draws: +4 in colours, plus wild +6 and wild +10. There are no plain wilds.",
+          "Wild reverse +4: changes direction, then the player who now comes next must draw 4 (or stack).",
           "Skip all: everyone else is skipped and you play again.",
           "Discard all: also throw away every other card of that colour in your hand.",
           "Colour roulette: you pick a colour, and the next player draws until they turn up that colour, then loses their turn.",

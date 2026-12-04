@@ -13,7 +13,7 @@ import { Icon } from "@/components/Icon";
 // Classic: skip, reverse, +2 and wild +4. Merciless: draw cards stack, bigger draws (+6, +10),
 // skip everyone, discard a whole colour, colour roulette, and anyone holding 25 cards is out.
 
-type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "skipall" | "discall" | "roulette";
+type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "wr+4" | "skipall" | "discall" | "roulette";
 type Card = { c: number; k: Kind }; // c = -1 for wild cards
 type Mode = "classic" | "merciless" | "allwild" | "flip";
 // Flip mode hands the whole match to the Flip engine (two-sided cards), kept in `flip`.
@@ -29,7 +29,7 @@ type S = {
 type M = { setup: Mode } | FlipMove | { play: number; color?: number } | { draw: true } | { pass: true };
 
 const OUT_AT = 25;
-const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "w+6": 6, "w+10": 10 };
+const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "wr+4": 4, "w+6": 6, "w+10": 10 };
 const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
 
 // Each mode's deck is defined in public/cards/last-card/<mode>/deck.json: every card, how many copies, and its image.
@@ -38,7 +38,7 @@ const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
 // discall, roulette, wild, wplus4, wplus6 or wplus10.
 type DeckFile = { aspect?: number[]; back: string; cards: { card: string; count: number; image: string }[] };
 const COLOR_KEYS = ["red", "yellow", "green", "blue"];
-const KINDS = new Set(["skip", "rev", "+2", "+4", "wild", "w+4", "w+6", "w+10", "skipall", "discall", "roulette"]);
+const KINDS = new Set(["skip", "rev", "+2", "+4", "wild", "w+4", "w+6", "w+10", "wr+4", "skipall", "discall", "roulette"]);
 /** File-safe name for a card: "red-7", "blue-plus2", "wild-wplus4". */
 export const cardKey = (c: Card) => `${c.c === -1 ? "wild" : COLOR_KEYS[c.c]}-${String(c.k).replace("+", "plus")}`;
 function parseCard(name: string): Card | null {
@@ -195,6 +195,8 @@ export const game: TurnGame<S, M> = {
     s.log = `Player ${me + 1} played ${label(card.k)}`;
     let steps = 1;
     const dn = drawOf(card.k);
+    // Wild reverse +4: turn play around first, so the player who now comes next takes the draw.
+    if (card.k === "wr+4") s.dir = (s.dir * -1) as 1 | -1;
     if (card.k === "skip") steps = 2;
     else if (card.k === "rev") { s.dir = (s.dir * -1) as 1 | -1; if (alive(s) === 2) steps = 0; }
     else if (card.k === "skipall") steps = 0;
@@ -256,7 +258,7 @@ export type { Card };
 export const CARD_COLORS = [PLAYER.red, PLAYER.amber, PLAYER.green, PLAYER.blue];
 const COLOR_NAMES = ["Red", "Yellow", "Green", "Blue"];
 function label(k: Kind) {
-  return ({ skip: "Skip", rev: "Reverse", wild: "Wild", skipall: "Skip all", discall: "Discard all", roulette: "Roulette" } as Record<string, string>)[k as string] ?? String(k).replace("w", "Wild ");
+  return ({ skip: "Skip", rev: "Reverse", wild: "Wild", skipall: "Skip all", discall: "Discard all", roulette: "Roulette", "wr+4": "Wild reverse +4" } as Record<string, string>)[k as string] ?? String(k).replace("w", "Wild ");
 }
 const GLYPH: Partial<Record<string, string>> = { skip: "block", rev: "sync_alt", skipall: "fast_forward", discall: "layers_clear", roulette: "casino", wild: "palette" };
 
@@ -267,7 +269,7 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
     <span aria-hidden className="material-symbols-rounded select-none leading-none block"
       style={{ fontSize: small ? "calc(var(--cw) * 0.17)" : "calc(var(--cw) * 0.42)", fontVariationSettings: "'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24" }}>{icon}</span>
   );
-  const txt = typeof k === "number" ? String(k) : k.replace("w", "");
+  const txt = typeof k === "number" ? String(k) : k === "wr+4" ? "⇄+4" : k.replace("w", "");
   return <span className={small ? "text-[calc(var(--cw)*0.16)] font-bold leading-none" : "text-[calc(var(--cw)*0.38)] font-bold tracking-tight leading-none"}>{txt}</span>;
 }
 
@@ -314,7 +316,7 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
 function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }) {
   const modes: [Mode, string, string][] = [
     ["classic", "Classic", "Match colour or number. Skip, reverse, +2 and wild +4."],
-    ["merciless", "Merciless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
+    ["merciless", "Merciless", "168 cards. Draw cards stack, wild reverse +4, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
     ["flip", "Flip", "Two-sided cards. A Flip card turns every card over to the harsh dark side: draw 5, skip everyone, wild until a colour."],
     ["allwild", "All Wild", "Every card is wild: you can always play. Skips, reverses, +2, +4 and skip all."],
   ];
