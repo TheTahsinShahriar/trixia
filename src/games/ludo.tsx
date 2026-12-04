@@ -146,8 +146,9 @@ const PIPS: Record<number, [number, number][]> = {
   6: [[30, 28], [70, 28], [30, 50], [70, 50], [30, 72], [70, 72]],
 };
 
-/** Flat die. While rolling it tumbles and flickers through random faces, then lands on the value. */
-export function Die({ value, rolling, color, size = "w-16 h-16" }: { value: number | null; rolling: boolean; color: string; size?: string }) {
+/** Flat die. While rolling it tumbles and flickers through random faces, then lands on the value.
+ *  Give it `onRoll` and the die itself is the control: tap (or Enter/Space) to roll; it pulses while waiting. */
+export function Die({ value, rolling, color, size = "w-16 h-16", onRoll }: { value: number | null; rolling: boolean; color: string; size?: string; onRoll?: () => void }) {
   const [face, setFace] = useState(1);
   useEffect(() => {
     if (!rolling) return;
@@ -156,7 +157,7 @@ export function Die({ value, rolling, color, size = "w-16 h-16" }: { value: numb
   }, [rolling]);
   const v = rolling ? face : value;
   const art = useAsset("ludo", `die-${v}`);
-  return (
+  const die = (
     <div className={`${size} shrink-0 ${rolling ? "anim-tumble" : value ? "anim-land" : ""}`} key={rolling ? "r" : `v${value}`}>
       {art ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -167,6 +168,14 @@ export function Die({ value, rolling, color, size = "w-16 h-16" }: { value: numb
         {!v && <circle cx="50" cy="50" r="6" fill="#b9c1c9" />}
       </svg>}
     </div>
+  );
+  if (!onRoll) return die;
+  return (
+    <button type="button" onClick={onRoll} aria-label="Roll the dice" title="Tap to roll"
+      className="relative rounded-[22%] touch-manipulation active:scale-90 hover:scale-105 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4">
+      <span className="absolute -inset-1.5 rounded-[26%] border-2 anim-ping-soft pointer-events-none" style={{ borderColor: color }} />
+      {die}
+    </button>
   );
 }
 
@@ -249,8 +258,8 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
   placed.forEach((o, k) => stacks.set(keyOf(o.c), [...(stacks.get(keyOf(o.c)) ?? []), k]));
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <svg viewBox="0 0 100 100" className="w-[min(100cqw,calc(100cqh-140px),620px)] select-none rounded-xl border border-line-strong overflow-hidden shadow-[0_8px_30px_rgb(0_0_0/0.35)]" style={{ background: BOARD.line }}>
+    <div className="flex flex-col land-row items-center gap-4">
+      <svg viewBox="0 0 100 100" className="sq-board select-none rounded-xl border border-line-strong overflow-hidden shadow-[0_8px_30px_rgb(0_0_0/0.35)]" style={{ background: BOARD.line }}>
         {/* Yards: solid colour with a light inset holding four token spots. */}
         {[0, 1, 2, 3].map((s) => {
           const [x, y] = [[0, 0], [9, 0], [9, 9], [0, 9]][s];
@@ -308,11 +317,12 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
           );
         })}
       </svg>
-      <div className="flex items-center gap-3">
-        <Die value={shown} rolling={rolling} color={colour} />
-        <button onClick={doRoll} disabled={disabled || roll !== null || rolling || animating} className="btn-primary min-w-32">
-          {rolling ? "Rolling…" : roll !== null && opts.length > 1 ? "Pick a token" : "Roll dice"}
-        </button>
+      <div className="flex land-col items-center gap-3">
+        <Die value={shown} rolling={rolling} color={colour} size="w-[clamp(56px,9cqmin,84px)] h-[clamp(56px,9cqmin,84px)]"
+          onRoll={disabled || roll !== null || rolling || animating ? undefined : doRoll} />
+        <span className="text-sm text-muted min-w-28">
+          {rolling ? "Rolling…" : roll !== null && opts.length > 1 ? "Pick a token" : !disabled && !animating && roll === null ? "Tap the die to roll" : ""}
+        </span>
       </div>
     </div>
   );

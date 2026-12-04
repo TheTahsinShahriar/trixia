@@ -99,13 +99,13 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const log = s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1));
 
   return (
-    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(44px,min(11cqw,13cqh),96px)]">
+    <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(66px,min(21cqw,17cqh),156px)]">
       <RoundTable seats={others.map((p) => {
           const target = myTurn && rank !== null && s.hands[p].length > 0;
           return (
             <button key={p} disabled={!target} onClick={() => ask(p)}
               className={`flex flex-col items-center gap-2 rounded-xl p-2 transition-colors ${target ? "ring-2 ring-[#4b6fd6]/70 hover:bg-white/[0.04] cursor-pointer" : ""}`}>
-              <div className="flex [--cw:clamp(36px,6cqw,48px)]">
+              <div className="flex [--cw:clamp(38px,7cqw,58px)]">
                 {[...Array(Math.min(s.hands[p].length, 10))].map((_, j) => <PlayingCard key={j} className={j ? "-ml-[calc(var(--cw)*0.74)]" : ""} />)}
               </div>
               <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>

@@ -1,4 +1,4 @@
-// The dictionary for Word Tiles, fetched once on demand (about 60,000 everyday words) and kept for the session.
+// The dictionary for Word Tiles, fetched once on demand (about 40,000 common words) and kept for the session.
 let set: Set<string> | null = null;
 let byLength: string[][] | null = null;
 let loading: Promise<void> | null = null;
@@ -6,7 +6,7 @@ const listeners = new Set<() => void>();
 
 export function loadDict(): Promise<void> {
   if (!loading) {
-    loading = fetch("/words.txt")
+    loading = fetch("/words.txt?v=3")
       .then((r) => r.text())
       .then((text) => {
         const words = text.split("\n").filter(Boolean);

@@ -6,7 +6,8 @@ import { RulesSheet } from "./HowToPlay";
 import { Fit } from "./Fit";
 
 /** Framed play area with a fullscreen toggle (button or the F key) and, given `rules`, a How to play sheet. */
-export function GameStage({ title, toolbar, children, rules }: { title: React.ReactNode; toolbar?: React.ReactNode; children: React.ReactNode; rules?: { id: string; name: string } }) {
+/** On phones and tablets the stage takes over the whole screen while you play, like an app; `onBack` leaves it. */
+export function GameStage({ title, toolbar, children, rules, onBack, inline }: { title: React.ReactNode; toolbar?: React.ReactNode; children: React.ReactNode; rules?: { id: string; name: string }; onBack?: () => void; inline?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   const [muted, toggleMute] = useMuted();
@@ -17,6 +18,15 @@ export function GameStage({ title, toolbar, children, rules }: { title: React.Re
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [help]);
+  // Immersive on small screens: lock the page behind the stage while it covers the viewport.
+  useEffect(() => {
+    if (inline) return;
+    const mq = window.matchMedia("(max-width: 1023px)");
+    const lock = () => document.documentElement.classList.toggle("stage-open", mq.matches);
+    lock(); mq.addEventListener("change", lock);
+    return () => { mq.removeEventListener("change", lock); document.documentElement.classList.remove("stage-open"); };
+  }, [inline]);
+  const back = onBack ?? (() => history.back());
   useEffect(() => {
     const toggle = () => {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -36,8 +46,12 @@ export function GameStage({ title, toolbar, children, rules }: { title: React.Re
     else ref.current?.requestFullscreen?.().catch(() => {});
   };
   return (
-    <div ref={ref} className={`relative overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : "rounded-xl border border-line h-[calc(100dvh-12rem)] lg:h-[calc(100dvh-8.5rem)] min-h-[520px]"}`}>
-      <div className="h-12 px-3 sm:px-4 flex items-center gap-3 border-b border-line shrink-0">
+    <div ref={ref} className={`overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : inline ? "relative rounded-xl border border-line h-[calc(100dvh-9rem)] min-h-[440px]" : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:h-dvh max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] max-lg:px-[env(safe-area-inset-left)] lg:relative lg:rounded-xl lg:border lg:border-line lg:h-[calc(100dvh-8.5rem)] lg:min-h-[520px] anim-stage"}`}>
+      <div className="h-12 [@media(max-height:500px)]:h-10 px-2 sm:px-4 flex items-center gap-2 sm:gap-3 border-b border-line shrink-0">
+        <button onClick={back} aria-label="Back" title="Back"
+          className={`${inline ? "hidden" : "lg:hidden"} w-9 h-9 -ml-0.5 rounded-full flex items-center justify-center text-muted hover:text-fg active:bg-white/10 transition-colors shrink-0`}>
+          <Icon name="arrow_back" size={22} />
+        </button>
         <div className="font-medium text-sm truncate min-w-0">{title}</div>
         <div className="ml-auto flex items-center gap-1.5 shrink-0">
           {toolbar}
@@ -58,7 +72,7 @@ export function GameStage({ title, toolbar, children, rules }: { title: React.Re
         </div>
       </div>
       {/* Size container: boards size themselves with cqw/cqh so they always fit, including fullscreen. */}
-      <div className="flex-1 min-h-0 p-3 sm:p-6 bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.03),transparent_70%)]">
+      <div className="flex-1 min-h-0 p-2 sm:p-4 lg:p-6 [@media(max-height:500px)]:p-1.5 bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.03),transparent_70%)]">
         <div className="w-full h-full [container-type:size] flex items-center-safe justify-center-safe overflow-hidden"><Fit>{children}</Fit></div>
       </div>
       {rules && <RulesSheet id={rules.id} title={rules.name} open={help} onClose={() => setHelp(false)} />}

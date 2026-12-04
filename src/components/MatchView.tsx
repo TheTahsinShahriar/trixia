@@ -47,7 +47,7 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
       const home = (s: any) => s.tokens.flat().filter((p: number) => p === -1).length;
       return home(next) > home(prev) ? "capture" : "place";
     }
-    case "carrom": return "strike";
+    case "carrom": case "mini-golf": return "strike";
     case "sea-battle": {
       if (next.last == null || next.last === prev.last) return "select";
       const shooter = 1 - next.turn, fleet = next.fleets[1 - shooter];
@@ -114,8 +114,8 @@ export function MatchView({
   const title = !outcome ? "" : outcome.draw ? "It's a draw" : solo ? (won ? "You won!" : "You lost") : `${label(outcome.winner!)} wins`;
 
   return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col land-row items-center gap-5 [@container(max-height:500px)]:gap-3">
+      <div className="flex land-col items-center gap-2 shrink-0">
         <div aria-live="polite" className={`h-8 px-3 rounded-full border text-sm flex items-center gap-2 ${outcome ? "border-emerald-500/30 text-emerald-300" : myTurn ? "border-blue-500/40 text-fg" : "border-line text-muted"}`}>
           <span className={`w-1.5 h-1.5 rounded-full ${outcome ? "bg-emerald-400" : myTurn ? "bg-blue-500 animate-pulse" : "bg-faint"}`} />{status}
         </div>

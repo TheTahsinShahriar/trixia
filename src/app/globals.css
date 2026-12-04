@@ -94,6 +94,27 @@ button:not(:disabled) {
 .anim-tumble { animation: tumble 0.45s linear infinite; }
 @keyframes land { 0% { transform: scale(1.18); } 60% { transform: scale(0.94); } 100% { transform: scale(1); } }
 .anim-land { animation: land 0.25s ease-out; }
+/* Landscape phones: the stage is wide and short, so status and controls sit beside the board instead of under it. */
+.sq-board { width: min(100cqw, calc(100cqh - 140px), 620px); }
+@container (min-aspect-ratio: 4/3) and (max-height: 620px) {
+  .land-row { flex-direction: row; }
+  .land-col { flex-direction: column; }
+  .sq-board { width: min(calc(100cqw - 240px), calc(100cqh - 12px), 620px); }
+}
+/* App feel: no grey tap flash, no pull-to-refresh bounce past the page, no text selection on buttons. */
+html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+button, [role="button"] { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+html.stage-open, html.stage-open body { overflow: hidden; overscroll-behavior: none; }
+@media (max-width: 1023px) { html.stage-open .app-chrome { display: none; } }
+@keyframes stage-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+.anim-stage { animation: stage-in .28s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .anim-stage, .anim-ping-soft { animation: none; } }
+@keyframes oops-die { 0% { opacity: 0; transform: translateY(-60px) rotate(-120deg) scale(.6); } 60% { opacity: 1; transform: translateY(6px) rotate(8deg); } 100% { transform: none; } }
+.anim-oops-die { animation: oops-die .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes flag { 50% { transform: scaleX(0.82) skewY(-4deg); } }
+.anim-flag { transform-box: fill-box; transform-origin: left center; animation: flag 1.6s ease-in-out infinite; }
+@keyframes ping-soft { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }
+.anim-ping-soft { animation: ping-soft 1.3s ease-out infinite; }
 /* A card tossed onto a pile: slides in from below, spinning a touch, and settles. Uses `translate`/`scale`
    so it composes with the card's own resting `transform`. */
 @keyframes discard-kf { 0% { translate: 0 48px; scale: 1.12; opacity: 0; rotate: -10deg; } 70% { translate: 0 -2px; scale: 0.98; opacity: 1; rotate: 1deg; } 100% { translate: 0 0; scale: 1; rotate: 0deg; } }

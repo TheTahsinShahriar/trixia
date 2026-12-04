@@ -193,8 +193,8 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
   const l = state.last;
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <MapBoard map={state.map} className="w-[min(100cqw,calc(100cqh-140px),620px)] select-none rounded-lg border border-line-strong">
+    <div className="flex flex-col land-row items-center gap-4">
+      <MapBoard map={state.map} className="sq-board select-none rounded-lg border border-line-strong">
         {disp.map((p, i) => {
           const group = byCell.get(Math.max(1, p))!, j = group.indexOf(i), n = group.length;
           const [cx, cy] = centre(p);
@@ -211,11 +211,10 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
           );
         })}
       </MapBoard>
-      <div className="flex items-center gap-3">
-        <Die value={l?.roll ?? null} rolling={rolling} color={colorOf(state, state.turn)} />
-        <button onClick={doRoll} disabled={disabled || rolling || animating} className="btn-primary min-w-32">
-          {rolling ? "Rolling…" : "Roll dice"}
-        </button>
+      <div className="flex land-col items-center gap-3">
+        <Die value={l?.roll ?? null} rolling={rolling} color={colorOf(state, state.turn)} size="w-[clamp(56px,9cqmin,84px)] h-[clamp(56px,9cqmin,84px)]"
+          onRoll={disabled || rolling || animating ? undefined : doRoll} />
+        <span className="text-sm text-muted min-w-28">{rolling ? "Rolling…" : !disabled && !animating ? "Tap the die to roll" : ""}</span>
       </div>
     </div>
   );

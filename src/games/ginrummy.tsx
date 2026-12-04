@@ -195,7 +195,7 @@ function MeldRow({ hand, onPick, selected, pickable, small }: { hand: number[]; 
   const dead = [...deadwood].sort((a, b) => rankOf(a) - rankOf(b) || suitOf(a) - suitOf(b));
   const groups = [...melds.map((m) => [...m].sort((a, b) => rankOf(a) - rankOf(b) || suitOf(a) - suitOf(b))), dead];
   return (
-    <div className={`flex flex-wrap justify-center items-end gap-x-3 gap-y-2 ${small ? "[--cw:clamp(34px,6cqw,50px)]" : ""}`}>
+    <div className={`flex flex-wrap justify-center items-end gap-x-3 gap-y-2 ${small ? "[--cw:clamp(36px,7cqw,58px)]" : ""}`}>
       {groups.map((g, gi) => g.length > 0 && (
         <div key={gi} className={`flex pt-4 ${gi < melds.length ? "rounded-lg bg-white/[0.04] px-1.5 pb-1.5 ring-1 ring-white/10" : ""}`}>
           {g.map((id, j) => {
@@ -226,7 +226,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const r = s.result;
 
   return (
-    <div className="flex flex-col items-center gap-4 w-[min(100cqw,860px)] [--cw:clamp(54px,9.5cqw,84px)]">
+    <div className="flex flex-col items-center gap-4 w-[min(100cqw,860px)] [--cw:clamp(64px,min(18cqw,17cqh),128px)]">
       <div className="flex flex-wrap justify-center gap-x-8 text-sm">
         {[viewer, them].map((p) => (
           <span key={p} className={`flex items-center gap-2 ${s.turn === p && !over ? "text-fg" : "text-muted"}`}>
@@ -245,7 +245,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           {[them, viewer].map((p) => (
             <div key={p} className="flex flex-col items-center gap-1">
               <div className="text-sm text-muted">{nameOf(p)} · deadwood {sum(r.deadwood[p])}</div>
-              <div className="flex flex-wrap justify-center items-end gap-x-3 gap-y-2 [--cw:clamp(34px,6cqw,50px)]">
+              <div className="flex flex-wrap justify-center items-end gap-x-3 gap-y-2 [--cw:clamp(36px,7cqw,58px)]">
                 {[...r.melds[p], r.deadwood[p]].map((g, gi) => g.length > 0 && (
                   <div key={gi} className={`flex ${gi < r.melds[p].length ? "rounded-lg bg-white/[0.04] p-1.5 ring-1 ring-white/10" : ""}`}>
                     {g.map((id, j) => <PlayingCard key={id} id={id} className={`${j ? "-ml-[calc(var(--cw)*0.5)]" : ""} ${r.layoffs.includes(id) ? "ring-2 ring-[#3a9f6f]" : ""}`} />)}

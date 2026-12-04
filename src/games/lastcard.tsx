@@ -505,7 +505,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
   return (
     <ArtDeck.Provider value={s.mode ?? "classic"}>
-    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(46px,min(14cqw,14cqh),128px)]" style={{ ["--ca" as string]: DECK_FILES[s.mode as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
+    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(68px,min(22cqw,18cqh),168px)]" style={{ ["--ca" as string]: DECK_FILES[s.mode as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
       {/* A round table: you sit at the bottom, everyone else around the far side in turn order (the next seat is on your left). */}
       <div className="relative w-full h-[clamp(220px,min(60cqw,50cqh),540px)]">
         <div className="absolute left-[4%] right-[4%] top-[14%] -bottom-[4%] rounded-[50%] border border-white/[0.06] bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.035),transparent_70%)]" />
@@ -514,7 +514,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           return (
           <div key={p} className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}
             style={{ left: `${50 + 45 * Math.cos(a)}%`, top: `${70 - 62 * Math.sin(a)}%` }}>
-            <div className={`flex p-1 rounded-xl transition-shadow ${s.turn === p ? "shadow-[0_0_0_2px_rgb(59_130_246/0.7)]" : ""} [--cw:clamp(26px,3.8cqw,40px)]`}>
+            <div className={`flex p-1 rounded-xl transition-shadow ${s.turn === p ? "shadow-[0_0_0_2px_rgb(59_130_246/0.7)]" : ""} [--cw:clamp(30px,5cqw,48px)]`}>
               {[...Array(Math.min(s.hands[p].length, 8))].map((_, j) => <CardView key={j} className={`anim-draw ${j ? "-ml-[calc(var(--cw)*0.78)]" : ""}`} style={{ animationDelay: `${Math.min(j, 7) * 40}ms` }} />)}
             </div>
             <div className={`text-xs sm:text-sm leading-tight whitespace-nowrap flex flex-col items-center ${s.turn === p ? "text-fg" : "text-muted"}`}>

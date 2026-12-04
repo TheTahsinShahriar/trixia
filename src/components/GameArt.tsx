@@ -59,6 +59,19 @@ const ART: Record<string, React.ReactNode> = {
       <path d="M40 50 35 42" stroke="#3b82f6" strokeDasharray="2 2" />
     </g>
   ),
+  "mini-golf": (
+    <g transform="translate(36 22)">
+      <rect width="88" height="56" rx="8" fill="#2f8a57" />
+      <rect x="40" y="10" width="5" height="34" rx="2" fill="#6b4a2f" />
+      <circle cx="64" cy="18" r="5" fill="#e5484d" />
+      <ellipse cx="12" cy="40" rx="9" ry="6" fill="#2f6fa8" />
+      <circle cx="74" cy="40" r="3.4" fill="#0d1a12" />
+      <path d="M74 40V18" stroke="#f4f5f7" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M74.5 18 84 21 74.5 24Z" fill="#ffb224" />
+      <path d="M20 22Q34 6 50 50T70 40" fill="none" stroke="white" strokeWidth="0.9" strokeDasharray="1.5 2.5" opacity="0.8" />
+      <circle cx="20" cy="22" r="2.6" fill="#f8f9fa" />
+    </g>
+  ),
   "connect-four": (
     <g transform="translate(46 22)">
       <rect width="68" height="58" rx="4" fill="none" stroke={S} strokeWidth="0.75" />

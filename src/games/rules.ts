@@ -343,6 +343,17 @@ export const RULES: Record<string, Rules> = {
       "Four in a row counts across, down or diagonally. A full board with no line is a draw.",
     ],
   },
+  "mini-golf": {
+    goal: "Finish the six holes in the fewest strokes.",
+    rules: [
+      "Players take turns putting. Whoever is still out keeps taking turns until every ball is in the hole.",
+      "Walls bounce, red bumpers bounce harder, and sand slows the ball down.",
+      "Roll into water and it's one penalty stroke, played again from where you were.",
+      "A ball rolling too fast skims over the cup. Hit it softly to drop it in.",
+      "After eight strokes on a hole you pick up and score eight.",
+    ],
+    controls: ["Drag back from anywhere on the course, the further the harder, and let go to putt. Let go where you started to cancel."],
+  },
   "tic-tac-toe": {
     goal: "Get three of your marks in a row.",
     rules: ["Take turns marking an empty square. Rows, columns and diagonals all count. A full board with no line is a draw."],

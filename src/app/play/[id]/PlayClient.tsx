@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -46,6 +47,7 @@ export function PlayClient({ id }: { id: string }) {
   const q = useSearchParams();
   const qMode = q.get("mode"), qPlayers = Number(q.get("players")), qSide = Number(q.get("side"));
   const resume = (qMode === "ai" || qMode === "local") && meta.kind === "versus";
+  const router = useRouter();
   const [mode, setMode] = useState<null | "ai" | "local">(resume ? (qMode as "ai" | "local") : null);
   const [players, setPlayers] = useState(resume && meta.players && qPlayers >= meta.players[0] && qPlayers <= meta.players[1] ? qPlayers : meta.players?.[0] ?? 2);
   const [round, setRound] = useState(0);
@@ -64,9 +66,9 @@ export function PlayClient({ id }: { id: string }) {
       </div>
 
       {Puzzle ? (
-        <GameStage title={meta.name} rules={{ id, name: meta.name }}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
+        <GameStage title={meta.name} rules={{ id, name: meta.name }} onBack={() => router.push(group.href)}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
       ) : mode ? (
-        <GameStage rules={{ id, name: meta.name }} title={<>{meta.name} <span className="text-faint font-normal">· {id === "last-card" && `${VERSIONS.find(([v]) => v === version)![1]} · `}{mode === "ai" ? "vs Computer" : "Same device"}</span></>}
+        <GameStage onBack={() => setMode(null)} rules={{ id, name: meta.name }} title={<>{meta.name} <span className="text-faint font-normal">· {id === "last-card" && `${VERSIONS.find(([v]) => v === version)![1]} · `}{mode === "ai" ? "vs Computer" : "Same device"}</span></>}
           toolbar={<button onClick={() => setMode(null)} title="Change mode" aria-label="Change mode" className="h-8 px-2 sm:px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5 flex items-center gap-1.5 whitespace-nowrap transition-colors"><Icon name="tune" size={18} /><span className="hidden sm:inline">Change mode</span></button>}>
           <LocalMatch key={`${mode}${players}${side}${version}${round}`} gameId={id} mode={mode} players={players} setup={id === "last-card" ? { setup: version } : undefined} side={mode === "ai" && sides ? side : 0} />
         </GameStage>

@@ -154,7 +154,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
   const seat = (p: number) => (
     <div className="flex flex-col items-center gap-1">
-      <div className="flex [--cw:clamp(26px,4cqw,36px)] h-[calc(var(--cw)*1.4)]">
+      <div className="flex [--cw:clamp(30px,5cqw,44px)] h-[calc(var(--cw)*1.4)]">
         {[...Array(Math.min(s.hands[p].length, 13))].map((_, j) => <PlayingCard key={j} className={j ? "-ml-[calc(var(--cw)*0.8)]" : ""} />)}
       </div>
       <div className={`text-sm flex items-center gap-1.5 whitespace-nowrap ${s.turn === p && !over ? "text-fg" : "text-muted"}`}>
@@ -167,7 +167,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   );
 
   return (
-    <div className="flex flex-col items-center gap-4 w-[min(100cqw,820px)] [--cw:clamp(54px,10cqw,88px)]">
+    <div className="flex flex-col items-center gap-4 w-[min(100cqw,820px)] [--cw:clamp(64px,min(19cqw,17cqh),136px)]">
       {/* Partnership scores: your team first. */}
       <div className="flex flex-wrap justify-center gap-x-8 gap-y-1 text-sm">
         {[team(viewer), 1 - team(viewer)].map((t) => (

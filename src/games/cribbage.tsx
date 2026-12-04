@@ -203,7 +203,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   );
 
   return (
-    <div className="flex flex-col items-center gap-4 w-[min(100cqw,680px)] [--cw:clamp(44px,min(8cqw,9cqh),68px)]">
+    <div className="flex flex-col items-center gap-4 w-[min(100cqw,680px)] [--cw:clamp(60px,min(17cqw,14cqh),116px)]">
       <div className="w-full flex flex-col gap-1.5">{[op, me].map(track)}</div>
 
       {s.phase === "show" ? (

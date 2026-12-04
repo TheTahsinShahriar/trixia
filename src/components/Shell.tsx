@@ -81,7 +81,7 @@ function Sidebar() {
 function MobileTop() {
   const [p] = useProfile();
   return (
-    <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center border-b border-line bg-bg/80 backdrop-blur-md">
+    <header className="app-chrome lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center border-b border-line bg-bg/80 backdrop-blur-md">
       <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight"><Logo className="w-5 h-5" /> Trixia</Link>
       {process.env.NODE_ENV === "development" && <Link href="/dev" aria-label="Maintenance" className="ml-auto mr-1 w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-fg"><Icon name="build" size={20} /></Link>}
       <Link href="/profile" className={`${process.env.NODE_ENV === "development" ? "" : "ml-auto "}h-9 pl-3 pr-1 rounded-full border border-line flex items-center gap-2 text-xs text-muted hover:text-fg transition-colors`}>
@@ -105,7 +105,7 @@ function MobileTabs() {
   const at = tabs.findIndex((t) => t.on);
   return (
     // Docked tab bar; the highlight slides to the current section.
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
+    <nav className="app-chrome lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
       <div className="relative mx-auto max-w-lg h-16 p-1.5 grid grid-cols-5">
         {at >= 0 && (
           <span aria-hidden className="absolute top-1.5 bottom-1.5 left-1.5 rounded-xl bg-white/[0.08] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"

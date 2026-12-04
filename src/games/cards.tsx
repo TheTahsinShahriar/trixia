@@ -49,7 +49,7 @@ export function Hand({ cards, playable, onPick, selected, myTurn }: {
 export function Seat({ name, count, active, info, className = "" }: { name: string; count: number; active: boolean; info?: React.ReactNode; className?: string }) {
   return (
     <div className={`flex flex-col items-center gap-1.5 ${className}`}>
-      <div className="flex [--cw:clamp(30px,5cqw,42px)] h-[calc(var(--cw)*1.4)]">
+      <div className="flex [--cw:clamp(32px,6cqw,50px)] h-[calc(var(--cw)*1.4)]">
         {[...Array(Math.min(count, 10))].map((_, j) => <PlayingCard key={j} className={j ? "-ml-[calc(var(--cw)*0.76)]" : ""} />)}
       </div>
       <div className={`text-xs sm:text-sm leading-tight flex flex-col items-center whitespace-nowrap ${active ? "text-fg" : "text-muted"}`}>

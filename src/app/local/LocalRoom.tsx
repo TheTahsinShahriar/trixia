@@ -70,7 +70,7 @@ function Board({ shared, me, onMove }: { shared: Shared; me: number; onMove: (m:
   const g = VERSUS[match.game], meta = gameMeta(match.game)!;
   const state = useMemo(() => match.moves.reduce((s, m) => g.game.apply(s, m), g.game.init(shared.names.length, match.seed)), [g, match, shared.names.length]);
   return (
-    <GameStage title={<>{meta.name} <span className="text-faint font-normal">· Nearby</span></>} rules={{ id: meta.id, name: meta.name }}>
+    <GameStage inline title={<>{meta.name} <span className="text-faint font-normal">· Nearby</span></>} rules={{ id: meta.id, name: meta.name }}>
       <MatchView key={match.seed} g={g} state={state} players={shared.names.length} mySeats={[me]} names={shared.names} onMove={onMove} />
     </GameStage>
   );

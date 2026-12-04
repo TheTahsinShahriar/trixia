@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
-import { Icon } from "@/components/Icon";
 import { Die } from "./ludo";
 
 // Backgammon, one game to 15 checkers borne off (no doubling cube).
@@ -251,7 +250,13 @@ export function Board({ state: s, onMove, disabled, names }: BoardProps<S, M>) {
         })}
       </svg>
       <div className="flex items-center gap-3 min-h-14">
-        {(rolling || s.rolled.length > 0) && (
+        {myTurn && !s.dice.length && !rolling && (
+          <div className="flex gap-2 items-center">
+            {[0, 1].map((k) => <Die key={k} value={s.rolled[k] ?? null} rolling={false} color="#4b8fe0" size="w-14 h-14" onRoll={roll} />)}
+            <span className="text-sm text-muted">Tap the dice to roll</span>
+          </div>
+        )}
+        {(rolling || s.rolled.length > 0) && !(myTurn && !s.dice.length && !rolling) && (
           <div className="flex gap-2">
             {(rolling ? [1, 1] : s.rolled).map((v, k) => (
               <span key={k} className={!rolling && s.dice.length && !s.dice.includes(v) ? "opacity-35 transition-opacity" : "transition-opacity"}>
@@ -261,7 +266,6 @@ export function Board({ state: s, onMove, disabled, names }: BoardProps<S, M>) {
             {!rolling && s.dice.length === 4 && <span className="self-center text-xs text-faint">×4</span>}
           </div>
         )}
-        {myTurn && !s.dice.length && !rolling && <button onClick={roll} className="btn-primary"><Icon name="casino" size={18} />Roll</button>}
         {s.note && !s.dice.length && <span className="text-sm text-muted">{nameOf(1 - s.turn)} couldn&apos;t move</span>}
         {myTurn && s.dice.length > 0 && <span className="text-sm text-muted">{sel === null ? "Pick a checker to move" : "Pick where it goes"}</span>}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { play } from "@/lib/sound";
 import { SEAT_COLORS } from "@/lib/palette";
@@ -133,7 +134,8 @@ export function Board({ state, onMove, disabled, names, players }: BoardProps<S,
           {state.dice.map((v, i) => {
             const kept = held[i] && state.rolls > 0;
             return (
-              <button key={i} disabled={disabled || state.rolls === 0 || rolling} onClick={() => setHeld((h) => h.map((x, j) => (j === i ? !x : x)))}
+              <button key={i} disabled={disabled || rolling || (state.rolls === 0 ? !canRoll : false)}
+                onClick={() => (state.rolls === 0 ? roll() : setHeld((h) => h.map((x, j) => (j === i ? !x : x))))}
                 className={`relative transition-transform ${kept ? "-translate-y-3" : "enabled:hover:-translate-y-1"}`} aria-label={`Die ${i + 1}: ${v}${held[i] ? ", kept" : ""}`}>
                 <Die value={state.rolls ? v : null} rolling={rolling && !kept} color={kept ? "#e6e8eb" : color} size="w-[clamp(52px,13cqw,72px)] h-[clamp(52px,13cqw,72px)] lg:w-[clamp(52px,6.4cqw,64px)] lg:h-[clamp(52px,6.4cqw,64px)]" />
                 {kept && <span className="absolute -bottom-4 inset-x-0 text-center text-[11px] font-medium text-fg/80">Kept</span>}
@@ -141,10 +143,14 @@ export function Board({ state, onMove, disabled, names, players }: BoardProps<S,
             );
           })}
         </div>
-        <p className="text-sm text-muted h-5 mt-1">{state.rolls > 0 && !disabled && state.rolls < 3 ? "Tap dice to keep them" : ""}</p>
-        <button onClick={roll} disabled={!canRoll} className="btn-primary min-w-40">
-          {rolling ? "Rolling…" : state.rolls === 0 ? "Roll" : state.rolls < 3 ? `Roll again (${3 - state.rolls} left)` : "Pick a box"}
-        </button>
+        <p className="text-sm text-muted h-5 mt-1">{disabled ? "" : state.rolls === 0 ? (rolling ? "" : "Tap the dice to roll") : state.rolls < 3 ? "Tap dice to keep them, shake the cup to roll the rest" : "Pick a box"}</p>
+        {state.rolls > 0 && (
+          <button onClick={roll} disabled={!canRoll} aria-label={`Roll again, ${3 - state.rolls} left`}
+            className={`relative grid place-items-center w-16 h-16 rounded-full border-2 border-line bg-surface touch-manipulation transition enabled:hover:scale-105 enabled:active:scale-90 disabled:opacity-35 ${rolling ? "anim-tumble" : ""}`}>
+            <Icon name="casino" size={30} />
+            <span className="absolute -top-1 -right-1 min-w-6 h-6 px-1 rounded-full bg-fg text-bg text-xs font-semibold grid place-items-center">{Math.max(0, 3 - state.rolls)}</span>
+          </button>
+        )}
         <p className="text-sm text-muted">Round {Math.min(state.round + 1, 13)} of 13</p>
       </div>
 
