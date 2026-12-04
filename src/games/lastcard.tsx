@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { BoardProps, TurnGame } from "@/lib/types";
+import * as flipMode from "./flip";
 import { shuffle } from "@/lib/rng";
 import { PLAYER } from "@/lib/palette";
 import { Icon } from "@/components/Icon";
@@ -11,15 +12,18 @@ import { Icon } from "@/components/Icon";
 
 type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "skipall" | "discall" | "roulette";
 type Card = { c: number; k: Kind }; // c = -1 for wild cards
-type Mode = "classic" | "ruthless" | "allwild";
+type Mode = "classic" | "ruthless" | "allwild" | "flip";
+// Flip mode hands the whole match to the Flip engine (two-sided cards), kept in `flip`.
+type FlipState = ReturnType<typeof flipMode.game.init>;
 type S = {
   players: number; mode: Mode | null; rng: number;
   hands: number[][]; pile: number[]; discard: number[];
   color: number; turn: number; dir: 1 | -1;
   penalty: number; stackMin: number; drew: number | null;
   out: boolean[]; winner: number | null; log: string;
+  flip?: FlipState;
 };
-type M = { setup: Mode } | { play: number; color?: number } | { draw: true } | { pass: true };
+type M = { setup: Mode } | FlipMove | { play: number; color?: number } | { draw: true } | { pass: true };
 
 const OUT_AT = 25;
 const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "w+6": 6, "w+10": 10 };
@@ -43,8 +47,9 @@ function build(mode: Mode): Card[] {
   for (const k of wilds) for (let i = 0; i < 4; i++) d.push({ c: -1, k });
   return d;
 }
-const DECKS: Record<Mode, Card[]> = { classic: build("classic"), ruthless: build("ruthless"), allwild: build("allwild") };
-const cardOf = (s: S, id: number) => DECKS[s.mode!][id];
+type FlipMove = Parameters<typeof flipMode.game.apply>[1];
+const DECKS: Record<Exclude<Mode, "flip">, Card[]> = { classic: build("classic"), ruthless: build("ruthless"), allwild: build("allwild") };
+const cardOf = (s: S, id: number) => DECKS[s.mode as Exclude<Mode, "flip">][id];
 
 /* ---------- rules ---------- */
 
@@ -103,24 +108,34 @@ export const game: TurnGame<S, M> = {
     players, mode: null, rng: seed | 0, hands: Array.from({ length: players }, () => []), pile: [], discard: [],
     color: 0, turn: 0, dir: 1, penalty: 0, stackMin: 0, drew: null, out: Array(players).fill(false), winner: null, log: "",
   }),
-  current: (s) => s.turn,
-  outcome: (s) => (s.winner !== null ? { winner: s.winner } : null),
+  current: (s) => (s.mode === "flip" ? flipMode.game.current(s.flip!) : s.turn),
+  outcome: (s) => (s.mode === "flip" ? flipMode.game.outcome(s.flip!) : s.winner !== null ? { winner: s.winner } : null),
 
   apply(prev, m) {
     if (prev.winner !== null) return prev;
+    if (prev.mode === "flip") {
+      if ("setup" in m) return prev;
+      const f = flipMode.game.apply(prev.flip!, m as FlipMove);
+      return f === prev.flip ? prev : { ...prev, flip: f, turn: flipMode.game.current(f) };
+    }
     if ("setup" in m) {
       if (prev.mode !== null) return prev;
+      if (m.setup === "flip") {
+        const f = flipMode.game.init(prev.players, prev.rng);
+        return { ...prev, mode: "flip", flip: f, turn: flipMode.game.current(f) };
+      }
       const s = clone({ ...prev, mode: m.setup });
-      [s.pile, s.rng] = shuffle(DECKS[m.setup].map((_, i) => i), s.rng);
+      const deck = DECKS[m.setup];
+      [s.pile, s.rng] = shuffle(deck.map((_, i) => i), s.rng);
       for (let p = 0; p < s.players; p++) s.hands[p] = s.pile.splice(-7);
       // Flip until a plain number card starts the discard pile.
-      const first = s.pile.findLastIndex((id) => typeof DECKS[m.setup][id].k === "number" || DECKS[m.setup][id].k === "wild");
+      const first = s.pile.findLastIndex((id) => typeof deck[id].k === "number" || deck[id].k === "wild");
       s.discard = s.pile.splice(first, 1);
-      s.color = Math.max(0, DECKS[m.setup][s.discard[0]].c);
+      s.color = Math.max(0, deck[s.discard[0]].c);
       s.log = "Cards dealt";
       return s;
     }
-    if (prev.mode === null) return prev;
+    if (prev.mode === null || "setup" in m) return prev;
     const s = clone(prev);
     const me = s.turn;
 
@@ -186,7 +201,8 @@ export const game: TurnGame<S, M> = {
   },
 
   ai(s) {
-    if (s.mode === null) return { setup: (["classic", "ruthless", "allwild"] as const)[Math.floor(Math.random() * 3)] };
+    if (s.mode === null) return { setup: (["classic", "ruthless", "allwild", "flip"] as const)[Math.floor(Math.random() * 4)] };
+    if (s.mode === "flip") return flipMode.game.ai(s.flip!);
     const hand = s.hands[s.turn];
     const ok = hand.filter((id) => playable(s, id));
     if (!ok.length) return s.drew !== null ? { pass: true } : { draw: true };
@@ -205,7 +221,7 @@ export const game: TurnGame<S, M> = {
     const pick = ok.reduce((a, b) => (score(b) > score(a) ? b : a));
     return { play: pick, color: best };
   },
-  aiDelay: () => 900,
+  aiDelay: (s) => (s.mode === "flip" ? flipMode.game.aiDelay?.(s.flip!) ?? 900 : 900),
 };
 
 /* ---------- view ---------- */
@@ -257,17 +273,18 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
   const modes: [Mode, string, string][] = [
     ["classic", "Classic", "Match colour or number. Skip, reverse, +2 and wild +4."],
     ["ruthless", "Ruthless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
+    ["flip", "Flip", "Two-sided cards. A Flip card turns every card over to the harsh dark side: draw 5, skip everyone, wild until a colour."],
     ["allwild", "All Wild", "Every card is wild: you can always play. Skips, reverses, +2, +4 and skip all."],
   ];
   return (
     <div className="flex flex-col items-center gap-4 w-[min(100cqw,760px)]">
       <p className="text-muted text-sm">{canPick ? "Pick a mode" : "Waiting for the first player to pick a mode…"}</p>
-      <div className="grid sm:grid-cols-3 gap-3 w-full">
+      <div className="grid sm:grid-cols-2 gap-3 w-full">
         {modes.map(([id, name, blurb], i) => (
           <button key={id} disabled={!canPick} onClick={() => onMove({ setup: id })}
             className="text-left rounded-xl border border-line p-4 flex flex-col gap-3 hover:border-line-strong hover:bg-white/[0.03] transition-colors disabled:opacity-60 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
             <div className="flex [--cw:44px]">
-              {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : id === "allwild" ? [{ c: -1, k: "skip" }, { c: -1, k: "+2" }, { c: -1, k: "rev" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
+              {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : id === "flip" ? [{ c: 1, k: "rev" }, { c: -1, k: "wild" }, { c: 3, k: "skipall" }] : id === "allwild" ? [{ c: -1, k: "skip" }, { c: -1, k: "+2" }, { c: -1, k: "rev" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
                 <CardView key={j} card={c as Card} className={j ? "-ml-3" : ""} style={{ rotate: `${(j - 1) * 8}deg` }} />
               ))}
             </div>
@@ -283,6 +300,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const [choosing, setChoosing] = useState<number | null>(null);
   const [revealed, setRevealed] = useState<number | null>(null);
   if (s.mode === null) return <Setup canPick={!disabled && mySeats.includes(s.turn)} onMove={onMove} />;
+  if (s.mode === "flip") return <flipMode.Board state={s.flip!} onMove={onMove} disabled={disabled} mySeats={mySeats} names={names} players={s.players} />;
 
   // Whose hand to show: yours; on a shared device, whoever's turn it is (after they tap to reveal).
   const shared = mySeats.length > 1;
