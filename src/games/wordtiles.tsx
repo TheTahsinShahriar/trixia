@@ -11,7 +11,9 @@ import { dictReady, isWord, onDict } from "./words/dict";
 // The dictionary lives in each player's browser, so the player who moves finds their word and sends it with the
 // move. The reducer checks the word really lies on the board through the new letter, then scores its length.
 export const SIZES = [7, 10, 13] as const;
-const MIN = 3; // shortest word that scores
+const MIN = 1; // single letters count too: A and I
+const ONE = new Set(["A", "I"]);
+const real = (w: string) => (w.length === 1 ? ONE.has(w) : isWord(w));
 const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]] as const; // each line is also read backwards
 
 type Last = { who: number; cell: number; cells: number[]; word: string } | null;
@@ -41,7 +43,7 @@ export function bestWord(board: string[], n: number, cell: number, ch: string): 
     // Every stretch of the line that includes the new letter, longest first.
     for (let len = line.length; len >= MIN && (!best || len > best.length); len--)
       for (let a = Math.max(0, k - len + 1); a <= k && a + len <= line.length; a++)
-        if (isWord(text.slice(a, a + len))) { best = line.slice(a, a + len); break; }
+        if (real(text.slice(a, a + len))) { best = line.slice(a, a + len); break; }
   }
   return best;
 }
@@ -174,13 +176,13 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
         ))}
       </div>
 
-      <div className="grid gap-[3px] w-[min(100%,calc(100cqh-210px))] aspect-square select-none" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+      <div className="grid gap-[3px] w-[min(100%,calc(100cqh-210px))] aspect-square select-none" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${n}, minmax(0, 1fr))` }}>
         {s.board.map((c, i) => {
           const isSel = sel === i, inPreview = hot.has(i), inLast = !preview && lastCells.has(i);
           const letter = isSel ? ch : c;
           return (
             <button key={i} disabled={!myTurn || !!c} onClick={() => { setSel(i); if (sel !== i) setCh(""); }}
-              className={`relative rounded-[5px] flex items-center justify-center font-semibold uppercase transition-all duration-150 text-[clamp(10px,calc(min(100cqw,640px)/var(--n)*0.5),26px)]
+              className={`relative aspect-square min-w-0 min-h-0 overflow-hidden leading-none rounded-[5px] flex items-center justify-center font-semibold uppercase transition-all duration-150 text-[clamp(10px,calc(min(100cqw,640px)/var(--n)*0.5),26px)]
                 ${letter ? "bg-[#e9e4d8] text-[#1f2328] shadow-[inset_0_-2px_0_rgb(0_0_0/0.15)]" : "bg-white/[0.045] enabled:hover:bg-white/[0.09]"}
                 ${isSel ? "ring-2 ring-sky-400 scale-105 z-10" : ""} ${inPreview ? "!bg-sky-300 scale-[1.04]" : ""} ${inLast ? "!bg-amber-200" : ""}
                 ${s.last?.cell === i && !preview ? "anim-land" : ""}`}

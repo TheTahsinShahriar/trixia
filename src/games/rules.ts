@@ -185,7 +185,7 @@ export const RULES: Record<string, Rules> = {
     rules: [
       "Pick a board: Small 7×7, Medium 10×10 or Large 13×13. It starts empty.",
       "On your turn, write any letter in any empty square.",
-      "If your letter completes a word of three or more letters through it, you score a point for every letter of the longest one. Words count across, down and diagonally, read in either direction.",
+      "If your letter makes a word through it (single letters A and I count), you score a point for every letter of the longest one. Words count across, down and diagonally, read in either direction.",
       "Only the longest word counts each turn, and the same word can score again later. TEN + T makes TENT for 4; then A before TE makes ATE for 3; then G before ATE makes GATE for 4.",
       "The game ends when the board is full. Most points wins.",
     ],

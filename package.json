@@ -19,7 +19,7 @@
     "react-chessboard": "^5.12.4",
     "react-dom": "19.3.1",
     "react-icons": "^5.7.0",
-    "word-list": "^4.1.0"
+    "wordlist-english": "^1.2.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

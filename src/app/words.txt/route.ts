@@ -1,13 +1,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The word game's dictionary (the MIT-licensed `word-list` package), trimmed to playable words:
-// 2 to 15 plain letters. Read synchronously, so it's prerendered at build and served as a static file.
+// The word games' dictionary: everyday English from SCOWL (the MIT-licensed `wordlist-english` package), up to
+// size 50, so obscure entries like EAN don't count. American and British spellings both. Plain letters only.
+// Two-letter words are a hand-picked list, since the source includes abbreviations like "cs".
+const LEVELS = [10, 20, 35, 40, 50];
+const TWO = new Set("ad ah am an as at ax be by do eh go ha he hi ho id if in is it ma me my no of oh ok on or ow ox pa so to uh um up us we ya ye yo".split(" "));
+
 export function GET() {
-  const words = readFileSync(join(process.cwd(), "node_modules/word-list/words.txt"), "utf8")
-    .split("\n")
-    .filter((w) => /^[a-z]{2,15}$/.test(w));
-  return new Response(words.join("\n"), {
+  const dir = join(process.cwd(), "node_modules/wordlist-english");
+  const words = new Set<string>();
+  for (const level of LEVELS)
+    for (const variant of ["english", "american", "british"])
+      for (const w of JSON.parse(readFileSync(join(dir, `${variant}-words-${level}.json`), "utf8")) as string[])
+        if (/^[a-z]{3,15}$/.test(w) || TWO.has(w)) words.add(w);
+  return new Response([...words].join("\n"), {
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=31536000, immutable" },
   });
 }

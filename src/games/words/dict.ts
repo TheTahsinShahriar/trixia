@@ -1,4 +1,4 @@
-// The dictionary for Word Tiles, fetched once on demand (about 270,000 words) and kept for the session.
+// The dictionary for Word Tiles, fetched once on demand (about 60,000 everyday words) and kept for the session.
 let set: Set<string> | null = null;
 let byLength: string[][] | null = null;
 let loading: Promise<void> | null = null;
