@@ -53,8 +53,9 @@ async function remove(set: string, key: string) {
   if (r.ok) setManifest(set, await r.json());
 }
 
-export function AssetEditor() {
-  const [setId, setSetId] = useState(SETS[0].id);
+/** `only`: show just one set with no tabs (the Last Card editor embeds the Flip cards this way). */
+export function AssetEditor({ only }: { only?: string } = {}) {
+  const [setId, setSetId] = useState(only ?? SETS.find((s) => s.id !== "flip-cards")!.id);
   const set = SETS.find((s) => s.id === setId)!;
   const art = useAssetSet(set.id);
   const [crop, setCrop] = useState<{ key: string; img: HTMLImageElement } | null>(null);
@@ -80,10 +81,10 @@ export function AssetEditor() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-10 flex flex-col gap-6"
+    <div className={`flex flex-col gap-6 ${only ? "" : "max-w-6xl mx-auto px-6 py-10"}`}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); const fs = [...e.dataTransfer.files].filter((f) => f.type.startsWith("image/")); if (fs.length) bulk(fs); }}>
-      <div>
+      <div className={only ? "hidden" : ""}>
         <h1 className="text-2xl font-semibold tracking-tight">Game artwork</h1>
         <p className="text-muted text-sm mt-1 max-w-2xl">
           {set.desc} Drop an image on a piece to crop and save it, or drop a batch anywhere with files named after the pieces. Saved to{" "}
@@ -91,8 +92,8 @@ export function AssetEditor() {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap rounded-lg border border-line overflow-hidden">
-          {SETS.map((s) => (
+        <div className={`flex flex-wrap rounded-lg border border-line overflow-hidden ${only ? "hidden" : ""}`}>
+          {SETS.filter((s) => s.id !== "flip-cards").map((s) => (
             <button key={s.id} onClick={() => setSetId(s.id)} className={`h-9 px-3.5 text-sm ${s.id === setId ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{s.name}</button>
           ))}
         </div>

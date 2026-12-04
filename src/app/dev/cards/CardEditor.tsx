@@ -5,6 +5,7 @@ import classicDeck from "../../../../public/cards/last-card/classic/deck.json";
 import mercilessDeck from "../../../../public/cards/last-card/merciless/deck.json";
 import allwildDeck from "../../../../public/cards/last-card/allwild/deck.json";
 import { Icon } from "@/components/Icon";
+import { AssetEditor } from "../assets/AssetEditor";
 import { Cropper, SheetSplitter, centreCrop, loadImage, render } from "../AssetTools";
 
 // Card editor (dev server only), working on public/cards/last-card/<mode>/deck.json and its images.
@@ -30,13 +31,13 @@ const remove = (mode: string, key: string) => fetch("/dev/cards/save", { method:
 const setCount = (mode: string, key: string, count: number) => fetch("/dev/cards/save", { method: "PATCH", body: JSON.stringify({ mode, key, count }) });
 
 export function CardEditor() {
-  const [deck, setDeck] = useState<ModeId>("merciless");
+  const [deck, setDeck] = useState<ModeId | "flip">("merciless");
   const [bust, setBust] = useState(0); // re-fetch images after a save
   const [crop, setCrop] = useState<{ key: string; img: HTMLImageElement } | null>(null);
   const [sheet, setSheet] = useState<HTMLImageElement | null>(null);
   const [note, setNote] = useState("");
   const [over, setOver] = useState<string | null>(null);
-  const faces = facesOf(deck);
+  const faces = deck === "flip" ? [] : facesOf(deck);
   const keys = new Set(faces.map((f) => f.key));
   const pick = useRef<HTMLInputElement>(null);
   const pickSheet = useRef<HTMLInputElement>(null);
@@ -72,7 +73,7 @@ export function CardEditor() {
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-lg border border-line overflow-hidden">
-          {MODES.map((d) => (
+          {[...MODES, { id: "flip", name: "Flip" } as const].map((d) => (
             <button key={d.id} onClick={() => setDeck(d.id)}
               className={`h-9 px-3.5 text-sm ${deck === d.id ? "bg-white text-black" : "text-muted hover:bg-white/5"}`}>{d.name}</button>
           ))}
@@ -90,7 +91,7 @@ export function CardEditor() {
         if (f) setSheet(await loadImage(f));
       }} />
 
-      <ArtDeck.Provider value={deck}>
+      {deck === "flip" ? <AssetEditor only="flip-cards" /> : <ArtDeck.Provider value={deck}>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-5 [--cw:96px]">
           {faces.map((f) => {
             return (
@@ -119,7 +120,7 @@ export function CardEditor() {
             );
           })}
         </div>
-      </ArtDeck.Provider>
+      </ArtDeck.Provider>}
 
       {crop && <Cropper img={crop.img} title={crop.key} onCancel={() => setCrop(null)}
         onSave={async (b) => { await save(deck, crop.key, b); setNote(`Saved ${crop.key}`); setCrop(null); setBust(Date.now()); }} />}
