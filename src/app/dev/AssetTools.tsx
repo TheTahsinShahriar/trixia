@@ -75,7 +75,7 @@ export function Cropper({ img, title, onSave, onCancel, onOwnShape, size = CARD 
             <button className="btn-secondary" title="Every card in this deck takes this shape" onClick={async () => {
               const w = 600, h = Math.round((600 * img.height) / img.width);
               onOwnShape(await render(img, { x: 0, y: 0, w: img.width, h: img.height }, [w, h]), [img.width, img.height]);
-            }}><Icon name="aspect_ratio" size={18} />Use this image's shape for the whole deck</button>
+            }}><Icon name="aspect_ratio" size={18} />Use this image&apos;s shape for the whole deck</button>
           )}
           <button className="btn-primary" onClick={async () => onSave(await render(img, crop(), size))}><Icon name="check" size={18} />Save</button>
         </div>
