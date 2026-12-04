@@ -10,7 +10,7 @@ export function LocalMatch({ gameId, mode, players, side = 0, setup }: { gameId:
   const g = VERSUS[gameId];
   const fresh = () => { const s = g.game.init(players, randomSeed()); return setup ? g.game.apply(s, setup) : s; };
   // Saved per game/mode/players so a reload continues the match.
-  const key = `trixia:match:${gameId}:${mode}:${players}${side ? `:s${side}` : ""}${setup ? `:${JSON.stringify(setup)}` : ""}`;
+  const key = `trixia:match:${gameId}:${mode}:${players}${side ? `:s${side}` : ""}${setup ? `:${JSON.stringify(setup)}` : ""}${g.game.version ? `:v${g.game.version}` : ""}`;
   const [history, setHistory] = useState<unknown[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(key) ?? "null");

@@ -181,16 +181,15 @@ export const RULES: Record<string, Rules> = {
     controls: ["If a tile fits both ends, tap Here on the end you want."],
   },
   "word-tiles": {
-    goal: "Score the most points by making words on the board.",
+    goal: "Score the most points by making words on a shared letter grid.",
     rules: [
-      "Everyone holds seven letter tiles. The first word must cover the centre star.",
-      "Each turn, place tiles in one straight line to make words, joined to the tiles already down. Every new word formed across or down must be a real word.",
-      "A word scores the sum of its letters. 2L and 3L squares double or triple a letter; 2W and 3W double or triple the whole word. Bonuses only count when you first cover them.",
-      "Use all seven tiles in one turn for 50 extra points. Blank tiles can be any letter and score nothing.",
-      "Instead of playing, swap some tiles (while the bag has at least seven) or pass.",
-      "The game ends when someone uses their last tile with the bag empty, or after two rounds of nobody scoring. Tiles left in hand count against you; whoever went out gains them.",
+      "Pick a board: Small 7×7, Medium 10×10 or Large 13×13. It starts empty.",
+      "On your turn, write any letter in any empty square.",
+      "If your letter completes a word of three or more letters through it, you score a point for every letter of the longest one. Words count across, down and diagonally, read in either direction.",
+      "Only the longest word counts each turn, and the same word can score again later. TEN + T makes TENT for 4; then A before TE makes ATE for 3; then G before ATE makes GATE for 4.",
+      "The game ends when the board is full. Most points wins.",
     ],
-    controls: ["Tap a tile in your rack, then tap a square. Tap a placed tile to take it back. Play shows the score before you commit."],
+    controls: ["Tap a square, then type or tap a letter. You see the word it makes before you place it."],
   },
   backgammon: {
     goal: "Be the first to move all fifteen of your checkers home and bear them off.",

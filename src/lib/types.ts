@@ -15,6 +15,8 @@ export interface TurnGame<S, M> {
   outcome(s: S): Outcome;
   /** Pick a move for the computer. */
   ai(s: S): M;
+  /** Optional: bump when the state shape changes, so matches saved by an older version are dropped instead of resumed. */
+  version?: number;
   /** Optional: how long to wait before the computer moves (e.g. let an animation finish). */
   aiDelay?(s: S): number;
 }

@@ -20,7 +20,7 @@ export const GAMES: GameMeta[] = [
   { id: "chinese-checkers", name: "Chinese Checkers", tagline: "Hop across the star, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "yacht", name: "Yacht", tagline: "Roll five dice, fill the score sheet, 2 to 6 players", kind: "versus", players: [2, 6] },
   { id: "dominoes", name: "Dominoes", tagline: "Match the ends, 2 to 4 players", kind: "versus", players: [2, 4] },
-  { id: "word-tiles", name: "Word Tiles", tagline: "Spell words on a bonus-square board, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "word-tiles", name: "Word Tiles", tagline: "Write a letter anywhere, make words any way, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "go-fish", name: "Go Fish", tagline: "Ask, fish, make books, 2 to 6 players", kind: "versus", players: [2, 6] },
   { id: "crazy-eights", name: "Crazy Eights", tagline: "Match suit or rank, eights are wild, 2 to 8 players", kind: "versus", players: [2, 8] },
   { id: "hearts", name: "Hearts", tagline: "Dodge hearts and the queen of spades, 4 players", kind: "versus", players: [4, 4] },
