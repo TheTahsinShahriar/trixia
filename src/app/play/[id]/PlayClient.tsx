@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { GROUPS, gameMeta, groupOf } from "@/games/registry";
-import { LocalMatch } from "@/components/LocalMatch";
 import { JoinRoom } from "@/components/JoinRoom";
 import { GameStage } from "@/components/GameStage";
 import { GameArt } from "@/components/GameArt";
@@ -25,6 +24,8 @@ const WordGuess = dynamic(() => import("@/games/puzzles/wordguess"), { ssr: fals
 const Nonogram = dynamic(() => import("@/games/puzzles/nonogram"), { ssr: false });
 const LightsOut = dynamic(() => import("@/games/puzzles/lightsout"), { ssr: false });
 const CodeBreaker = dynamic(() => import("@/games/puzzles/codebreaker"), { ssr: false });
+// A match deals at random and resumes from this browser's saved game, so it renders only in the browser.
+const LocalMatch = dynamic(() => import("@/components/LocalMatch").then((m) => m.LocalMatch), { ssr: false });
 const PUZZLES = {
   sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift, minesweeper: Minesweeper, "2048": Twenty48,
   solitaire: Solitaire, "word-guess": WordGuess, nonograms: Nonogram, "lights-out": LightsOut, "code-breaker": CodeBreaker,

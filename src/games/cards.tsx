@@ -52,9 +52,9 @@ export function Seat({ name, count, active, info, className = "" }: { name: stri
       <div className="flex [--cw:clamp(30px,5cqw,42px)] h-[calc(var(--cw)*1.4)]">
         {[...Array(Math.min(count, 10))].map((_, j) => <PlayingCard key={j} className={j ? "-ml-[calc(var(--cw)*0.76)]" : ""} />)}
       </div>
-      <div className={`text-sm flex items-center gap-1.5 whitespace-nowrap ${active ? "text-fg" : "text-muted"}`}>
-        {active && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}{name}
-        {info !== undefined && <span className="text-faint">· {info}</span>}
+      <div className={`text-xs sm:text-sm leading-tight flex flex-col items-center whitespace-nowrap ${active ? "text-fg" : "text-muted"}`}>
+        <span className="flex items-center gap-1.5">{active && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}{name}</span>
+        {info !== undefined && <span className="text-faint">{info}</span>}
       </div>
     </div>
   );

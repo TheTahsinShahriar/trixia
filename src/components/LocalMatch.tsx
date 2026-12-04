@@ -45,7 +45,8 @@ export function LocalMatch({ gameId, mode, players, side = 0, setup }: { gameId:
 
   return (
     <MatchView key={round} g={g} state={state} mySeats={mySeats} players={players} busy={thinking}
-      names={mode === "ai" ? [...Array(players).keys()].map((p) => (p === side ? "You" : "Computer")) : undefined}
+      // Several computers get numbers so you can tell them apart.
+      names={mode === "ai" ? [...Array(players).keys()].map((p) => (p === side ? "You" : players > 2 ? `Computer ${p < side ? p + 1 : p}` : "Computer")) : undefined}
       onMove={(m) => push(g.game.apply(state, m))}
       onUndo={canUndo ? undo : undefined}
       onRematch={() => { setHistory([fresh()]); setRound((r) => r + 1); }} />

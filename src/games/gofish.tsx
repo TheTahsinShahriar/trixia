@@ -4,6 +4,7 @@ import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { shuffle } from "@/lib/rng";
 import { Icon } from "@/components/Icon";
 import { PlayingCard, RANK_NAMES, rankOf } from "@/components/PlayingCard";
+import { RoundTable } from "@/components/RoundTable";
 
 // Go Fish: ask a player for a rank you hold. If they have any, they hand them all over and you go again.
 // If not, go fish: draw one, and if it's the rank you asked for, go again. Four of a kind makes a book. Most books wins.
@@ -92,15 +93,14 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const hidden = shared && revealed !== s.turn && !over;
   const myTurn = !disabled && s.turn === viewer && !over;
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
-  const others = [...Array(s.players).keys()].filter((p) => p !== viewer);
+  const others = [...Array(s.players).keys()].map((i) => (viewer + 1 + i) % s.players).filter((p) => p !== viewer); // turn order from your left
   const hand = [...(s.hands[viewer] ?? [])].sort((a, b) => rankOf(a) - rankOf(b) || a - b);
   const ask = (from: number) => { if (rank !== null) { onMove({ ask: rank, from }); setRank(null); } };
   const log = s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1));
 
   return (
     <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,96px)]">
-      <div className="flex flex-wrap justify-center gap-x-10 gap-y-4">
-        {others.map((p) => {
+      <RoundTable seats={others.map((p) => {
           const target = myTurn && rank !== null && s.hands[p].length > 0;
           return (
             <button key={p} disabled={!target} onClick={() => ask(p)}
@@ -110,18 +110,17 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
               </div>
               <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
                 {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}
-                {nameOf(p)} · {s.hands[p].length} cards · {s.books[p].length} books
+                <span className="flex flex-col items-center leading-tight text-xs sm:text-sm"><span>{nameOf(p)}</span><span className="text-faint">{s.hands[p].length} cards · {s.books[p].length} books</span></span>
               </div>
               {target && <span className="text-xs text-[#8aa4f0]">Ask {nameOf(p)}</span>}
             </button>
           );
-        })}
-      </div>
-
-      <div className="flex items-center gap-6">
+        })}>
+        <div className="flex items-center gap-6">
         <div className="relative"><PlayingCard /><span className="absolute -bottom-5 inset-x-0 text-center text-xs text-faint">{s.pile.length}</span></div>
         <div className="text-sm text-muted max-w-80 min-h-10 flex items-center">{log}</div>
       </div>
+      </RoundTable>
 
       {hidden ? (
         <button onClick={() => setRevealed(s.turn)} className="btn-primary"><Icon name="visibility" size={18} />Show {nameOf(s.turn)}&apos;s hand</button>

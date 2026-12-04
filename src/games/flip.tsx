@@ -5,6 +5,7 @@ import { shuffle } from "@/lib/rng";
 import { PLAYER } from "@/lib/palette";
 import { Icon } from "@/components/Icon";
 import { useAsset } from "@/lib/assets";
+import { RoundTable } from "@/components/RoundTable";
 
 // Flip: a colour-matching shedding game played with two-sided cards. Every card has a light face and a dark face.
 // Everyone plays the side that's showing; a Flip card turns over every hand, the deck and the discard pile.
@@ -241,8 +242,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   return (
     // Re-keyed on every flip so the whole table turns over.
     <div key={s.flips} className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,94px)] anim-flip">
-      <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
-        {others.map((p) => (
+      <RoundTable seats={others.map((p) => (
           <div key={p} className="flex flex-col items-center gap-1.5">
             {/* Their cards from behind: you see the other side. */}
             <div className="flex [--cw:clamp(32px,5.4cqw,44px)]">
@@ -250,13 +250,11 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
             </div>
             <div className={`text-sm flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
               {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}
-              {nameOf(p)} · {s.hands[p].length} card{s.hands[p].length === 1 ? "" : "s"}
+              <span className="flex flex-col items-center leading-tight text-xs sm:text-sm"><span>{nameOf(p)}</span><span className="text-faint">{s.hands[p].length} card{s.hands[p].length === 1 ? "" : "s"}</span></span>
             </div>
           </div>
-        ))}
-      </div>
-
-      <div className="flex items-center gap-6 sm:gap-10 py-2">
+        ))}>
+        <div className="flex items-center gap-6 sm:gap-10 py-2">
         <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative w-[var(--cw)] aspect-[5/7] disabled:cursor-default group">
           {/* The deck's top card shows its other side. */}
           {s.pile.slice(-3).map((id, j, all) => (
@@ -280,6 +278,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${s.side ? "bg-white/10 text-fg" : "bg-white text-black"}`}>{s.side ? "Dark" : "Light"}</span>
         </div>
       </div>
+      </RoundTable>
 
       <div className="text-sm text-muted h-5">{s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1))}</div>
 

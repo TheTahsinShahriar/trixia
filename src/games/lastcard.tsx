@@ -506,21 +506,26 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   return (
     <ArtDeck.Provider value={s.mode ?? "classic"}>
     <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(70px,14cqw,128px)]" style={{ ["--ca" as string]: DECK_FILES[s.mode as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
-      <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
-        {others.map((p) => (
-          <div key={p} className={`flex flex-col items-center gap-1.5 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}>
-            <div className="flex [--cw:clamp(42px,7.5cqw,64px)]">
-              {[...Array(Math.min(s.hands[p].length, 12))].map((_, j) => <CardView key={j} className={`anim-draw ${j ? "-ml-[calc(var(--cw)*0.74)]" : ""}`} style={{ animationDelay: `${Math.min(j, 7) * 40}ms` }} />)}
+      {/* A round table: you sit at the bottom, everyone else around the far side in turn order (the next seat is on your left). */}
+      <div className="relative w-full h-[clamp(380px,60cqw,540px)]">
+        <div className="absolute left-[4%] right-[4%] top-[14%] -bottom-[4%] rounded-[50%] border border-white/[0.06] bg-[radial-gradient(ellipse_at_center,rgb(255_255_255/0.035),transparent_70%)]" />
+        {others.map((p, i) => {
+          const a = Math.PI * (1 - (i + 1) / (others.length + 1));
+          return (
+          <div key={p} className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}
+            style={{ left: `${50 + 45 * Math.cos(a)}%`, top: `${70 - 62 * Math.sin(a)}%` }}>
+            <div className={`flex p-1 rounded-xl transition-shadow ${s.turn === p ? "shadow-[0_0_0_2px_rgb(59_130_246/0.7)]" : ""} [--cw:clamp(26px,3.8cqw,40px)]`}>
+              {[...Array(Math.min(s.hands[p].length, 8))].map((_, j) => <CardView key={j} className={`anim-draw ${j ? "-ml-[calc(var(--cw)*0.78)]" : ""}`} style={{ animationDelay: `${Math.min(j, 7) * 40}ms` }} />)}
             </div>
-            <div className={`text-base flex items-center gap-1.5 ${s.turn === p ? "text-fg" : "text-muted"}`}>
-              {s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}
-              {nameOf(p)} · {s.out[p] ? "out" : `${s.hands[p].length} card${s.hands[p].length === 1 ? "" : "s"}`}
+            <div className={`text-xs sm:text-sm leading-tight whitespace-nowrap flex flex-col items-center ${s.turn === p ? "text-fg" : "text-muted"}`}>
+              <span className="flex items-center gap-1.5">{s.turn === p && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />}{nameOf(p)}</span>
+              <span className="text-faint">{s.out[p] ? "out" : `${s.hands[p].length} card${s.hands[p].length === 1 ? "" : "s"}`}</span>
             </div>
           </div>
-        ))}
-      </div>
+          );
+        })}
 
-      <div className="flex items-center gap-6 sm:gap-10 py-2">
+      <div className="absolute left-1/2 top-[70%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-6 sm:gap-10">
         {/* Draw pile: a few backs offset into a neat stack; the top one lifts on hover. */}
         <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative w-[var(--cw)] aspect-[var(--ca,5/7)] disabled:cursor-default group">
           {[...Array(Math.min(3, Math.max(1, Math.ceil(s.pile.length / 20))))].map((_, j, all) => (
@@ -544,10 +549,11 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           })}
         </div>
         <div className="flex flex-col items-center gap-2 text-xs text-muted">
-          {s.mode !== "allwild" && <span key={s.color} className="w-10 h-10 rounded-full border-2 border-white transition-colors anim-land" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />}
-          <span key={s.dir} className="anim-land"><Icon name={s.dir === 1 ? "rotate_right" : "rotate_left"} size={28} /></span>
-          {s.penalty > 0 && <span className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 text-sm font-semibold anim-land" key={s.penalty}>+{s.penalty}</span>}
+          {s.mode !== "allwild" && <span key={`c${s.color}`} className="w-10 h-10 rounded-full border-2 border-white transition-colors anim-land" style={{ background: CARD_COLORS[s.color] }} title={COLOR_NAMES[s.color]} />}
+          <span key={`d${s.dir}`} className="anim-land"><Icon name={s.dir === 1 ? "rotate_right" : "rotate_left"} size={28} /></span>
+          {s.penalty > 0 && <span className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 text-sm font-semibold anim-land" key={`p${s.penalty}`}>+{s.penalty}</span>}
         </div>
+      </div>
       </div>
 
       <div key={s.log} className="text-base text-muted h-6 fade-up">{s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1))}</div>

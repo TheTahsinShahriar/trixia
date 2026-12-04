@@ -4,6 +4,7 @@ import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { shuffle } from "@/lib/rng";
 import { PlayingCard } from "@/components/PlayingCard";
 import { Hand, RevealGate, Seat, SUIT_NAME, SUIT_SYMBOL, rankOf, sortHand, suitOf } from "./cards";
+import { RoundTable } from "@/components/RoundTable";
 
 // Crazy Eights: match the top card's suit or rank. Eights are wild and name the next suit.
 // Can't play? Draw one at a time until you can. First to empty their hand wins.
@@ -107,11 +108,8 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
   return (
     <div className="flex flex-col items-center gap-5 w-[min(100cqw,800px)] [--cw:clamp(58px,11cqw,96px)]">
-      <div className="flex flex-wrap justify-center gap-x-10 gap-y-3">
-        {others.map((p) => <Seat key={p} name={nameOf(p)} count={s.hands[p].length} active={s.turn === p && !over} info={`${s.hands[p].length} cards`} />)}
-      </div>
-
-      <div className="flex items-center gap-6 sm:gap-10 py-1">
+      <RoundTable seats={others.map((p) => <Seat key={p} name={nameOf(p)} count={s.hands[p].length} active={s.turn === p && !over} info={`${s.hands[p].length} cards`} />)}>
+        <div className="flex items-center gap-6 sm:gap-10 py-1">
         <button onClick={() => onMove({ draw: true })} disabled={!myTurn || canPlay(s) || !stockLeft || hidden} title="Draw"
           className="relative w-[var(--cw)] aspect-[5/7] disabled:cursor-default group">
           {[...Array(Math.min(3, Math.max(1, Math.ceil(s.pile.length / 15))))].map((_, j, all) => (
@@ -135,6 +133,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           <span className="text-xs text-muted">{SUIT_NAME[s.suit]}</span>
         </div>
       </div>
+      </RoundTable>
 
       <div className="text-sm text-muted h-5">{s.log.replace(/Player (\d)/g, (_, n) => nameOf(Number(n) - 1))}</div>
 
