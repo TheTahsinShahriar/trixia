@@ -102,6 +102,21 @@ export const RULES: Record<string, Rules> = {
           "Hold 25 cards and you're out of the game.",
         ],
       },
+      {
+        title: "Flip",
+        items: [
+          "Every card has a light side and a dark side; everyone plays the side that's showing. The game starts light.",
+          "Light side: +1, Skip, Reverse, Wild and Wild +2. Dark side: +5, Skip everyone (you go again), Reverse, Wild and Wild draw colour (the next player draws until they turn up the colour you named).",
+          "A Flip card turns everything over: every hand, the deck and the discard pile. You always see the other side of everyone else's cards.",
+        ],
+      },
+      {
+        title: "All Wild",
+        items: [
+          "Every card is wild, so you can always play. No colours or numbers: just Wild, Skip, Reverse, +2, +4 and Skip all.",
+          "+2 and +4 make the next player draw and lose their turn. Skip all skips everyone else, so you play again.",
+        ],
+      },
     ],
     controls: ["On one device, tap Show hand when it's your turn so nobody else peeks."],
   },
@@ -172,6 +187,56 @@ export const RULES: Record<string, Rules> = {
       "The game ends when someone uses their last tile with the bag empty, or after two rounds of nobody scoring. Tiles left in hand count against you; whoever went out gains them.",
     ],
     controls: ["Tap a tile in your rack, then tap a square. Tap a placed tile to take it back. Play shows the score before you commit."],
+  },
+  backgammon: {
+    goal: "Be the first to move all fifteen of your checkers home and bear them off.",
+    rules: [
+      "Roll two dice and move checkers that many points, one die at a time. Light moves anticlockwise toward the bottom right; Dark the opposite way.",
+      "You can land on any point that doesn't hold two or more of the other player's checkers. Landing on a lone checker hits it: it goes to the bar.",
+      "Checkers on the bar must come back in, on the far side of the board, before anything else can move.",
+      "Doubles are played four times. You must use both dice if you can; if only one can be used, it must be the larger.",
+      "Once all your checkers are in your home quarter, bear them off with exact rolls, or a higher roll from your furthest-back point.",
+    ],
+    controls: ["Roll, then tap a checker and tap a highlighted point. Bear off by tapping your tray on the right."],
+  },
+  hex: {
+    goal: "Connect your two sides of the board with an unbroken chain of your hexes.",
+    rules: [
+      "Red joins top to bottom, blue joins left to right. Take turns claiming one empty hex.",
+      "Hexes touch along six sides. The board can't fill up without someone connecting, so there are no draws.",
+      "Two hexes with two shared empty neighbours between them form a bridge: if one is blocked, take the other.",
+    ],
+  },
+  "wall-race": {
+    goal: "Be the first to get your pawn to the opposite side of the board.",
+    rules: [
+      "On your turn, either step one square up, down, left or right, or put down one of your ten walls.",
+      "A wall is two squares long and blocks movement between them. Walls can't overlap or cross, and can never cut a player off from their goal completely.",
+      "If the other pawn is next to you, jump over it. If a wall or the edge is behind it, step diagonally past it instead.",
+    ],
+    controls: ["Tap a highlighted square to move. For a wall, tap Wall, choose Across or Down, tap where it goes, then Place."],
+  },
+  "border-flags": {
+    goal: "Claim five flags, or three flags side by side.",
+    rules: [
+      "The deck has cards 1 to 10 in six colours. Each turn, play a card to your side of any open flag, then draw.",
+      "Each side of a flag takes three cards. When both sides are full, the stronger set claims the flag.",
+      "A flag is also claimed early when one side is full and no cards left unplayed could beat it.",
+      "From strongest: a colour run (three in a row, same colour), three of a kind, three of one colour, a run in mixed colours, then anything. Equal sets go by total value, then to whoever finished their side first.",
+      "If the cards run out first, whoever holds more flags wins.",
+    ],
+    controls: ["Tap a card in your hand, then tap a flag."],
+  },
+  cribbage: {
+    goal: "Be the first to peg 121 points.",
+    rules: [
+      "Each player gets six cards and puts two face down in the dealer's crib. A starter card is cut; a jack scores 2 for the dealer.",
+      "Pegging: take turns playing cards, keeping a running count up to 31 (picture cards are 10, aces 1). Score 2 for making 15 or 31, 2 for a pair (6 for three, 12 for four), and the length of any run in the last cards played.",
+      "If you can't play without passing 31, you can't go: the other player carries on, and whoever plays last scores 1. The count then starts again.",
+      "The count: each hand, with the starter, scores 2 per combination making 15, 2 per pair, runs, a flush (4, or 5 with the starter) and 1 for the jack of the starter's suit. Non-dealer counts first, then dealer, then the crib.",
+      "The deal alternates. The game ends the moment anyone reaches 121.",
+    ],
+    controls: ["Pick two cards and tap To the crib. During pegging, tap a card to play it."],
   },
   "go-fish": {
     goal: "Collect the most books (all four cards of one rank).",
@@ -308,6 +373,51 @@ export const RULES: Record<string, Rules> = {
       "A new 2 or 4 appears after each move. The game ends when no move is possible.",
     ],
     controls: ["Swipe on a touch screen, or use the arrow keys or WASD."],
+  },
+  solitaire: {
+    goal: "Move all 52 cards up to the four foundations, ace to king in each suit.",
+    rules: [
+      "Seven columns are dealt with the top card face up. Build columns down in alternating colours: a red 6 on a black 7.",
+      "You can move a face-up card with everything on top of it. Only a king (or a run starting with one) can fill an empty column.",
+      "Tap the stock to turn one card onto the waste. When the stock runs out, tap it to turn the waste back over.",
+      "Turning a column's last hidden card face up is usually the best move you have.",
+    ],
+    controls: ["Tap a card to move it: it goes to a foundation if it can, otherwise to the first column that takes it. Undo as often as you like. Finish appears once every card is face up."],
+  },
+  "word-guess": {
+    goal: "Find the hidden five-letter word in six guesses.",
+    rules: [
+      "Each guess must be a real five-letter word.",
+      "Green: the letter is in the word, in that spot. Amber: it's in the word, somewhere else. Grey: it isn't in the word.",
+      "Letters can repeat. The keyboard shows what you've learned about each letter.",
+    ],
+    controls: ["Type on your keyboard or tap the keys on screen. Enter checks your guess."],
+  },
+  nonograms: {
+    goal: "Fill in squares so every row and column matches its clue, revealing a picture.",
+    rules: [
+      "Each clue lists the runs of filled squares in that line, in order. 3 1 means three filled in a row, a gap of at least one, then one more.",
+      "Clues turn grey once their line matches.",
+      "Any grid that fits every clue counts as solved.",
+    ],
+    controls: ["Tap or drag to fill. Right-click, or switch to Cross, to mark squares you know are empty. Press a marked square to clear it."],
+  },
+  "lights-out": {
+    goal: "Switch off every light.",
+    rules: [
+      "Pressing a light flips it and the lights directly above, below, left and right of it.",
+      "Pressing the same light twice undoes it, so order doesn't matter. Every level can be solved.",
+      "Levels get harder as you go.",
+    ],
+  },
+  "code-breaker": {
+    goal: "Work out the secret code of four colours in ten guesses.",
+    rules: [
+      "The code uses six colours, and a colour can appear more than once.",
+      "After each guess, a solid dot means a right colour in the right place. A ring means a right colour in the wrong place.",
+      "The dots don't say which pegs they belong to.",
+    ],
+    controls: ["Tap colours to fill the guess from the left; tap a peg to clear it. Check to submit."],
   },
   "tile-shift": {
     goal: "Put the numbered tiles back in order, with the gap in the bottom-right corner.",

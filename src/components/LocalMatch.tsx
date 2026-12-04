@@ -40,7 +40,7 @@ export function LocalMatch({ gameId, mode, players, side = 0 }: { gameId: string
     for (let i = h.length - 2; i >= 0; i--) if (mode === "local" || g.game.current(h[i]) === side) return h.slice(0, i + 1);
     return h;
   });
-  const canUndo = history.length > 1 && !thinking && !["ludo", "snakes-ladders", "last-card", "yacht", "dominoes", "go-fish", "sea-battle", "flip", "crazy-eights", "hearts", "spades", "gin-rummy", "word-tiles"].includes(gameId); // dice rolls and draws shouldn't be re-rollable
+  const canUndo = history.length > 1 && !thinking && !["ludo", "snakes-ladders", "last-card", "yacht", "dominoes", "go-fish", "sea-battle", "flip", "crazy-eights", "hearts", "spades", "gin-rummy", "word-tiles", "backgammon", "border-flags", "cribbage"].includes(gameId); // dice rolls and draws shouldn't be re-rollable
 
   return (
     <MatchView key={round} g={g} state={state} mySeats={mySeats} players={players} busy={thinking}

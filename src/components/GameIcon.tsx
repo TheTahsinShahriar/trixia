@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare, GiStarFormation, GiRollingDiceCup, GiEmptyChessboard, GiWindmill, GiMinefield, GiDividedSquare, GiDominoTiles, GiBattleship, GiFishing, GiCard8Spades, GiHearts, GiSpades, GiCardPick, GiCardExchange, GiSpellBook } from "react-icons/gi";
+import { GiChessKnight, GiTwoCoins, GiCrownCoin, GiRollingDices, GiPoolTriangle, GiAbacus, GiTicTacToe, GiPuzzle, GiTestTubes, GiCubes, GiSnake, GiCardPlay, GiStonePile, GiStoneSphere, GiSquare, GiStarFormation, GiRollingDiceCup, GiEmptyChessboard, GiWindmill, GiMinefield, GiDividedSquare, GiDominoTiles, GiBattleship, GiFishing, GiCard8Spades, GiHearts, GiSpades, GiCardPick, GiCardExchange, GiSpellBook, GiCardRandom, GiTalk, GiAbstract024, GiLightBulb, GiCombinationLock, GiBackgammon, GiHexes, GiBrickWall, GiFlagObjective, GiCardAceSpades } from "react-icons/gi";
 
 // Icons by game-icons.net (CC BY 3.0), via react-icons.
 const ICONS: Record<string, IconType> = {
@@ -30,6 +30,16 @@ const ICONS: Record<string, IconType> = {
   spades: GiSpades,
   "gin-rummy": GiCardPick,
   "word-tiles": GiSpellBook,
+  solitaire: GiCardRandom,
+  "word-guess": GiTalk,
+  nonograms: GiAbstract024,
+  "lights-out": GiLightBulb,
+  "code-breaker": GiCombinationLock,
+  backgammon: GiBackgammon,
+  hex: GiHexes,
+  "wall-race": GiBrickWall,
+  "border-flags": GiFlagObjective,
+  cribbage: GiCardAceSpades,
   sudoku: GiPuzzle,
   "ball-sort": GiTestTubes,
   "tile-shift": GiCubes,

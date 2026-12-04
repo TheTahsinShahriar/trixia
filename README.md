@@ -8,12 +8,12 @@ Free, open-source classic games in the browser. Play against the computer, pass 
 
 ## Games
 
-- **Strategy:** Chess, Checkers, Draughts (10×10, flying kings), Reversi, Gomoku, Nine Men's Morris, Chinese Checkers (2 to 4 players), Mancala
+- **Strategy:** Chess, Checkers, Draughts (10×10, flying kings), Reversi, Gomoku, Hex, Wall Race, Nine Men's Morris, Chinese Checkers (2 to 4 players), Mancala
 - **Family:** Ludo (2 to 4 players), Snakes & Ladders (four maps), Carrom (Classic and Freestyle), Connect Four
-- **Card games:** Last Card (Classic and Ruthless modes), Flip (two-sided cards with a light and a dark side), Crazy Eights, Go Fish, Hearts, Spades (partners), Gin Rummy
+- **Card games:** Last Card (Classic, Ruthless, Flip and All Wild modes), Crazy Eights, Go Fish, Hearts, Spades (partners), Gin Rummy, Cribbage, Border Flags
 - **Pen and paper:** Tic-Tac-Toe, Dots and Boxes, Sea Battle
-- **Dice and tiles:** Yacht, Dominoes, Word Tiles
-- **Puzzles:** Sudoku, Minesweeper, 2048, Ball Sort, Tile Shift
+- **Dice and tiles:** Backgammon, Yacht, Dominoes, Word Tiles
+- **Puzzles:** Sudoku, Minesweeper, 2048, Ball Sort, Tile Shift, Solitaire, Word Guess, Nonograms, Code Breaker, Lights Out
 
 ## Online rooms
 

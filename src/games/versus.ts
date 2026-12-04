@@ -27,6 +27,11 @@ import * as hearts from "./hearts";
 import * as spades from "./spades";
 import * as ginrummy from "./ginrummy";
 import * as wordtiles from "./wordtiles";
+import * as backgammon from "./backgammon";
+import * as hex from "./hex";
+import * as wallrace from "./wallrace";
+import * as borderflags from "./borderflags";
+import * as cribbage from "./cribbage";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type AnyGame = { game: TurnGame<any, any>; Board: ComponentType<BoardProps<any, any>> };
@@ -35,5 +40,5 @@ export const VERSUS: Record<string, AnyGame> = {
   chess, checkers, draughts, ludo, carrom, "connect-four": withColors(connect4, [1, 0]), "tic-tac-toe": withColors(ttt, [3, 5]),
   "snakes-ladders": snakes, "last-card": lastcard, reversi, mancala, "dots-boxes": withColors(dots, [3, 0, 2, 1]),
   "chinese-checkers": withColors(chinese, [0, 2, 1, 3]), yacht, gomoku, morris, dominoes, "sea-battle": seabattle, "go-fish": gofish,
-  flip, "crazy-eights": crazyeights, hearts, spades, "gin-rummy": ginrummy, "word-tiles": wordtiles,
+  flip, "crazy-eights": crazyeights, hearts, spades, "gin-rummy": ginrummy, "word-tiles": wordtiles, backgammon, hex, "wall-race": wallrace, "border-flags": borderflags, cribbage,
 };

@@ -20,7 +20,15 @@ const BallSort = dynamic(() => import("@/games/puzzles/ballsort"), { ssr: false 
 const TileShift = dynamic(() => import("@/games/puzzles/tileshift"), { ssr: false });
 const Minesweeper = dynamic(() => import("@/games/puzzles/minesweeper"), { ssr: false });
 const Twenty48 = dynamic(() => import("@/games/puzzles/twenty48"), { ssr: false });
-const PUZZLES = { sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift, minesweeper: Minesweeper, "2048": Twenty48 } as const;
+const Solitaire = dynamic(() => import("@/games/puzzles/solitaire"), { ssr: false });
+const WordGuess = dynamic(() => import("@/games/puzzles/wordguess"), { ssr: false });
+const Nonogram = dynamic(() => import("@/games/puzzles/nonogram"), { ssr: false });
+const LightsOut = dynamic(() => import("@/games/puzzles/lightsout"), { ssr: false });
+const CodeBreaker = dynamic(() => import("@/games/puzzles/codebreaker"), { ssr: false });
+const PUZZLES = {
+  sudoku: Sudoku, "ball-sort": BallSort, "tile-shift": TileShift, minesweeper: Minesweeper, "2048": Twenty48,
+  solitaire: Solitaire, "word-guess": WordGuess, nonograms: Nonogram, "lights-out": LightsOut, "code-breaker": CodeBreaker,
+} as const;
 
 // Two-player games let you pick your side against the computer. Seat 0 always moves first.
 const SIDES: Record<string, [string, string]> = {

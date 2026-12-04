@@ -54,7 +54,8 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
       return fleet?.some((sh: number[]) => sh.includes(next.last)) ? "capture" : "slide";
     }
     case "flip": return next.side !== prev.side ? "capture" : next.discard?.length > (prev.discard?.length ?? 0) ? "place" : "slide";
-    case "crazy-eights": case "hearts": case "spades": case "gin-rummy": case "word-tiles": return "place";
+    case "crazy-eights": case "hearts": case "spades": case "gin-rummy": case "word-tiles": case "border-flags": case "cribbage": case "hex": case "wall-race": return "place";
+    case "backgammon": return next.dice?.length > (prev.dice?.length ?? 0) ? "dice" : next.bar?.[0] + next.bar?.[1] > prev.bar?.[0] + prev.bar?.[1] ? "capture" : "place";
     case "go-fish": return next.hands[prev.turn]?.length > prev.hands[prev.turn]?.length ? "place" : "slide";
     case "snakes-ladders": return !next.last ? "select" : next.last.to < next.last.land ? "capture" : "place";
     case "last-card": return next.discard?.length > (prev.discard?.length ?? 0) ? "place" : "slide";

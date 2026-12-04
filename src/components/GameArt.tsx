@@ -297,6 +297,108 @@ const ART: Record<string, React.ReactNode> = {
       ))}
     </g>
   ),
+  solitaire: (
+    <g fontFamily="var(--font-geist-sans)" fontWeight="600" textAnchor="middle">
+      {[0, 1, 2, 3].map((c) => (
+        <g key={c} transform={`translate(${46 + c * 18} 24)`}>
+          {[...Array(c + 1)].map((_, k) => <rect key={k} y={k * 5} width="15" height="21" rx="2" fill={k === c ? "#f7f6f2" : "rgb(255 255 255 / 0.08)"} stroke={k === c ? "none" : S} strokeWidth="0.6" />)}
+          <text x="7.5" y={c * 5 + 13} fontSize="8" fill={c % 2 ? "#d23f3c" : "#1f2328"}>{["K", "Q", "J", "10"][c]}</text>
+        </g>
+      ))}
+      <rect x="46" y="62" width="15" height="21" rx="2" fill="none" stroke="#3a9f6f" strokeWidth="0.8" strokeDasharray="2 1.5" />
+    </g>
+  ),
+  "word-guess": (
+    <g transform="translate(50 22)" fontFamily="var(--font-geist-sans)" fontWeight="600" fontSize="7" textAnchor="middle">
+      {["CRANE", "SLOTH", "PLANT"].map((w, r) => [...w].map((ch, c) => {
+        const bg = r === 2 ? "#3a9f6f" : (r === 0 && (c === 2 || c === 3)) || (r === 1 && c === 3) ? (c === 3 ? "#3a9f6f" : "#c18526") : "rgb(255 255 255 / 0.08)";
+        return <g key={`${r}${c}`} transform={`translate(${c * 12.5} ${r * 13})`}><rect width="11" height="11" rx="1.5" fill={bg} /><text x="5.5" y="8" fill="white">{ch}</text></g>;
+      }))}
+      {[0, 1, 2, 3, 4].map((c) => <rect key={c} x={c * 12.5} y="39" width="11" height="11" rx="1.5" fill="none" stroke="rgb(255 255 255 / 0.2)" strokeWidth="0.6" />)}
+    </g>
+  ),
+  nonograms: (
+    <g transform="translate(58 18)">
+      {[[0, 1, 1, 0, 0, 1, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 1, 1, 1, 0], [0, 0, 1, 1, 1, 1, 0, 0], [0, 0, 0, 1, 1, 0, 0, 0]].map((row, r) => row.map((v, c) => (
+        <rect key={`${r}${c}`} x={c * 8} y={r * 8 + 14} width="7.2" height="7.2" rx="0.8" fill={v ? (r === 1 && c === 2 ? "#e5484d" : "rgb(255 255 255 / 0.8)") : "rgb(255 255 255 / 0.06)"} />
+      )))}
+      <g fontFamily="var(--font-geist-mono)" fontSize="4.5" fill="rgb(255 255 255 / 0.5)" textAnchor="end">
+        {["2 2", "8", "8", "6", "4", "2"].map((t, r) => <text key={r} x="-2" y={r * 8 + 19.5}>{t}</text>)}
+      </g>
+    </g>
+  ),
+  "code-breaker": (
+    <g transform="translate(52 20)">
+      {[[0, 3, 1, 4], [2, 3, 5, 1], [2, 3, 4, 0]].map((row, r) => (
+        <g key={r} transform={`translate(0 ${r * 15})`}>
+          {row.map((c, k) => <circle key={k} cx={6 + k * 13} cy="6" r="5" fill={["#e5484d", "#f0a63a", "#f4d03f", "#3a9f6f", "#4b8fe0", "#ece8df"][c]} />)}
+          {[0, 1, 2, 3].map((k) => <circle key={k} cx={58 + (k % 2) * 4.5} cy={3.8 + Math.floor(k / 2) * 4.5} r="1.6" fill={k < r ? "white" : "none"} stroke="rgb(255 255 255 / 0.5)" strokeWidth="0.5" />)}
+        </g>
+      ))}
+      {[0, 1, 2, 3].map((k) => <circle key={k} cx={6 + k * 13} cy="51" r="5" fill="none" stroke={S} strokeWidth="0.7" strokeDasharray="1.5 1.2" />)}
+    </g>
+  ),
+  "lights-out": (
+    <g transform="translate(55 16)">
+      {[...Array(25)].map((_, i) => {
+        const on = [1, 5, 6, 7, 11, 18, 22, 23, 24].includes(i);
+        return <rect key={i} x={(i % 5) * 10.5} y={Math.floor(i / 5) * 10.5 + 4} width="9" height="9" rx="2" fill={on ? "#fcd34d" : "rgb(255 255 255 / 0.06)"} style={on ? { filter: "drop-shadow(0 0 2px rgb(252 211 77 / 0.6))" } : undefined} />;
+      })}
+    </g>
+  ),
+  backgammon: (
+    <g transform="translate(40 18)">
+      <rect width="80" height="64" rx="2" fill="#24503d" stroke="#3b2a1c" strokeWidth="2" />
+      {[...Array(12)].map((_, k) => {
+        const x = k * 6.3 + (k >= 6 ? 4 : 1.5);
+        return <g key={k}><path d={`M${x},1L${x + 3.1},26L${x + 6.2},1Z`} fill={k % 2 ? "#c9a46a" : "#7d3532"} /><path d={`M${x},63L${x + 3.1},38L${x + 6.2},63Z`} fill={k % 2 ? "#7d3532" : "#c9a46a"} /></g>;
+      })}
+      {[[4.6, 59, 1], [4.6, 54, 1], [74, 5, 0], [74, 10, 0], [61, 59, 1], [36, 5, 0]].map(([x, y, l], i) => <circle key={i} cx={x} cy={y} r="2.8" fill={l ? "#ece8df" : "#1f2328"} stroke={l ? "#b6ad9c" : "#596069"} strokeWidth="0.4" />)}
+    </g>
+  ),
+  hex: (
+    <g transform="translate(36 22)">
+      {[...Array(25)].map((_, i) => {
+        const r = Math.floor(i / 5), c = i % 5, x = c * 9 + r * 4.5, y = r * 7.8;
+        const p = [2, 7, 11, 16, 21].includes(i) ? "#e5484d" : [5, 6, 13, 9, 18].includes(i) ? "#4b8fe0" : null;
+        return <path key={i} d={`M${x + 4.5},${y}l3.9,2.25v4.5l-3.9,2.25l-3.9,-2.25v-4.5z`} fill={p ?? "rgb(255 255 255 / 0.07)"} stroke="rgb(255 255 255 / 0.25)" strokeWidth="0.4" />;
+      })}
+    </g>
+  ),
+  "wall-race": (
+    <g transform="translate(50 18)">
+      {[...Array(36)].map((_, i) => <rect key={i} x={(i % 6) * 10.5} y={Math.floor(i / 6) * 10.5} width="8.5" height="8.5" rx="1.2" fill={F} />)}
+      <rect x="10.5" y="40" width="19" height="2" rx="0.6" fill="#c9a46a" />
+      <rect x="40" y="10.5" width="2" height="19" rx="0.6" fill="#c9a46a" />
+      <rect x="21" y="19" width="19" height="2" rx="0.6" fill="#c9a46a" />
+      <circle cx="25.5" cy="56" r="3.4" fill="#f0a63a" />
+      <circle cx="36" cy="4.25" r="3.4" fill="#4b8fe0" />
+    </g>
+  ),
+  "border-flags": (
+    <g transform="translate(36 20)" fontFamily="var(--font-geist-sans)" fontWeight="600" fontSize="6" textAnchor="middle">
+      {[0, 1, 2, 3, 4].map((f) => (
+        <g key={f} transform={`translate(${f * 18} 0)`}>
+          {[0, 1, 2].map((k) => { const c = ["#e5484d", "#3a9f6f", "#4b8fe0", "#f0a63a", "#2fb5b5"][(f + (k === 2 ? 1 : 0)) % 5]; return f < 4 || k < 2 ? <g key={k} transform={`translate(1 ${k * 8})`}><rect width="14" height="7" rx="1" fill="#1b1f24" stroke={c} strokeWidth="0.7" /><text x="7" y="5.3" fill={c}>{f + k + 3}</text></g> : null; })}
+          <path d={`M4 28v8`} stroke={S} strokeWidth="0.7" /><path d="M4.4 28.3h7l-1.8 2 1.8 2h-7z" fill={f === 1 ? "#3a9f6f" : f === 3 ? "#e5484d" : S} />
+          {[0, 1].map((k) => <rect key={k} x="1" y={40 + k * 8} width="14" height="7" rx="1" fill="rgb(255 255 255 / 0.08)" stroke="rgb(255 255 255 / 0.3)" strokeWidth="0.5" />)}
+        </g>
+      ))}
+    </g>
+  ),
+  cribbage: (
+    <g>
+      <rect x="34" y="58" width="92" height="20" rx="3" fill="#7a5a2e" />
+      {[0, 1].map((r) => [...Array(20)].map((_, k) => <circle key={`${r}${k}`} cx={40 + k * 4.2} cy={64 + r * 8} r="0.9" fill="#3b2a1c" />))}
+      <circle cx={40 + 12 * 4.2} cy="64" r="1.6" fill="#4b8fe0" /><circle cx={40 + 7 * 4.2} cy="72" r="1.6" fill="#e9a93c" />
+      {[2, 1, 0].map((st, k) => (
+        <g key={k} transform={`translate(${58 + k * 13} ${18 + Math.abs(k - 1) * 3}) rotate(${(k - 1) * 10} 8 11)`}>
+          <rect width="16" height="23" rx="2" fill="#f7f6f2" />
+          <text x="8" y="14" fontSize="9" fontWeight="600" textAnchor="middle" fill={st ? "#d23f3c" : "#1f2328"}>{["5", "J", "5"][k]}</text>
+        </g>
+      ))}
+    </g>
+  ),
   sudoku: (
     <g transform="translate(50 20)" fontFamily="var(--font-geist-mono)" fontSize="6.5" textAnchor="middle">
       <rect width="60" height="60" fill="none" stroke={S} strokeWidth="0.75" />
