@@ -11,6 +11,7 @@ import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { loadProfile, saveProfile } from "@/lib/profile";
 import { every } from "@/lib/ticker";
+import { Mesh } from "@/lib/mesh";
 import { loadSeat, saveSeat } from "@/lib/room";
 import { play } from "@/lib/sound";
 import { hashSeed } from "@/lib/rng";
@@ -22,7 +23,7 @@ type MoveRow = { idx: number; seat: number; data: unknown };
 const POLL_MS = 1000;
 /** Games where you line up a shot: the shooter streams their aim and everyone else watches it close to live. */
 const LIVE = new Set(["carrom", "mini-golf", "stones", "bowling", "darts", "archery"]);
-const AIM_MS = 160, WATCH_MS = 250;
+const AIM_MS = 160, WATCH_MS = 250, DIRECT_MS = 33;
 
 export function RoomFromUrl() {
   const { code } = useParams<{ code: string }>();
@@ -52,6 +53,13 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   const [chat, setChat] = useState<ChatRow[]>([]);
   const chatRef = useRef(-1);
   const seatRef = useRef<number | null>(null);
+  // Hybrid: direct links to the other members (see lib/mesh). Handshakes ride along with each poll.
+  const meshRef = useRef<Mesh | null>(null);
+  const sigRef = useRef(0);
+  const tokenRef = useRef<string | null>(null);
+  const pollRef = useRef<() => void>(() => {});
+  const [direct, setDirect] = useState<Set<number>>(new Set());
+  const [directAim, setDirectAim] = useState<{ from: number; idx: number; data: unknown } | null>(null);
   const [unseen, setUnseen] = useState(0);
   const prevMembers = useRef<string[] | null>(null);
 
@@ -88,9 +96,15 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
 
   const poll = useCallback(async () => {
     const since = movesRef.current.length ? movesRef.current[movesRef.current.length - 1].idx : -1;
-    const r = await fetch(`/api/rooms/${code}?since=${since}&chat=${chatRef.current}`, { cache: "no-store" });
+    const t = tokenRef.current ? `&t=${tokenRef.current}&sig=${sigRef.current}` : "";
+    const r = await fetch(`/api/rooms/${code}?since=${since}&chat=${chatRef.current}${t}`, { cache: "no-store" });
     const j = await r.json();
     if (!r.ok) return setError(j.error);
+    for (const sg of (j.signals ?? []) as { id: number; from: number; body: string }[]) {
+      sigRef.current = Math.max(sigRef.current, sg.id);
+      meshRef.current?.receive(sg.from, sg.body);
+    }
+    meshRef.current?.sync(j.room.members.length);
     if (j.room.match !== matchRef.current) {
       // New match started: refetch the full move list.
       matchRef.current = j.room.match;
@@ -184,6 +198,22 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     return moves.reduce((s, m) => g.game.apply(s, m.data), g.game.init(seats, hashSeed(`${code}:${matchNo}`)));
   }, [g, seats, matchNo, moves, code]);
 
+  useEffect(() => { pollRef.current = poll; }, [poll]);
+  useEffect(() => {
+    tokenRef.current = token;
+    if (!token || seat === null) return;
+    const m = new Mesh(seat,
+      (to, body) => { fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "signal", token, to, body }) }).catch(() => {}); },
+      (from, msg) => {
+        const x = msg as { aim?: { idx: number; data: unknown }; moved?: boolean };
+        if (x.moved) pollRef.current(); // they just moved: fetch it now rather than at the next poll
+        if (x.aim) setDirectAim({ from, idx: x.aim.idx, data: x.aim.data });
+      },
+      () => setDirect(m.direct));
+    meshRef.current = m;
+    return () => { m.close(); meshRef.current = null; setDirect(new Set()); };
+  }, [token, seat, code]);
+
   const send = async (data: unknown) => {
     if (!room) return;
     const idx = movesRef.current.length;
@@ -191,7 +221,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     movesRef.current = [...movesRef.current, optimistic];
     setMoves(movesRef.current);
     const r = await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "move", token, match: room.match, idx, data }) });
-    if (!r.ok) {
+    if (r.ok) meshRef.current?.broadcast({ moved: true });
+    else {
       // Someone else moved first or the match changed: resync.
       movesRef.current = movesRef.current.filter((m) => m !== optimistic);
       setMoves(movesRef.current);
@@ -200,11 +231,14 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   };
 
   // Live aim. Sending: the latest aim goes out at most every AIM_MS (a trailing send, so the last position always lands).
-  const aimOut = useRef<{ data: unknown; timer: ReturnType<typeof setTimeout> | null }>({ data: null, timer: null });
+  // Linked members get it directly about 30 times a second; the server copy only goes out while someone isn't linked.
+  const aimOut = useRef<{ data: unknown; timer: ReturnType<typeof setTimeout> | null; fast: ReturnType<typeof setTimeout> | null }>({ data: null, timer: null, fast: null });
   const sendAim = useCallback((data: unknown) => {
     const o = aimOut.current;
     o.data = data;
-    if (o.timer || !room) return;
+    if (!room) return;
+    if (!o.fast) o.fast = setTimeout(() => { o.fast = null; meshRef.current?.broadcast({ aim: { idx: movesRef.current.length, data: o.data } }); }, DIRECT_MS);
+    if (o.timer || (meshRef.current?.direct.size ?? 0) >= room.members.length - 1) return;
     o.timer = setTimeout(() => {
       o.timer = null;
       fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "aim", token, match: room.match, idx: movesRef.current.length, data: o.data }) }).catch(() => {});
@@ -215,8 +249,11 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   const turnSeat = g && state ? g.game.current(state) : -1;
   const watching = !!g && !!state && !!room?.game && LIVE.has(room.game) && !g.game.outcome(state) && turnSeat !== (room?.lineup.indexOf(seat ?? -1) ?? -1);
   const lineupKey = room?.lineup.join(",");
+  const shooter = room && turnSeat >= 0 ? room.lineup[turnSeat] : -1;
+  const shooterDirect = direct.has(shooter);
+  const liveAim = watching && shooterDirect && directAim && directAim.from === shooter && directAim.idx === moves.length ? directAim.data : null;
   useEffect(() => {
-    if (!watching) return;
+    if (!watching || shooterDirect) return;
     let live = true;
     const lineup = (lineupKey ?? "").split(",").map(Number);
     const look = async () => {
@@ -229,7 +266,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     look();
     const stop = every(WATCH_MS, look);
     return () => { live = false; stop(); setPeerAim(null); };
-  }, [watching, turnSeat, lineupKey, code, moves.length]);
+  }, [watching, shooterDirect, turnSeat, lineupKey, code, moves.length]);
 
   const link = typeof window !== "undefined" ? `${location.origin}/room/${code}` : "";
   const share = async () => {
@@ -272,7 +309,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           <GameStage inline title={meta.name} rules={{ id: meta.id, name: meta.name }}>
             <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [mySeat] : []}
               names={room.lineup.map((i) => room.members[i])} onMove={send}
-              onAim={room.game && LIVE.has(room.game) ? sendAim : undefined} peerAim={peerAim}
+              onAim={room.game && LIVE.has(room.game) ? sendAim : undefined} peerAim={liveAim ?? peerAim}
               onRematch={isHost ? () => start(room.game!, room.lineup) : undefined} rematchHint="Waiting for the host…" />
           </GameStage>
         ) : (
@@ -320,6 +357,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
                   </>
                 )}
                 <span className="ml-auto flex items-center gap-2 text-xs text-faint">
+                  {direct.has(i) && <span title="Connected directly: live aim, instant moves" className="text-emerald-400/80 flex"><Icon name="bolt" size={14} fill /></span>}
                   {room.game && !room.lineup.includes(i) && <span className="flex items-center gap-1"><Icon name="visibility" size={14} />watching</span>}
                   {isHost && room.members.length > 2 && (
                     <button onClick={() => setBenched((b) => (b.includes(i) ? b.filter((x) => x !== i) : [...b, i]))} aria-pressed={!benched.includes(i)}

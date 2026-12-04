@@ -6,6 +6,8 @@
 export type Channel = { send: (msg: unknown) => void; close: () => void };
 
 const CONFIG: RTCConfiguration = { iceServers: [] };
+/** Online rooms: free public STUN servers let two devices behind home routers find a direct path. No relay. */
+export const ONLINE: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }] };
 
 async function pack(desc: RTCSessionDescriptionInit): Promise<string> {
   const json = new TextEncoder().encode(JSON.stringify({ t: desc.type, s: desc.sdp }));
@@ -47,8 +49,8 @@ function wire(pc: RTCPeerConnection, dc: RTCDataChannel, onMessage: (m: unknown)
 type Handlers = { onMessage: (m: unknown) => void; onOpen: () => void; onClose: () => void };
 
 /** Host side, one per guest: makes the invite code, then finishes with the guest's reply code. */
-export async function invite(h: Handlers) {
-  const pc = new RTCPeerConnection(CONFIG);
+export async function invite(h: Handlers, config: RTCConfiguration = CONFIG) {
+  const pc = new RTCPeerConnection(config);
   const dc = pc.createDataChannel("game", { ordered: true });
   const channel = wire(pc, dc, h.onMessage, h.onOpen, h.onClose);
   await pc.setLocalDescription(await pc.createOffer());
@@ -61,8 +63,8 @@ export async function invite(h: Handlers) {
 }
 
 /** Guest side: takes the host's invite code and returns the reply code to show the host. */
-export async function answer(inviteCode: string, h: Handlers) {
-  const pc = new RTCPeerConnection(CONFIG);
+export async function answer(inviteCode: string, h: Handlers, config: RTCConfiguration = CONFIG) {
+  const pc = new RTCPeerConnection(config);
   let channel: Channel | null = null;
   const ready = new Promise<Channel>((resolve) => {
     pc.ondatachannel = (e) => { channel = wire(pc, e.channel, h.onMessage, h.onOpen, h.onClose); resolve(channel); };

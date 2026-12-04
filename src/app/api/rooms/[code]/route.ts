@@ -26,7 +26,13 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
   // Live aim, fresh within the last few seconds. `?aim=1` asks for nothing else (the fast poll while watching a shot).
   const fresh = room.aim && room.aim_at && Date.now() - new Date(room.aim_at).getTime() < 4000 && room.aim.match === room.match ? room.aim : null;
   if (new URL(req.url).searchParams.get("aim")) return Response.json({ aim: fresh });
-  const since = Number(new URL(req.url).searchParams.get("since") ?? -1);
+  const url = new URL(req.url);
+  // Handshakes addressed to the caller (identified by their seat token), after the last one they've seen.
+  const me = room.members.findIndex((m) => m.token === url.searchParams.get("t"));
+  const sigAfter = Number(url.searchParams.get("sig") ?? 0);
+  const signals = me < 0 ? [] : (await q`SELECT id, from_seat, body FROM signals WHERE code = ${room.code} AND to_seat = ${me} AND id > ${sigAfter} AND at > now() - interval '25 seconds' ORDER BY id`)
+    .map((s) => ({ id: Number(s.id), from: s.from_seat as number, body: s.body as string }));
+  const since = Number(url.searchParams.get("since") ?? -1);
   const moves = await q`SELECT idx, seat, data FROM moves WHERE code = ${room.code} AND match = ${room.match} AND idx > ${since} ORDER BY idx`;
   // Chat: everything after the last id the client has seen; on first load, the latest 50.
   const after = Number(new URL(req.url).searchParams.get("chat") ?? -1);
@@ -35,10 +41,10 @@ export async function GET(req: Request, ctx: RouteContext<"/api/rooms/[code]">) 
     : await q`SELECT id, seat, kind, body, target FROM chat WHERE code = ${room.code} AND id > ${after} ORDER BY id`;
   // Someone still has the room open: keep it alive (at most one write every 5 minutes).
   await q`UPDATE rooms SET updated_at = now() WHERE code = ${room.code} AND updated_at < now() - interval '5 minutes'`;
-  return Response.json({ room: publicRoom(room), moves, chat: chat.map((m) => ({ ...m, id: Number(m.id) })), aim: fresh });
+  return Response.json({ room: publicRoom(room), moves, chat: chat.map((m) => ({ ...m, id: Number(m.id) })), aim: fresh, signals });
 }
 
-/** Actions: join | rename | move | aim | start | chat | poke */
+/** Actions: join | rename | move | aim | signal | start | chat | poke */
 export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   const { code } = await ctx.params;
   const body = await req.json().catch(() => ({}));
@@ -75,6 +81,15 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
     const lineup = [...new Set((picked as unknown[]).map(Number))].filter((i: number) => Number.isInteger(i) && i >= 0 && i < room.members.length) as number[];
     if (lineup.length < 2) return Response.json({ error: "Pick at least two players" }, { status: 400 });
     await q`UPDATE rooms SET game = ${String(body.game)}, seats = ${lineup.length}, lineup = ${JSON.stringify(lineup)}, match = match + 1, updated_at = now() WHERE code = ${room.code}`;
+    return Response.json({ ok: true });
+  }
+
+  if (body.action === "signal") {
+    const to = Number(body.to), text = String(body.body ?? "");
+    if (seat < 0 || !Number.isInteger(to) || to < 0 || to >= room.members.length || to === seat) return Response.json({ error: "Bad signal" }, { status: 400 });
+    if (text.length > 12000) return Response.json({ error: "Too big" }, { status: 400 });
+    await q`DELETE FROM signals WHERE at < now() - interval '5 minutes'`;
+    await q`INSERT INTO signals (code, from_seat, to_seat, body) VALUES (${room.code}, ${seat}, ${to}, ${text})`;
     return Response.json({ ok: true });
   }
 

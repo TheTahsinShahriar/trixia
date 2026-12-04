@@ -43,6 +43,16 @@ export async function db() {
     await q`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS aim jsonb`;
     await q`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS aim_at timestamptz`;
     await q`CREATE INDEX IF NOT EXISTS chat_code_id ON chat (code, id)`;
+    // Direct-connection handshakes between room members (WebRTC offers and answers), read once and kept briefly.
+    await q`CREATE TABLE IF NOT EXISTS signals (
+      id bigserial PRIMARY KEY,
+      code text NOT NULL,
+      from_seat int NOT NULL,
+      to_seat int NOT NULL,
+      body text NOT NULL,
+      at timestamptz NOT NULL DEFAULT now()
+    )`;
+    await q`CREATE INDEX IF NOT EXISTS signals_to ON signals (code, to_seat, id)`;
   })().catch((e) => { ready = null; throw e; });
   await ready;
   return q;
