@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import classicDeck from "../../public/cards/last-card/classic/deck.json";
 import mercilessDeck from "../../public/cards/last-card/merciless/deck.json";
 import allwildDeck from "../../public/cards/last-card/allwild/deck.json";
@@ -25,8 +25,10 @@ type S = {
   penalty: number; stackMin: number; drew: number | null;
   out: boolean[]; winner: number | null; log: string;
   flip?: FlipState;
+  /** Merciless colour roulette: the player who must name a colour, then draw until it turns up. */
+  roulette?: number | null;
 };
-type M = { setup: Mode } | FlipMove | { play: number; color?: number } | { draw: true } | { pass: true };
+type M = { setup: Mode } | FlipMove | { play: number; color?: number; target?: number } | { draw: true } | { pass: true } | { roulette: number };
 
 const OUT_AT = 25;
 const DRAW: Partial<Record<string, number>> = { "+2": 2, "+4": 4, "w+4": 4, "wr+4": 4, "w+6": 6, "w+10": 10 };
@@ -81,7 +83,7 @@ function next(s: S, from: number, steps = 1): number {
 const alive = (s: S) => s.out.filter((o) => !o).length;
 
 export function playable(s: S, id: number): boolean {
-  if (s.mode === null || s.winner !== null) return false;
+  if (s.mode === null || s.winner !== null || s.roulette != null) return false;
   const card = cardOf(s, id);
   if (s.drew !== null && id !== s.drew) return false;
   if (s.penalty > 0) return drawOf(card.k) >= s.stackMin;
@@ -157,6 +159,20 @@ export const game: TurnGame<S, M> = {
     const s = clone(prev);
     const me = s.turn;
 
+    // Colour roulette: the victim names a colour and draws until it turns up, then loses their turn.
+    if ((s.roulette != null) !== ("roulette" in m)) return prev;
+    if ("roulette" in m) {
+      if (s.roulette !== me) return prev;
+      s.color = Math.max(0, Math.min(3, m.roulette));
+      let got: number[], n = 0;
+      do { got = drawCards(s, me, 1); n += got.length; } while (got.length && cardOf(s, got[0]).c !== s.color);
+      s.roulette = null;
+      s.log = `Player ${me + 1} named ${COLOR_NAMES[s.color].toLowerCase()} and drew ${n}`;
+      mercy(s);
+      if (s.winner === null) s.turn = next(s, me);
+      return s;
+    }
+
     if ("pass" in m) {
       if (s.drew === null) return prev;
       s.drew = null; s.turn = next(s, me); s.log = `Player ${me + 1} passed`;
@@ -205,15 +221,25 @@ export const game: TurnGame<S, M> = {
       s.hands[me] = s.hands[me].filter((id) => !same.includes(id));
       s.discard = [...s.discard.slice(0, -1), ...same, m.play];
     } else if (card.k === "roulette") {
-      const victim = next(s, me);
-      let got: number[];
-      do got = drawCards(s, victim, 1); while (got.length && cardOf(s, got[0]).c !== s.color);
-      steps = 2;
+      // The next player names the colour (a separate move), so hand them the turn.
+      if (s.hands[me].length) { s.roulette = next(s, me); s.turn = s.roulette; mercy(s); return s; }
     } else if (dn) {
       if (s.mode !== "merciless") { drawCards(s, next(s, me), dn); steps = 2; }
       else { s.penalty += dn; s.stackMin = dn; }
     }
     if (!s.hands[me].length) { s.winner = me; return s; }
+    // Merciless 7–0 rule: a 7 swaps your hand with a player you pick; a 0 passes every hand along in the direction of play.
+    if (s.mode === "merciless" && card.k === 7) {
+      const others = s.hands.map((_, p) => p).filter((p) => p !== me && !s.out[p]);
+      const want = (m as { target?: number }).target ?? -1;
+      const t = others.includes(want) ? want : others.reduce((a, b) => (s.hands[b].length < s.hands[a].length ? b : a));
+      [s.hands[me], s.hands[t]] = [s.hands[t], s.hands[me]];
+      s.log = `Player ${me + 1} swapped hands with Player ${t + 1}`;
+    } else if (s.mode === "merciless" && card.k === 0) {
+      const before = s.hands.map((h) => h);
+      s.hands.forEach((_, p) => { if (!s.out[p]) s.hands[next(s, p)] = before[p]; });
+      s.log = `Player ${me + 1} played a 0: everyone passed their hand on`;
+    }
     mercy(s);
     if (s.winner !== null) return s;
     s.turn = steps === 0 ? me : next(s, me, steps);
@@ -224,6 +250,11 @@ export const game: TurnGame<S, M> = {
     if (s.mode === null) return { setup: (["classic", "merciless", "allwild", "flip"] as const)[Math.floor(Math.random() * 4)] };
     if (s.mode === "flip") return flipMode.game.ai(s.flip!);
     const hand = s.hands[s.turn];
+    if (s.roulette != null) {
+      // Name the colour you hold most of, so whatever you draw is likely useful.
+      const c = [0, 1, 2, 3].map((k) => hand.filter((id) => cardOf(s, id).c === k).length);
+      return { roulette: c.indexOf(Math.max(...c)) };
+    }
     const ok = hand.filter((id) => playable(s, id));
     if (!ok.length) return s.drew !== null ? { pass: true } : { draw: true };
     const counts = [0, 1, 2, 3].map((c) => hand.filter((id) => cardOf(s, id).c === c).length);
@@ -239,7 +270,9 @@ export const game: TurnGame<S, M> = {
       return v;
     };
     const pick = ok.reduce((a, b) => (score(b) > score(a) ? b : a));
-    return { play: pick, color: best };
+    // A 7 swaps with whoever holds the fewest cards.
+    const target = s.hands.map((_, p) => p).filter((p) => p !== s.turn && !s.out[p]).reduce((a, b) => (a < 0 || s.hands[b].length < s.hands[a].length ? b : a), -1 as number);
+    return { play: pick, color: best, ...(target >= 0 ? { target } : {}) };
   },
   aiDelay: (s) => (s.mode === "flip" ? flipMode.game.aiDelay?.(s.flip!) ?? 900 : 900),
 };
@@ -273,6 +306,53 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
   return <span className={small ? "text-[calc(var(--cw)*0.16)] font-bold leading-none" : "text-[calc(var(--cw)*0.38)] font-bold tracking-tight leading-none"}>{txt}</span>;
 }
 
+const GOLD = "#d9a441";
+/** The card back: deep charcoal, a fine gold frame, a guilloché rosette and the Trixia mark in a medallion. */
+function CardBack() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden>
+      <defs>
+        <radialGradient id={`bg${id}`} cx="50%" cy="50%" r="75%">
+          <stop offset="0" stopColor="#262b33" /><stop offset="0.6" stopColor="#181b20" /><stop offset="1" stopColor="#0e1013" />
+        </radialGradient>
+        <pattern id={`hatch${id}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <path d="M0 0V3" stroke="white" strokeWidth="0.35" opacity="0.05" />
+        </pattern>
+        <radialGradient id={`glow${id}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor={GOLD} stopOpacity="0.22" /><stop offset="1" stopColor={GOLD} stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="100" height="140" fill={`url(#bg${id})`} />
+      <rect width="100" height="140" fill={`url(#hatch${id})`} />
+      {/* Double frame with diamond corners. */}
+      <rect x="4" y="4" width="92" height="132" rx="5" fill="none" stroke={GOLD} strokeOpacity="0.6" strokeWidth="0.6" />
+      <rect x="6.6" y="6.6" width="86.8" height="126.8" rx="3.4" fill="none" stroke={GOLD} strokeOpacity="0.28" strokeWidth="0.3" />
+      {[[6.6, 6.6], [93.4, 6.6], [6.6, 133.4], [93.4, 133.4]].map(([x, y], i) => (
+        <rect key={i} x={x - 1.3} y={y - 1.3} width="2.6" height="2.6" transform={`rotate(45 ${x} ${y})`} fill={GOLD} opacity="0.85" />
+      ))}
+      {/* Guilloché rosette behind the medallion. */}
+      <circle cx="50" cy="70" r="40" fill={`url(#glow${id})`} />
+      <g fill="none" stroke={GOLD} strokeWidth="0.22" opacity="0.32">
+        {[...Array(12)].map((_, i) => <ellipse key={i} cx="50" cy="70" rx="36" ry="13" transform={`rotate(${i * 15} 50 70)`} />)}
+      </g>
+      <g fill="none" stroke={GOLD} strokeWidth="0.18" opacity="0.18">
+        {[...Array(24)].map((_, i) => <ellipse key={i} cx="50" cy="70" rx="24" ry="7" transform={`rotate(${i * 7.5} 50 70)`} />)}
+      </g>
+      {/* Medallion with the Trixia mark. */}
+      <circle cx="50" cy="70" r="17.5" fill="#121418" stroke={GOLD} strokeWidth="0.7" />
+      <circle cx="50" cy="70" r="15.4" fill="none" stroke={GOLD} strokeOpacity="0.4" strokeWidth="0.3" strokeDasharray="0.7 0.9" />
+      <g transform="translate(43.6 58.6) scale(0.533)">
+        <rect x="2" y="2" width="9" height="9" rx="2" fill="#ece6d6" />
+        <rect x="13" y="2" width="9" height="9" rx="4.5" fill="none" stroke="#ece6d6" strokeWidth="2" />
+        <rect x="2" y="13" width="9" height="9" rx="4.5" fill="none" stroke="#ece6d6" strokeWidth="2" />
+        <rect x="13" y="13" width="9" height="9" rx="2" fill="#3b82f6" />
+      </g>
+      <text x="50" y="80.2" textAnchor="middle" fontFamily="var(--font-geist-sans), sans-serif" fontWeight="600" fontSize="4" letterSpacing="1.4" fill="#ece6d6">TRIXIA</text>
+    </svg>
+  );
+}
+
 export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
   const base = "relative w-[var(--cw)] aspect-[var(--ca,5/7)] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";
   const mode = useContext(ArtDeck);
@@ -291,10 +371,7 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
     );
   }
   if (!card) return (
-    <div className={`${base} bg-[#1f2328] border-2 border-white/90 flex items-center justify-center ${className}`} style={style}>
-      <div className="absolute inset-[5px] rounded-[6px] bg-[repeating-linear-gradient(45deg,#2b3138_0_4px,#252a30_4px_8px)]" />
-      <span className="relative text-[calc(var(--cw)*0.15)] font-semibold text-white/80 tracking-tight">Trixia</span>
-    </div>
+    <div className={`${base} overflow-hidden ${className}`} style={style}><CardBack /></div>
   );
   const wild = card.c === -1;
   // A plain element unless it can be clicked, so cards can sit inside other buttons.
@@ -342,6 +419,7 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
 
 export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [choosing, setChoosing] = useState<number | null>(null);
+  const [swapping, setSwapping] = useState<number | null>(null); // a 7 waiting for who to swap with
   const [revealed, setRevealed] = useState<number | null>(null);
   // Cards new in your hand since the last render (drawn or dealt), for the draw animation.
   const [seen, setSeen] = useState<{ viewer: number; key: string; fresh: number[] }>({ viewer: -1, key: "", fresh: [] });
@@ -364,7 +442,9 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
   const fresh = seen.fresh;
 
   const playCard = (id: number) => {
-    if (cardOf(s, id).c === -1 && s.mode !== "allwild") setChoosing(id);
+    const others = [...Array(s.players).keys()].filter((p) => p !== viewer && !s.out[p]);
+    if (cardOf(s, id).c === -1 && s.mode !== "allwild" && cardOf(s, id).k !== "roulette") setChoosing(id);
+    else if (s.mode === "merciless" && cardOf(s, id).k === 7 && others.length > 1 && hand.length > 1) setSwapping(id);
     else onMove({ play: id });
   };
 
@@ -442,6 +522,36 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
         </div>
       )}
 
+      {/* Colour roulette: you were hit, so you name the colour you'll draw until. */}
+      {myTurn && s.roulette === viewer && !hidden && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] fade-up">
+          <div className="rounded-xl border border-line-strong bg-surface p-5 flex flex-col items-center gap-4 max-w-xs text-center">
+            <div className="font-medium">Colour roulette</div>
+            <p className="text-sm text-muted">Name a colour. You&apos;ll draw until it turns up, then miss your turn.</p>
+            <div className="grid grid-cols-2 gap-3">
+              {CARD_COLORS.map((c, i) => (
+                <button key={c} onClick={() => onMove({ roulette: i })} aria-label={COLOR_NAMES[i]}
+                  className="w-16 h-16 rounded-xl border-2 border-white/80 hover:scale-105 transition-transform" style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {swapping !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] fade-up" onClick={() => setSwapping(null)}>
+          <div className="rounded-xl border border-line-strong bg-surface p-5 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
+            <div className="font-medium">Swap hands with…</div>
+            <div className="flex flex-col gap-2 w-56">
+              {[...Array(s.players).keys()].filter((p) => p !== viewer && !s.out[p]).map((p) => (
+                <button key={p} onClick={() => { onMove({ play: swapping, target: p }); setSwapping(null); }}
+                  className="h-11 px-4 rounded-lg border border-line hover:border-line-strong hover:bg-white/5 flex items-center justify-between">
+                  <span>{nameOf(p)}</span><span className="text-sm text-muted tabular-nums">{s.hands[p].length} cards</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {choosing !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/60 backdrop-blur-[3px] fade-up" onClick={() => setChoosing(null)}>
           <div className="rounded-xl border border-line-strong bg-surface p-5 flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
