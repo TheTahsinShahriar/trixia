@@ -80,15 +80,17 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const over = state.end >= ENDS;
   const end = Math.min(state.end, ENDS - 1);
-  const seen = useRef(state.last);
+  const lastKey = JSON.stringify(state.last);
+  const seen = useRef(lastKey);
   useEffect(() => {
-    if (!state.last || state.last === seen.current) return;
-    seen.current = state.last;
-    const a = state.last.arrow;
+    const l = JSON.parse(lastKey) as S["last"];
+    if (!l || lastKey === seen.current) return;
+    seen.current = lastKey;
+    const a = l.arrow;
     setFlash(a.score === 0 ? "Miss" : a.x10 ? "X · 10" : `${a.score}`);
     const t = setTimeout(() => setFlash(""), 1100);
     return () => clearTimeout(t);
-  }, [state.last]);
+  }, [lastKey]);
 
   const { aim, handlers } = useHoldAim({
     enabled: !disabled && !over, sway: 5, steady: 1.4,

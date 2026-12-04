@@ -170,7 +170,8 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   const [drag, setDrag] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
   const [note, setNote] = useState("");
   const [vertical, setVertical] = useState(false);
-  const seen = useRef(state.last);
+  const lastKey = JSON.stringify(state.last);
+  const seen = useRef(lastKey);
   const colorOf = (p: number) => colors?.[p] ?? SEAT_COLORS[p % 4];
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const over = state.frame >= FRAMES;
@@ -185,9 +186,9 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   }, []);
 
   useEffect(() => {
-    const l = state.last;
-    if (!l || l === seen.current) return;
-    seen.current = l;
+    const l = JSON.parse(lastKey) as Last | null;
+    if (!l || lastKey === seen.current) return;
+    seen.current = lastKey;
     const { frames, gutter } = bowl(l.standing, l.shot, true);
     let raf = 0;
     const t0 = performance.now();
@@ -205,7 +206,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [state.last]);
+  }, [lastKey]);
 
   // Client pixels to lane units, whichever way the lane is drawn.
   const toLane = (cx: number, cy: number) => {

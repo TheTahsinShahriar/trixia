@@ -272,12 +272,15 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
   const mode = modeOf(state);
 
   // Play back the most recent shot whenever a new state arrives (yours, the computer's or a friend's).
+  // Everything the replay needs, as text: a fresh but identical state from a room poll never restarts it.
+  const shotKey = JSON.stringify({ mode: state.mode, before: state.before, shot: state.lastShot, shooter: state.shooter, score: state.score, turn: state.turn });
   useEffect(() => {
+    const state = JSON.parse(shotKey) as { mode: S["mode"]; before: S["before"]; shot: S["lastShot"]; shooter: number; score: S["score"]; turn: number };
     if (state.mode === null) return;
-    const key = JSON.stringify(state.lastShot) + JSON.stringify(state.score) + state.turn;
-    if (!state.before || !state.lastShot || key === prevKey.current) { prevKey.current = key; return; }
+    const key = JSON.stringify(state.shot) + JSON.stringify(state.score) + state.turn;
+    if (!state.before || !state.shot || key === prevKey.current) { prevKey.current = key; return; }
     prevKey.current = key;
-    const { frames } = simulate(state.before, state.shooter, state.lastShot, true);
+    const { frames } = simulate(state.before, state.shooter, state.shot, true);
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
@@ -288,7 +291,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); setFrame(null); };
-  }, [state]);
+  }, [shotKey]);
 
   const busy = disabled || frame !== null;
   const clampX = (x: number) => Math.max(BASE_MIN, Math.min(BASE_MAX, x));

@@ -108,14 +108,16 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   const colorOf = (p: number) => colors?.[p] ?? SEAT_COLORS[p % 4];
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const over = state.round >= ROUNDS;
-  const seen = useRef(state.last);
+  const lastKey = JSON.stringify(state.last);
+  const seen = useRef(lastKey);
   useEffect(() => {
-    if (!state.last || state.last === seen.current) return;
-    seen.current = state.last;
-    setFlash(state.last.hit.label === "Miss" ? "Miss" : `${state.last.hit.label} · ${state.last.hit.score}`);
+    const l = JSON.parse(lastKey) as S["last"];
+    if (!l || lastKey === seen.current) return;
+    seen.current = lastKey;
+    setFlash(l.hit.label === "Miss" ? "Miss" : `${l.hit.label} · ${l.hit.score}`);
     const t = setTimeout(() => setFlash(""), 1100);
     return () => clearTimeout(t);
-  }, [state.last]);
+  }, [lastKey]);
 
   const { aim, handlers } = useHoldAim({
     enabled: !disabled && !over,

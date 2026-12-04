@@ -129,15 +129,16 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   const [frame, setFrame] = useState<Stone[] | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
   const [note, setNote] = useState("");
-  const seen = useRef<Last | null>(state.last);
+  const lastKey = JSON.stringify(state.last);
+  const seen = useRef(lastKey);
   const colorOf = (p: number) => colors?.[p] ?? SEAT_COLORS[p === 0 ? 0 : 3];
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const over = state.end >= ENDS;
 
   useEffect(() => {
-    const l = state.last;
-    if (!l || JSON.stringify(l) === JSON.stringify(seen.current)) return;
-    seen.current = l;
+    const l = JSON.parse(lastKey) as Last | null;
+    if (!l || lastKey === seen.current) return;
+    seen.current = lastKey;
     const { frames } = slide(l.before, l.who, l.shot, true);
     let raf = 0;
     const t0 = performance.now();
@@ -154,7 +155,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.last]);
+  }, [lastKey]);
 
   const busy = disabled || !!frame || over;
   const aim = useMemo(() => {

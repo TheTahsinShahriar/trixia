@@ -173,10 +173,13 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   }, [room, seat, initialGame, start]);
 
   const g = room?.game ? VERSUS[room.game] : null;
+  // Rebuilt only when a move arrives or a match starts, not on every poll: the room object is new each second, and
+  // a new state each second would restart shot replays (Carrom, Minigolf…) for whoever is watching.
+  const seats = room?.seats, matchNo = room?.match;
   const state = useMemo(() => {
-    if (!g || !room) return null;
-    return moves.reduce((s, m) => g.game.apply(s, m.data), g.game.init(room.seats, hashSeed(`${code}:${room.match}`)));
-  }, [g, room, moves, code]);
+    if (!g || seats === undefined || matchNo === undefined) return null;
+    return moves.reduce((s, m) => g.game.apply(s, m.data), g.game.init(seats, hashSeed(`${code}:${matchNo}`)));
+  }, [g, seats, matchNo, moves, code]);
 
   const send = async (data: unknown) => {
     if (!room) return;

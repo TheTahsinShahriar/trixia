@@ -270,7 +270,9 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   const [anim, setAnim] = useState<{ hole: number; who: number; at: [number, number] } | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x: number; y: number } | null>(null);
   const [note, setNote] = useState("");
-  const seen = useRef<Last | null>(state.last);
+  // Replays key on the shot itself (as text), so a fresh but identical state from a room poll never restarts one.
+  const lastKey = JSON.stringify(state.last);
+  const seen = useRef(lastKey);
   const colorOf = (p: number) => colors?.[p] ?? SEAT_COLORS[p % 4];
   const nameOf = (p: number) => names?.[p] ?? `Player ${p + 1}`;
   const HOLES_ = holesOf(state);
@@ -280,9 +282,9 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
 
   // Play back each new shot.
   useEffect(() => {
-    const l = state.last;
-    if (!l || l === seen.current || JSON.stringify(l) === JSON.stringify(seen.current)) return;
-    seen.current = l;
+    const l = JSON.parse(lastKey) as Last | null;
+    if (!l || lastKey === seen.current) return;
+    seen.current = lastKey;
     const { frames } = roll(HOLES_[l.hole], l.from, l.shot, true);
     let raf = 0;
     const t0 = performance.now();
@@ -300,7 +302,7 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.last]);
+  }, [lastKey]);
 
   const holeIdx = anim ? anim.hole : Math.min(state.hole, HOLES_.length - 1);
   const hole = HOLES_[holeIdx];
