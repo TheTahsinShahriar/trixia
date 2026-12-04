@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/pwa-icon/maskable-512", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Play online", url: "/online" },
+      { name: "Play with friends", url: "/online" },
       { name: "Chess", url: "/play/chess" },
       { name: "Ludo", url: "/play/ludo" },
     ],
