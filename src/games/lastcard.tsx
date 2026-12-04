@@ -12,7 +12,7 @@ import { Icon } from "@/components/Icon";
 
 type Kind = number | "skip" | "rev" | "+2" | "+4" | "wild" | "w+4" | "w+6" | "w+10" | "skipall" | "discall" | "roulette";
 type Card = { c: number; k: Kind }; // c = -1 for wild cards
-type Mode = "classic" | "ruthless" | "allwild" | "flip";
+type Mode = "classic" | "merciless" | "allwild" | "flip";
 // Flip mode hands the whole match to the Flip engine (two-sided cards), kept in `flip`.
 type FlipState = ReturnType<typeof flipMode.game.init>;
 type S = {
@@ -41,14 +41,14 @@ function build(mode: Mode): Card[] {
     d.push({ c, k: 0 });
     for (let n = 1; n <= 9; n++) d.push({ c, k: n }, { c, k: n });
     for (const k of ["skip", "rev", "+2"] as Kind[]) d.push({ c, k }, { c, k });
-    if (mode === "ruthless") for (const k of ["+4", "skipall", "discall"] as Kind[]) d.push({ c, k }, { c, k });
+    if (mode === "merciless") for (const k of ["+4", "skipall", "discall"] as Kind[]) d.push({ c, k }, { c, k });
   }
   const wilds: Kind[] = mode === "classic" ? ["wild", "w+4"] : ["wild", "w+4", "w+6", "w+10", "roulette"];
   for (const k of wilds) for (let i = 0; i < 4; i++) d.push({ c: -1, k });
   return d;
 }
 type FlipMove = Parameters<typeof flipMode.game.apply>[1];
-const DECKS: Record<Exclude<Mode, "flip">, Card[]> = { classic: build("classic"), ruthless: build("ruthless"), allwild: build("allwild") };
+const DECKS: Record<Exclude<Mode, "flip">, Card[]> = { classic: build("classic"), merciless: build("merciless"), allwild: build("allwild") };
 const cardOf = (s: S, id: number) => DECKS[s.mode as Exclude<Mode, "flip">][id];
 
 /* ---------- rules ---------- */
@@ -89,7 +89,7 @@ function drawCards(s: S, p: number, n: number): number[] {
 
 /** Merciless: knock out anyone holding too many cards; their cards go to the bottom of the pile. */
 function mercy(s: S) {
-  if (s.mode !== "ruthless") return;
+  if (s.mode !== "merciless") return;
   s.hands.forEach((h, p) => {
     if (!s.out[p] && h.length >= OUT_AT) { s.out = s.out.map((o, i) => o || i === p); s.pile = [...h, ...s.pile]; s.hands[p] = []; s.log = `Player ${p + 1} is out with ${h.length} cards`; }
   });
@@ -158,7 +158,7 @@ export const game: TurnGame<S, M> = {
       // Classic draws one; Merciless keeps drawing until something can be played.
       let got: number[] = [], total = 0;
       do { got = drawCards(s, me, 1); total += got.length; }
-      while (s.mode === "ruthless" && got.length && !playable({ ...s, drew: null }, got[0]));
+      while (s.mode === "merciless" && got.length && !playable({ ...s, drew: null }, got[0]));
       s.log = `Player ${me + 1} drew ${total}`;
       mercy(s);
       if (s.out[me]) { s.turn = next(s, me); return s; }
@@ -190,7 +190,7 @@ export const game: TurnGame<S, M> = {
       do got = drawCards(s, victim, 1); while (got.length && cardOf(s, got[0]).c !== s.color);
       steps = 2;
     } else if (dn) {
-      if (s.mode !== "ruthless") { drawCards(s, next(s, me), dn); steps = 2; }
+      if (s.mode !== "merciless") { drawCards(s, next(s, me), dn); steps = 2; }
       else { s.penalty += dn; s.stackMin = dn; }
     }
     if (!s.hands[me].length) { s.winner = me; return s; }
@@ -201,7 +201,7 @@ export const game: TurnGame<S, M> = {
   },
 
   ai(s) {
-    if (s.mode === null) return { setup: (["classic", "ruthless", "allwild", "flip"] as const)[Math.floor(Math.random() * 4)] };
+    if (s.mode === null) return { setup: (["classic", "merciless", "allwild", "flip"] as const)[Math.floor(Math.random() * 4)] };
     if (s.mode === "flip") return flipMode.game.ai(s.flip!);
     const hand = s.hands[s.turn];
     const ok = hand.filter((id) => playable(s, id));
@@ -272,7 +272,7 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
 function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }) {
   const modes: [Mode, string, string][] = [
     ["classic", "Classic", "Match colour or number. Skip, reverse, +2 and wild +4."],
-    ["ruthless", "Merciless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
+    ["merciless", "Merciless", "Draw cards stack, +6 and +10, skip everyone, discard a colour, colour roulette. Hold 25 cards and you're out."],
     ["flip", "Flip", "Two-sided cards. A Flip card turns every card over to the harsh dark side: draw 5, skip everyone, wild until a colour."],
     ["allwild", "All Wild", "Every card is wild: you can always play. Skips, reverses, +2, +4 and skip all."],
   ];
