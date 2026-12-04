@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArtDeck, CardView, DECK_FILES, cardKey, type Card } from "@/games/lastcard";
 import classicDeck from "../../../../public/cards/last-card/classic/deck.json";
 import mercilessDeck from "../../../../public/cards/last-card/merciless/deck.json";
