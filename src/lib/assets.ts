@@ -18,9 +18,12 @@ export function loadAssets(set: string, force = false) {
 }
 export function setManifest(set: string, m: Manifest) { manifests.set(set, m); notify(); }
 
+/** Artwork file: the full PNG on the dev server, the small WebP that `next build` makes (scripts/webp.mjs) in production. */
+export const artFile = (png: string) => (process.env.NODE_ENV === "production" ? png.replace(/.png$/, ".webp") : png);
+
 export function assetUrl(set: string, key: string): string | null {
   const v = manifests.get(set)?.[key];
-  return v ? `/assets/${set}/${key}.png?v=${v}` : null;
+  return v ? `/assets/${set}/${artFile(`${key}.png`)}?v=${v}` : null;
 }
 /** The image for `key` in `set`, or null to use the built-in drawing. */
 export function useAsset(set: string, key: string): string | null {
@@ -44,6 +47,6 @@ const EMPTY: Manifest = {};
 const urlCache = new WeakMap<Manifest, Record<string, string>>();
 function urlsOf(set: string, m: Manifest) {
   let u = urlCache.get(m);
-  if (!u) { u = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, `/assets/${set}/${k}.png?v=${v}`])); urlCache.set(m, u); }
+  if (!u) { u = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, `/assets/${set}/${artFile(`${k}.png`)}?v=${v}`])); urlCache.set(m, u); }
   return u;
 }

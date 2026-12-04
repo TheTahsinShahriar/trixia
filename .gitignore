@@ -42,3 +42,7 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# WebP copies of the artwork, made at build time by scripts/webp.mjs
+/public/cards/**/*.webp
+/public/assets/**/*.webp

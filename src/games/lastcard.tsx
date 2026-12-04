@@ -2,6 +2,7 @@
 import { createContext, useContext, useId, useState } from "react";
 import classicDeck from "../../public/cards/last-card/classic/deck.json";
 import mercilessDeck from "../../public/cards/last-card/merciless/deck.json";
+import { artFile } from "@/lib/assets";
 import allwildDeck from "../../public/cards/last-card/allwild/deck.json";
 import type { BoardProps, TurnGame } from "@/lib/types";
 import * as flipMode from "./flip";
@@ -60,11 +61,11 @@ function fromFile(mode: string, d: DeckFile): Deck {
     const card = parseCard(e.card);
     if (!card) { console.warn(`last-card/${mode}/deck.json: unknown card "${e.card}"`); continue; }
     for (let i = 0; i < e.count; i++) cards.push(card);
-    if (e.image) images.set(cardKey(card), `/cards/last-card/${mode}/${e.image}`);
+    if (e.image) images.set(cardKey(card), `/cards/last-card/${mode}/${artFile(e.image)}`);
   }
   // Card shape (width/height) for the whole deck, from deck.json "aspect": [5, 7] by default.
   const [aw, ah] = d.aspect?.length === 2 ? d.aspect : [5, 7];
-  return { cards, images, back: `/cards/last-card/${mode}/${d.back}`, aspect: `${aw}/${ah}` };
+  return { cards, images, back: `/cards/last-card/${mode}/${artFile(d.back)}`, aspect: `${aw}/${ah}` };
 }
 type FlipMove = Parameters<typeof flipMode.game.apply>[1];
 export const DECK_FILES: Record<Exclude<Mode, "flip">, Deck> = {
