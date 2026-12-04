@@ -28,7 +28,8 @@ export function centreCrop(w: number, h: number, x0 = 0, y0 = 0, [W, H]: Size = 
 }
 
 /** Pick the framing: drag to move, scroll or use the slider to zoom. The frame is always the card's 5:7 shape. */
-export function Cropper({ img, title, onSave, onCancel, size = CARD }: { img: HTMLImageElement; title: string; onSave: (b: Blob) => void; onCancel: () => void; size?: Size }) {
+/** `onOwnShape`: offered when the image's shape differs from `size`; saves the whole image uncropped. */
+export function Cropper({ img, title, onSave, onCancel, onOwnShape, size = CARD }: { img: HTMLImageElement; title: string; onSave: (b: Blob) => void; onCancel: () => void; onOwnShape?: (b: Blob, shape: Size) => void; size?: Size }) {
   const FW = 300, FH = Math.round((300 * size[1]) / size[0]);
   const cover = Math.max(FW / img.width, FH / img.height);
   const [zoom, setZoom] = useState(1);
@@ -70,6 +71,12 @@ export function Cropper({ img, title, onSave, onCancel, size = CARD }: { img: HT
         <div className="text-xs text-faint">{img.width}×{img.height} · drag to move, scroll to zoom</div>
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={onCancel}>Cancel</button>
+          {onOwnShape && Math.abs(img.width / img.height - size[0] / size[1]) > 0.01 && (
+            <button className="btn-secondary" title="Every card in this deck takes this shape" onClick={async () => {
+              const w = 600, h = Math.round((600 * img.height) / img.width);
+              onOwnShape(await render(img, { x: 0, y: 0, w: img.width, h: img.height }, [w, h]), [img.width, img.height]);
+            }}><Icon name="aspect_ratio" size={18} />Use this image's shape for the whole deck</button>
+          )}
           <button className="btn-primary" onClick={async () => onSave(await render(img, crop(), size))}><Icon name="check" size={18} />Save</button>
         </div>
       </div>

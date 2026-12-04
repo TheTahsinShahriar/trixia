@@ -6,7 +6,7 @@ import mercilessDeck from "../../../../public/cards/last-card/merciless/deck.jso
 import allwildDeck from "../../../../public/cards/last-card/allwild/deck.json";
 import { Icon } from "@/components/Icon";
 import { AssetEditor } from "../assets/AssetEditor";
-import { Cropper, SheetSplitter, centreCrop, loadImage, render } from "../AssetTools";
+import { Cropper, SheetSplitter, centreCrop, loadImage, render, type Size } from "../AssetTools";
 
 // Card editor (dev server only), working on public/cards/last-card/<mode>/deck.json and its images.
 // Drop an image on a card to crop and save it, drop a batch named by card (red-7.png, wild-wplus4.png, back.png…),
@@ -22,9 +22,10 @@ function facesOf(mode: ModeId): Face[] {
 }
 
 // Each change rewrites deck.json; the dev server then reloads the game code with the new deck.
-async function save(mode: string, key: string, blob: Blob) {
+async function save(mode: string, key: string, blob: Blob, shape?: Size) {
   const f = new FormData();
   f.set("mode", mode); f.set("key", key); f.set("file", blob, `${key}.png`);
+  if (shape) f.set("aspect", shape.join(","));
   return (await fetch("/dev/cards/save", { method: "POST", body: f })).ok;
 }
 const remove = (mode: string, key: string) => fetch("/dev/cards/save", { method: "DELETE", body: JSON.stringify({ mode, key }) });
@@ -38,6 +39,9 @@ export function CardEditor() {
   const [note, setNote] = useState("");
   const [over, setOver] = useState<string | null>(null);
   const faces = deck === "flip" ? [] : facesOf(deck);
+  // The deck's card shape (deck.json "aspect"); every image in the deck is cropped to it.
+  const [aw, ah] = (deck === "flip" ? "5/7" : DECK_FILES[deck].aspect).split("/").map(Number);
+  const size: Size = [600, Math.round((600 * ah) / aw)];
   const keys = new Set(faces.map((f) => f.key));
   const pick = useRef<HTMLInputElement>(null);
   const pickSheet = useRef<HTMLInputElement>(null);
@@ -51,7 +55,7 @@ export function CardEditor() {
       const key = f.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/\+/g, "plus");
       if (!keys.has(key)) { skipped.push(f.name); continue; }
       const img = await loadImage(f);
-      if (await save(deck, key, await render(img, centreCrop(img.width, img.height)))) ok++;
+      if (await save(deck, key, await render(img, centreCrop(img.width, img.height, 0, 0, size), size))) ok++;
     }
     setBust(Date.now());
     setNote(`Saved ${ok} card${ok === 1 ? "" : "s"}${skipped.length ? `. Not a card name: ${skipped.join(", ")}` : ""}`);
@@ -91,7 +95,7 @@ export function CardEditor() {
         if (f) setSheet(await loadImage(f));
       }} />
 
-      {deck === "flip" ? <AssetEditor only="flip-cards" /> : <ArtDeck.Provider value={deck}>
+      {deck === "flip" ? <AssetEditor only="flip-cards" /> : <ArtDeck.Provider value={deck}><div style={{ ["--ca" as string]: `${aw}/${ah}` }}>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-5 [--cw:96px]">
           {faces.map((f) => {
             return (
@@ -120,11 +124,12 @@ export function CardEditor() {
             );
           })}
         </div>
-      </ArtDeck.Provider>}
+      </div></ArtDeck.Provider>}
 
-      {crop && <Cropper img={crop.img} title={crop.key} onCancel={() => setCrop(null)}
+      {crop && deck !== "flip" && <Cropper img={crop.img} title={crop.key} size={size} onCancel={() => setCrop(null)}
+        onOwnShape={async (b, shape) => { await save(deck, crop.key, b, shape); setNote(`Saved ${crop.key}; the deck now uses its shape`); setCrop(null); setBust(Date.now()); }}
         onSave={async (b) => { await save(deck, crop.key, b); setNote(`Saved ${crop.key}`); setCrop(null); setBust(Date.now()); }} />}
-      {sheet && <SheetSplitter img={sheet} faces={faces} onCancel={() => setSheet(null)}
+      {sheet && <SheetSplitter img={sheet} faces={faces} size={size} onCancel={() => setSheet(null)}
         onDone={async (pairs) => { setSheet(null); for (const [k, b] of pairs) await save(deck, k, b); setBust(Date.now()); setNote(`Saved ${pairs.length} cards from the sheet`); }} />}
     </div>
   );

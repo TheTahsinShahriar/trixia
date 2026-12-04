@@ -36,7 +36,7 @@ const drawOf = (k: Kind) => (typeof k === "string" ? DRAW[k] ?? 0 : 0);
 // Change a count there to change the deck; replace an image file (or point "image" at a new one) to restyle a card.
 // Card names are "<colour>-<kind>": red, yellow, green, blue or wild, then 0-9, skip, rev, plus2, plus4, skipall,
 // discall, roulette, wild, wplus4, wplus6 or wplus10.
-type DeckFile = { back: string; cards: { card: string; count: number; image: string }[] };
+type DeckFile = { aspect?: number[]; back: string; cards: { card: string; count: number; image: string }[] };
 const COLOR_KEYS = ["red", "yellow", "green", "blue"];
 const KINDS = new Set(["skip", "rev", "+2", "+4", "wild", "w+4", "w+6", "w+10", "skipall", "discall", "roulette"]);
 /** File-safe name for a card: "red-7", "blue-plus2", "wild-wplus4". */
@@ -49,7 +49,7 @@ function parseCard(name: string): Card | null {
   if (/^\d$/.test(kind)) return { c, k: Number(kind) };
   return KINDS.has(kind) ? { c, k: kind as Kind } : null;
 }
-type Deck = { cards: Card[]; images: Map<string, string>; back: string };
+type Deck = { cards: Card[]; images: Map<string, string>; back: string; aspect: string };
 function fromFile(mode: string, d: DeckFile): Deck {
   const cards: Card[] = [], images = new Map<string, string>();
   for (const e of d.cards) {
@@ -58,7 +58,9 @@ function fromFile(mode: string, d: DeckFile): Deck {
     for (let i = 0; i < e.count; i++) cards.push(card);
     if (e.image) images.set(cardKey(card), `/cards/last-card/${mode}/${e.image}`);
   }
-  return { cards, images, back: `/cards/last-card/${mode}/${d.back}` };
+  // Card shape (width/height) for the whole deck, from deck.json "aspect": [5, 7] by default.
+  const [aw, ah] = d.aspect?.length === 2 ? d.aspect : [5, 7];
+  return { cards, images, back: `/cards/last-card/${mode}/${d.back}`, aspect: `${aw}/${ah}` };
 }
 type FlipMove = Parameters<typeof flipMode.game.apply>[1];
 export const DECK_FILES: Record<Exclude<Mode, "flip">, Deck> = {
@@ -270,7 +272,7 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
 }
 
 export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
-  const base = "relative w-[var(--cw)] aspect-[5/7] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";
+  const base = "relative w-[var(--cw)] aspect-[var(--ca,5/7)] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";
   const mode = useContext(ArtDeck);
   const deck = DECK_FILES[mode as Exclude<Mode, "flip">];
   const art = deck && (card ? deck.images.get(cardKey(card)) : deck.back);
@@ -323,7 +325,7 @@ function Setup({ canPick, onMove }: { canPick: boolean; onMove: (m: M) => void }
         {modes.map(([id, name, blurb], i) => (
           <button key={id} disabled={!canPick} onClick={() => onMove({ setup: id })}
             className="text-left rounded-xl border border-line p-4 flex flex-col gap-3 hover:border-line-strong hover:bg-white/[0.03] transition-colors disabled:opacity-60 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
-            <ArtDeck.Provider value={id}><div className="flex [--cw:44px]">
+            <ArtDeck.Provider value={id}><div className="flex [--cw:44px]" style={{ ["--ca" as string]: DECK_FILES[id as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
               {(id === "classic" ? [{ c: 0, k: 7 }, { c: 3, k: "rev" }, { c: -1, k: "w+4" }] : id === "flip" ? [{ c: 1, k: "rev" }, { c: -1, k: "wild" }, { c: 3, k: "skipall" }] : id === "allwild" ? [{ c: -1, k: "skip" }, { c: -1, k: "+2" }, { c: -1, k: "rev" }] : [{ c: 2, k: "+4" }, { c: -1, k: "w+6" }, { c: -1, k: "w+10" }] as Card[]).map((c, j) => (
                 <CardView key={j} card={c as Card} className={j ? "-ml-3" : ""} style={{ rotate: `${(j - 1) * 8}deg` }} />
               ))}
@@ -369,7 +371,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
   return (
     <ArtDeck.Provider value={s.mode ?? "classic"}>
-    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(70px,14cqw,128px)]">
+    <div className="flex flex-col items-center gap-6 w-[min(100cqw,960px)] [--cw:clamp(70px,14cqw,128px)]" style={{ ["--ca" as string]: DECK_FILES[s.mode as Exclude<Mode, "flip">]?.aspect ?? "5/7" }}>
       <div className="flex flex-wrap justify-center gap-x-8 gap-y-3">
         {others.map((p) => (
           <div key={p} className={`flex flex-col items-center gap-1.5 transition-opacity ${s.out[p] ? "opacity-35" : ""}`}>
@@ -386,7 +388,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
 
       <div className="flex items-center gap-6 sm:gap-10 py-2">
         {/* Draw pile: a few backs offset into a neat stack; the top one lifts on hover. */}
-        <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative w-[var(--cw)] aspect-[5/7] disabled:cursor-default group">
+        <button onClick={() => onMove({ draw: true })} disabled={!myTurn || s.drew !== null || hidden} title="Draw" className="relative w-[var(--cw)] aspect-[var(--ca,5/7)] disabled:cursor-default group">
           {[...Array(Math.min(3, Math.max(1, Math.ceil(s.pile.length / 20))))].map((_, j, all) => (
             <div key={j} className="absolute inset-0" style={{ transform: `translate(${(all.length - 1 - j) * -3}px, ${(all.length - 1 - j) * -3}px)` }}>
               <CardView className={j === all.length - 1 ? "group-enabled:group-hover:-translate-y-1.5" : ""} />
@@ -395,7 +397,7 @@ export function Board({ state: s, onMove, disabled, mySeats, names }: BoardProps
           <span className="absolute -bottom-6 inset-x-0 text-center text-sm text-faint tabular-nums">{s.pile.length}</span>
         </button>
         {/* Discard pile: the last few cards scattered on top of each other, the newest sliding in. */}
-        <div className="relative w-[var(--cw)] aspect-[5/7]">
+        <div className="relative w-[var(--cw)] aspect-[var(--ca,5/7)]">
           {top.map((id, j) => {
             const rot = ((id * 37) % 17) - 8, dx = ((id * 53) % 9) - 4, dy = ((id * 29) % 7) - 3;
             const newest = j === top.length - 1;

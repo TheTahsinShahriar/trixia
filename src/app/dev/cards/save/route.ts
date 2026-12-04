@@ -6,7 +6,7 @@ import { join } from "node:path";
 const ROOT = join(process.cwd(), "public", "cards", "last-card");
 const MODES = ["classic", "merciless", "allwild"];
 const KEY = /^[a-z]+-[a-z0-9]+$/;
-type DeckFile = { back: string; cards: { card: string; count: number; image: string }[] };
+type DeckFile = { aspect?: number[]; back: string; cards: { card: string; count: number; image: string }[] };
 
 const off = () => new Response("Not found", { status: 404 });
 const bad = () => new Response("Bad request", { status: 400 });
@@ -14,7 +14,7 @@ const deckPath = (mode: string) => join(ROOT, mode, "deck.json");
 const readDeck = async (mode: string): Promise<DeckFile> => JSON.parse(await readFile(deckPath(mode), "utf8"));
 // One card per line, so the file stays easy to read and edit by hand.
 const writeDeck = (mode: string, d: DeckFile) => writeFile(deckPath(mode),
-  `{\n  "back": ${JSON.stringify(d.back)},\n  "cards": [\n${d.cards.map((c) => `    {"card": ${JSON.stringify(c.card)}, "count": ${c.count}, "image": ${JSON.stringify(c.image)}}`).join(",\n")}\n  ]\n}\n`);
+  `{\n${d.aspect ? `  "aspect": [${d.aspect.join(", ")}],\n` : ""}  "back": ${JSON.stringify(d.back)},\n  "cards": [\n${d.cards.map((c) => `    {"card": ${JSON.stringify(c.card)}, "count": ${c.count}, "image": ${JSON.stringify(c.image)}}`).join(",\n")}\n  ]\n}\n`);
 
 /** Save an image: form fields mode, key (a card name or "back") and file (PNG). */
 export async function POST(req: Request) {
@@ -28,6 +28,12 @@ export async function POST(req: Request) {
   const name = `${key}.png`;
   await writeFile(join(ROOT, mode, name), Buffer.from(await file.arrayBuffer()));
   if (key === "back") d.back = name; else entry!.image = name;
+  // A new card shape for the whole deck (from "Use this image's shape"), stored reduced, e.g. [2, 3].
+  const aspect = String(form.get("aspect") ?? "").split(",").map(Number);
+  if (aspect.length === 2 && aspect.every((n) => Number.isInteger(n) && n > 0)) {
+    const g = (a: number, b: number): number => (b ? g(b, a % b) : a), k = g(aspect[0], aspect[1]);
+    d.aspect = [aspect[0] / k, aspect[1] / k];
+  }
   await writeDeck(mode, d);
   return Response.json({ ok: true });
 }
