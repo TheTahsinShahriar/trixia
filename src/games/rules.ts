@@ -365,6 +365,33 @@ export const RULES: Record<string, Rules> = {
     ],
     controls: ["Drag back from anywhere and let go to slide. The further you pull, the harder it goes; the ghost ring shows where it would stop on open ice."],
   },
+  bowling: {
+    goal: "Score the most over ten frames.",
+    rules: [
+      "Each frame you get two balls to knock down all ten pins. Bowlers take whole frames in turn.",
+      "A strike (all ten with the first ball) scores 10 plus your next two balls. A spare (all ten with two) scores 10 plus your next ball.",
+      "In the tenth frame a strike or spare earns extra balls, up to three. A perfect game is 300.",
+    ],
+    controls: ["Set where you stand with the slider and pick a hook, then drag back from the ball and let go. Pull further for a faster ball. On a tall screen the lane stands upright."],
+  },
+  darts: {
+    goal: "Score the most over eight visits of three darts.",
+    rules: [
+      "Each segment scores its number. The thin outer ring doubles it, the thin inner ring trebles it.",
+      "The outer bull is 25 and the bullseye 50. Off the board scores nothing.",
+      "Treble 20 is the big one: 60 a dart.",
+    ],
+    controls: ["Press and hold to aim: the crosshair sways like a real hand, and the longer you hold, the more it shakes. Let go to throw. On a touch screen the crosshair sits above your finger so you can see it."],
+  },
+  archery: {
+    goal: "Score the most over four ends of three arrows.",
+    rules: [
+      "You shoot from 18, 30, 50 and then 70 metres, so the target gets smaller every end.",
+      "Rings score 10 in the middle down to 1 at the edge. An inner ten is an X, which breaks ties.",
+      "Each end has its own wind, the same for everyone. It pushes every arrow sideways, more at longer range, so aim off.",
+    ],
+    controls: ["Press and hold to draw: the sight sways with your breathing and shakes if you hold too long. Let go to loose."],
+  },
   "tic-tac-toe": {
     goal: "Get three of your marks in a row.",
     rules: ["Take turns marking an empty square. Rows, columns and diagonals all count. A full board with no line is a draw."],

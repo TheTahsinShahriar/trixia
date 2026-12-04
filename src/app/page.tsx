@@ -7,7 +7,7 @@ import { ContinuePlaying, FeaturedGame } from "@/components/HomeLive";
 import { Footer } from "@/components/Footer";
 
 // One representative icon per genre for the jump links.
-const GROUP_ICON: Record<string, string> = { strategy: "chess", family: "ludo", card: "last-card", paper: "tic-tac-toe", dice: "yacht", puzzle: "sudoku" };
+const GROUP_ICON: Record<string, string> = { strategy: "chess", family: "ludo", sports: "mini-golf", card: "last-card", paper: "tic-tac-toe", dice: "yacht", puzzle: "sudoku" };
 const anchor = (id: string) => (id === "puzzle" ? "puzzles" : id);
 
 const WAYS = [

@@ -72,6 +72,37 @@ const ART: Record<string, React.ReactNode> = {
       <circle cx="20" cy="22" r="2.6" fill="#f8f9fa" />
     </g>
   ),
+  bowling: (
+    <g transform="translate(22 34)">
+      <rect width="116" height="32" rx="3" fill="#c99a5b" />
+      <path d="M0 8H116M0 16H116M0 24H116" stroke="#b4874c" strokeWidth="0.5" />
+      {[[94, 16], [100, 12.5], [100, 19.5], [106, 9], [106, 16], [106, 23], [112, 5.5], [112, 12.5], [112, 19.5], [112, 26.5]].map(([x, y], i) => (
+        <g key={i}><circle cx={x} cy={y} r="2.4" fill="#f7f7f5" /><circle cx={x} cy={y} r="1.2" fill="none" stroke="#e5484d" strokeWidth="0.6" /></g>
+      ))}
+      <path d="M18 18Q50 22 86 15" fill="none" stroke="white" strokeWidth="0.8" strokeDasharray="1.5 2.5" opacity="0.8" />
+      <circle cx="16" cy="18" r="4.2" fill="#4b6fd6" />
+    </g>
+  ),
+  darts: (
+    <g transform="translate(80 50)">
+      <circle r="34" fill="#16181b" />
+      {[...Array(20)].map((_, i) => {
+        const a0 = ((i * 18 - 9) * Math.PI) / 180, a1 = a0 + Math.PI / 10, p = (r: number, a: number) => `${r * Math.sin(a)} ${-r * Math.cos(a)}`;
+        return <path key={i} d={`M0 0L${p(28, a0)}A28 28 0 0 1 ${p(28, a1)}Z`} fill={i % 2 ? "#ece4cf" : "#1b1d20"} stroke={i % 2 ? "#2f9e63" : "#d8483f"} strokeWidth="0.6" />;
+      })}
+      <circle r="28" fill="none" stroke="#d8483f" strokeWidth="2.4" strokeDasharray="4.4 4.4" />
+      <circle r="17" fill="none" stroke="#2f9e63" strokeWidth="2" strokeDasharray="2.7 2.7" />
+      <circle r="3" fill="#2f9e63" /><circle r="1.4" fill="#d8483f" />
+      <g transform="translate(2 -16)"><path d="M0 0 10 -14" stroke="#c9ced4" strokeWidth="1.2" /><path d="M9 -13 16 -18 12 -21Z" fill="#3e63dd" /></g>
+    </g>
+  ),
+  archery: (
+    <g transform="translate(80 50)">
+      {["#f4f4f2", "#2b2b2b", "#3d86d6", "#e5484d", "#f5c518"].map((c, i) => <circle key={i} r={32 - i * 6.4} fill={c} />)}
+      <path d="M-6 -3 26 -22" stroke="#c9b48a" strokeWidth="1.2" /><path d="M24 -21 30 -27M24 -21 31 -22" stroke="#e5484d" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="-6" cy="-3" r="1.2" fill="#111" />
+    </g>
+  ),
   stones: (
     <g transform="translate(26 30)">
       <rect width="108" height="40" rx="8" fill="#dfe8ef" />

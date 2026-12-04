@@ -36,6 +36,9 @@ export const GAMES: GameMeta[] = [
   { id: "morris", name: "Nine Men's Morris", tagline: "Make mills, take pieces", kind: "versus", players: [2, 2] },
   { id: "mini-golf", name: "Minigolf", tagline: "Six holes, drag back and putt, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "stones", name: "Stones", tagline: "Slide stones to the target, knock theirs away", kind: "versus", players: [2, 2] },
+  { id: "bowling", name: "Bowling", tagline: "Ten frames, ten pins, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "darts", name: "Darts", tagline: "Hold, steady, throw: eight visits, 2 to 4 players", kind: "versus", players: [2, 4] },
+  { id: "archery", name: "Archery", tagline: "Four distances, mind the wind, 2 to 4 players", kind: "versus", players: [2, 4] },
   { id: "connect-four", name: "Connect Four", tagline: "Four in a row wins", kind: "versus", players: [2, 2] },
   { id: "tic-tac-toe", name: "Tic-Tac-Toe", tagline: "Quick rounds", kind: "versus", players: [2, 2] },
   { id: "solitaire", name: "Solitaire", tagline: "Klondike, tap a card to move it", kind: "puzzle" },
@@ -53,12 +56,14 @@ export const GAMES: GameMeta[] = [
 export const gameMeta = (id: string) => GAMES.find((g) => g.id === id);
 
 /** How games are grouped across the app (sidebar, home, the games page, rooms), by genre. */
-export type Group = "strategy" | "family" | "card" | "paper" | "dice" | "puzzle";
+export type Group = "strategy" | "family" | "sports" | "card" | "paper" | "dice" | "puzzle";
 export const GROUPS: { id: Group; title: string; desc: string; href: string; ids: string[] }[] = [
   { id: "strategy", title: "Strategy", desc: "Classic abstract board games: no luck, just you against them.", href: "/games#strategy",
     ids: ["chess", "checkers", "draughts", "reversi", "gomoku", "hex", "wall-race", "morris", "chinese-checkers", "mancala"] },
   { id: "family", title: "Family", desc: "Race, flick and drop. Easy to learn, fun with everyone.", href: "/games#family",
-    ids: ["ludo", "snakes-ladders", "carrom", "mini-golf", "stones", "connect-four"] },
+    ids: ["ludo", "snakes-ladders", "carrom", "connect-four"] },
+  { id: "sports", title: "Sports", desc: "Putt, bowl, slide, throw and shoot. Aim, pull back, let go.", href: "/games#sports",
+    ids: ["mini-golf", "bowling", "darts", "archery", "stones"] },
   { id: "card", title: "Card games", desc: "Shedding, trick-taking and rummy games, 2 to 4 players.", href: "/games#card",
     ids: ["last-card", "crazy-eights", "go-fish", "hearts", "spades", "gin-rummy", "cribbage", "border-flags"] },
   { id: "paper", title: "Pen and paper", desc: "The ones you'd play in the back of a notebook.", href: "/games#paper",

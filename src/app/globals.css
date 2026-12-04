@@ -122,6 +122,8 @@ html.stage-open, html.stage-open body { overflow: hidden; overscroll-behavior: n
 @media (prefers-reduced-motion: reduce) { .anim-stage, .anim-ping-soft { animation: none; } }
 @keyframes oops-die { 0% { opacity: 0; transform: translateY(-60px) rotate(-120deg) scale(.6); } 60% { opacity: 1; transform: translateY(6px) rotate(8deg); } 100% { transform: none; } }
 .anim-oops-die { animation: oops-die .7s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes dart-in { 0% { opacity: 0; transform: scale(2.2) translate(8px, -14px); } 100% { opacity: 1; transform: none; } }
+.anim-dart { transform-box: fill-box; transform-origin: center; animation: dart-in .16s cubic-bezier(.3,.7,.4,1); }
 @keyframes flag { 50% { transform: scaleX(0.82) skewY(-4deg); } }
 .anim-flag { transform-box: fill-box; transform-origin: left center; animation: flag 1.6s ease-in-out infinite; }
 @keyframes ping-soft { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.18); } }

@@ -47,7 +47,7 @@ function moveSound(id: string, prev: any, next: any): Sound | null {
       const home = (s: any) => s.tokens.flat().filter((p: number) => p === -1).length;
       return home(next) > home(prev) ? "capture" : "place";
     }
-    case "carrom": case "mini-golf": case "stones": return "strike";
+    case "carrom": case "mini-golf": case "stones": case "bowling": case "darts": case "archery": return "strike";
     case "sea-battle": {
       if (next.last == null || next.last === prev.last) return "select";
       const shooter = 1 - next.turn, fleet = next.fleets[1 - shooter];
