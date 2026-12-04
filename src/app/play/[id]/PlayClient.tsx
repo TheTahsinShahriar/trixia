@@ -69,7 +69,7 @@ export function PlayClient({ id }: { id: string }) {
         <GameStage title={meta.name} rules={{ id, name: meta.name }} onBack={() => router.push(group.href)}><Puzzle onWin={() => reward(true, 20)} /></GameStage>
       ) : mode ? (
         <GameStage onBack={() => setMode(null)} rules={{ id, name: meta.name }} title={<>{meta.name} <span className="text-faint font-normal">· {id === "last-card" && `${VERSIONS.find(([v]) => v === version)![1]} · `}{mode === "ai" ? "vs Computer" : "Same device"}</span></>}
-          toolbar={<button onClick={() => setMode(null)} title="Change mode" aria-label="Change mode" className="h-8 px-2 sm:px-3 rounded-md border border-line text-sm text-muted hover:text-fg hover:bg-white/5 flex items-center gap-1.5 whitespace-nowrap transition-colors"><Icon name="tune" size={18} /><span className="hidden sm:inline">Change mode</span></button>}>
+          toolbar={<button onClick={() => setMode(null)} title="Change mode" aria-label="Change mode" className="h-9 sm:h-8 min-w-9 px-2 sm:px-3 justify-center rounded-lg sm:rounded-md border border-line active:scale-90 text-sm text-muted hover:text-fg hover:bg-white/5 flex items-center gap-1.5 whitespace-nowrap transition-colors"><Icon name="tune" size={18} /><span className="hidden sm:inline">Change mode</span></button>}>
           <LocalMatch key={`${mode}${players}${side}${version}${round}`} gameId={id} mode={mode} players={players} setup={id === "last-card" ? { setup: version } : undefined} side={mode === "ai" && sides ? side : 0} />
         </GameStage>
       ) : (

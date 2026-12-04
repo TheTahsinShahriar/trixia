@@ -81,7 +81,7 @@ function Sidebar() {
 function MobileTop() {
   const [p] = useProfile();
   return (
-    <header className="app-chrome lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center border-b border-line bg-bg/80 backdrop-blur-md">
+    <header className="app-chrome lg:hidden land:hidden sticky top-0 z-30 h-14 px-4 pt-[env(safe-area-inset-top)] box-content flex items-center border-b border-line bg-bg/80 backdrop-blur-md">
       <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight"><Logo className="w-5 h-5" /> Trixia</Link>
       {process.env.NODE_ENV === "development" && <Link href="/dev" aria-label="Maintenance" className="ml-auto mr-1 w-9 h-9 rounded-full flex items-center justify-center text-muted hover:text-fg"><Icon name="build" size={20} /></Link>}
       <Link href="/profile" className={`${process.env.NODE_ENV === "development" ? "" : "ml-auto "}h-9 pl-3 pr-1 rounded-full border border-line flex items-center gap-2 text-xs text-muted hover:text-fg transition-colors`}>
@@ -105,15 +105,18 @@ function MobileTabs() {
   const at = tabs.findIndex((t) => t.on);
   return (
     // Docked tab bar; the highlight slides to the current section.
-    <nav className="app-chrome lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]">
-      <div className="relative mx-auto max-w-lg h-16 p-1.5 grid grid-cols-5">
+    // Docked along the bottom; held sideways, it becomes a rail down the left so games keep their height.
+    <nav className="app-chrome lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-line bg-bg/90 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]
+      land:inset-x-auto land:top-0 land:left-0 land:w-[calc(76px+env(safe-area-inset-left))] land:pl-[env(safe-area-inset-left)] land:border-t-0 land:border-r land:pb-0 land:flex land:flex-col land:justify-center">
+      <div className="relative mx-auto max-w-lg h-16 p-1.5 grid grid-cols-5 land:h-auto land:w-full land:max-w-none land:grid-cols-1 land:grid-rows-5 land:gap-1">
         {at >= 0 && (
-          <span aria-hidden className="absolute top-1.5 bottom-1.5 left-1.5 rounded-xl bg-white/[0.08] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
-            style={{ width: "calc((100% - 12px) / 5)", transform: `translateX(${at * 100}%)` }} />
+          <span aria-hidden style={{ "--i": at } as React.CSSProperties}
+            className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-12px)/5)] translate-x-[calc(var(--i)*100%)] rounded-xl bg-white/[0.08] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]
+              land:right-1.5 land:bottom-auto land:w-auto land:h-[calc((100%-12px-16px)/5)] land:translate-x-0 land:translate-y-[calc(var(--i)*(100%+4px))]" />
         )}
         {tabs.map((t) => (
           <Link key={t.href} href={t.href} aria-current={t.on ? "page" : undefined}
-            className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors active:scale-95 ${t.on ? "text-fg" : "text-faint hover:text-muted"}`}>
+            className={`relative flex flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-[color,transform] active:scale-90 land:h-14 ${t.on ? "text-fg" : "text-faint hover:text-muted"}`}>
             <Icon name={t.icon} fill={t.on} size={22} className="transition-transform" />
             {t.label}
           </Link>
@@ -133,7 +136,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {/* Nav reads the URL, so it streams in under Suspense. */}
       <Suspense fallback={<aside className="hidden lg:block fixed inset-y-0 left-0 w-64 border-r border-line" />}><Sidebar /></Suspense>
       <MobileTop />
-      <div className="lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-0">
+      <div className="lg:pl-64 flex flex-col min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 land:pb-0 land:pl-[calc(76px+env(safe-area-inset-left))] land:pr-[env(safe-area-inset-right)]">
         <main className="flex-1 w-full">{children}</main>
       </div>
       <Suspense><MobileTabs /></Suspense>

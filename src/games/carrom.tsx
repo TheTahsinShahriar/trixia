@@ -331,22 +331,14 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
     const p = toBoard(e.clientX, e.clientY);
     // Generous grab area: at least ~28 screen pixels around the striker, so it's easy to catch with a finger.
     const grab = Math.max(STRIKER_R * 1.5, (28 / rect().width) * SIZE);
-    if (Math.hypot(p.x - sx, p.y - by) < grab) setDrag({ mode: "pending", px: e.clientX, py: e.clientY, x0: p.x, y0: p.y });
-    else startAim(p.x, p.y, [e.clientX, e.clientY], [e.clientX, e.clientY], p);
+    // Only the striker starts a shot: press on it and pull back. Placing it is the slider's job.
+    if (Math.hypot(p.x - sx, p.y - by) < grab) startAim(sx, by, [e.clientX, e.clientY], [e.clientX, e.clientY], p);
   };
   const move = (e: React.PointerEvent) => {
     const d = dragRef.current;
     if (!d) return;
     const p = toBoard(e.clientX, e.clientY);
-    if (d.mode === "pending") {
-      const mx = e.clientX - d.px, my = e.clientY - d.py;
-      if (Math.hypot(mx, my) < 8) return;
-      // Sideways slides the striker; pulling in any other direction aims a shot from it.
-      if (Math.abs(mx) > Math.abs(my) * 1.4) setDrag({ mode: "place", px: e.clientX, offset: sx - d.x0 });
-      else startAim(sx, by, [d.px, d.py], [e.clientX, e.clientY], p);
-      return;
-    }
-    if (d.mode === "place") { setSx(clampX(p.x + d.offset)); return; }
+    if (d.mode !== "aim") return;
     setDrag({ ...d, x: p.x, y: p.y, nowPx: [e.clientX, e.clientY] });
   };
   const up = () => {
@@ -368,7 +360,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
   const left = (k: number) => state.coins.filter((c) => c.kind === k && !c.in).length;
   const hint = busy ? "" : !free ? "The striker is sitting on a coin. Slide it somewhere clear."
     : aiming ? "Release to shoot. Drag back to where you started to cancel."
-    : "Slide the striker sideways to place it, then pull back from it (or anywhere) to aim.";
+    : "Move the striker with the slider below, then drag back from the striker and let go to shoot.";
 
   return (
     <div className="flex flex-col items-center gap-3 w-[min(100cqw,calc(100cqh-235px),660px)]">
@@ -392,7 +384,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
       </div>
 
       <svg ref={svg} viewBox="0 0 1000 1000" className="w-full touch-none select-none rounded-xl"
-        style={{ transform: flip ? "rotate(180deg)" : undefined, cursor: busy ? "default" : drag?.mode === "place" ? "ew-resize" : drag ? "grabbing" : "crosshair" }}
+        style={{ transform: flip ? "rotate(180deg)" : undefined, cursor: busy ? "default" : drag ? "grabbing" : "default" }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} onLostPointerCapture={() => dragRef.current && setDrag(null)}>
         <rect width="1000" height="1000" rx="28" fill={C.frame} />
         <rect x="26" y="26" width="948" height="948" rx="6" fill={C.surface} />
@@ -412,7 +404,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
           ))}
         </g>
         {/* The active baseline glows so it's clear where the striker lives. */}
-        {!frame && !busy && <rect x={BASE_MIN - 35} y={by - 35} width={BASE_MAX - BASE_MIN + 70} height="70" rx="35" fill="#3e63dd" opacity={drag?.mode === "place" ? 0.18 : 0.08} />}
+        {!frame && !busy && <rect x={BASE_MIN - 35} y={by - 35} width={BASE_MAX - BASE_MIN + 70} height="70" rx="35" fill="#3e63dd" opacity={0.08} />}
         {pieces.map((b, i) => <Piece key={i} {...b} />)}
         {!frame && (
           <g opacity={busy ? 0.45 : 1}>
@@ -429,7 +421,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
                   stroke={C.striker} strokeWidth="10" strokeLinecap="round" opacity="0.45" />
               </g>
             )}
-            {drag?.mode === "place" && <circle cx={sx} cy={by} r={STRIKER_R + 10} fill="none" stroke="white" strokeWidth="3" opacity="0.6" />}
+            {!busy && !drag && free && <circle cx={sx} cy={by} r={STRIKER_R + 10} fill="none" stroke="white" strokeWidth="3" opacity="0.6" style={{ cursor: "grab" }}><animate attributeName="r" values={`${STRIKER_R + 6};${STRIKER_R + 16};${STRIKER_R + 6}`} dur="1.4s" repeatCount="indefinite" /></circle>}
             <Piece x={sx} y={by} r={STRIKER_R} kind={3} sink={0} bad={!free} />
           </g>
         )}
@@ -440,7 +432,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
         <Icon name="swap_horiz" size={18} className="text-faint" />
         <input type="range" min={BASE_MIN} max={BASE_MAX} step={1} disabled={busy} aria-label="Striker position"
           value={flip ? SIZE - sx : sx} onChange={(e) => setSx(clampX(flip ? SIZE - Number(e.target.value) : Number(e.target.value)))}
-          className="flex-1 h-8 accent-[#3e63dd] disabled:opacity-40 cursor-pointer" />
+          className="flex-1 h-10 accent-[#3e63dd] disabled:opacity-40 cursor-pointer touch-pan-y" />
         <div className="w-24 h-1.5 rounded-full bg-white/[0.07] overflow-hidden" aria-label="Shot power">
           <div className={`h-full rounded-full transition-[width] duration-75 ${aim && aim.power > MAX_POWER * 0.85 ? "bg-[#e5484d]" : "bg-blue-500"}`} style={{ width: `${aiming ? (aim.power / MAX_POWER) * 100 : 0}%` }} />
         </div>

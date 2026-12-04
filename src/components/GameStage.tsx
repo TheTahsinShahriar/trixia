@@ -46,7 +46,7 @@ export function GameStage({ title, toolbar, children, rules, onBack, inline }: {
     else ref.current?.requestFullscreen?.().catch(() => {});
   };
   return (
-    <div ref={ref} className={`overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : inline ? "relative rounded-xl border border-line h-[calc(100dvh-9rem)] min-h-[440px]" : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:h-dvh max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] max-lg:px-[env(safe-area-inset-left)] lg:relative lg:rounded-xl lg:border lg:border-line lg:h-[calc(100dvh-8.5rem)] lg:min-h-[520px] anim-stage"}`}>
+    <div ref={ref} className={`overflow-clip flex flex-col bg-bg ${full ? "h-dvh" : inline ? "relative rounded-xl border border-line h-[calc(100dvh-9rem)] min-h-[440px] land:h-[calc(100dvh-1rem)] land:min-h-0" : "max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:h-dvh max-lg:pt-[env(safe-area-inset-top)] max-lg:pb-[env(safe-area-inset-bottom)] max-lg:pl-[env(safe-area-inset-left)] max-lg:pr-[env(safe-area-inset-right)] lg:relative lg:rounded-xl lg:border lg:border-line lg:h-[calc(100dvh-8.5rem)] lg:min-h-[520px] anim-stage"}`}>
       <div className="h-12 [@media(max-height:500px)]:h-10 px-2 sm:px-4 flex items-center gap-2 sm:gap-3 border-b border-line shrink-0">
         <button onClick={back} aria-label="Back" title="Back"
           className={`${inline ? "hidden" : "lg:hidden"} w-9 h-9 -ml-0.5 rounded-full flex items-center justify-center text-muted hover:text-fg active:bg-white/10 transition-colors shrink-0`}>
@@ -57,16 +57,16 @@ export function GameStage({ title, toolbar, children, rules, onBack, inline }: {
           {toolbar}
           {rules && (
             <button onClick={() => setHelp(true)} title="How to play" aria-label="How to play"
-              className="w-8 h-8 rounded-md border border-line hover:bg-white/5 flex items-center justify-center text-muted hover:text-fg transition-colors">
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg sm:rounded-md border border-line hover:bg-white/5 active:scale-90 transition flex items-center justify-center text-muted hover:text-fg transition-colors">
               <Icon name="menu_book" size={18} />
             </button>
           )}
           <button onClick={toggleMute} title={muted ? "Unmute sounds" : "Mute sounds"} aria-label={muted ? "Unmute sounds" : "Mute sounds"}
-            className="w-8 h-8 rounded-md border border-line hover:bg-white/5 flex items-center justify-center text-muted hover:text-fg transition-colors">
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg sm:rounded-md border border-line hover:bg-white/5 active:scale-90 transition flex items-center justify-center text-muted hover:text-fg transition-colors">
             <Icon name={muted ? "volume_off" : "volume_up"} />
           </button>
           <button onClick={toggle} title={full ? "Exit fullscreen (F)" : "Fullscreen (F)"} aria-label="Toggle fullscreen"
-            className="w-8 h-8 rounded-md border border-line hover:bg-white/5 flex items-center justify-center text-muted hover:text-fg transition-colors">
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-lg sm:rounded-md border border-line hover:bg-white/5 active:scale-90 transition flex items-center justify-center text-muted hover:text-fg transition-colors">
 <Icon name={full ? "fullscreen_exit" : "fullscreen"} />
           </button>
         </div>

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Phone held sideways: short and wide, below the desktop sidebar breakpoint. */
+@custom-variant land (@media (orientation: landscape) and (max-height: 540px) and (max-width: 1023px));
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
