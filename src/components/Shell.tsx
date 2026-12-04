@@ -165,13 +165,11 @@ function UpdateBar() {
   }, []);
   if (!ready) return null;
   return (
-    <div className="fixed z-[60] left-1/2 -translate-x-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6 land:bottom-4 anim-land">
-      <div className="flex items-center gap-1 h-11 pl-4 pr-1.5 rounded-full border border-line bg-[#17181b]/95 backdrop-blur-md shadow-lg text-sm whitespace-nowrap">
-        <Icon name="system_update" size={18} className="text-emerald-400" />
-        <span className="mx-2">New version ready</span>
-        <button onClick={() => location.reload()} className="h-8 px-3.5 rounded-full bg-fg text-bg font-medium">Update</button>
-        <button onClick={() => setReady(false)} aria-label="Later" className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-fg"><Icon name="close" size={18} /></button>
-      </div>
+    <div className="fixed z-[60] left-1/2 -translate-x-1/2 bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 land:bottom-4 h-10 pl-4 pr-1 max-w-[90vw] rounded-full border border-line-strong bg-raised shadow-2xl flex items-center gap-2 text-sm whitespace-nowrap fade-up">
+      <Icon name="refresh" size={18} className="text-muted" />
+      <span className="mr-1">New version ready</span>
+      <button onClick={() => location.reload()} className="btn-primary h-8 px-3 rounded-full text-[13px]">Update</button>
+      <button onClick={() => setReady(false)} aria-label="Later" className="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-fg"><Icon name="close" size={18} /></button>
     </div>
   );
 }
