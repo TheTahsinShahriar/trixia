@@ -70,7 +70,7 @@ const clone = (s: S): S => ({ ...s, hands: s.hands.map((h) => [...h]), pile: [..
 export const game: TurnGame<S, M> = {
   id: "flip",
   minPlayers: 2,
-  maxPlayers: 4,
+  maxPlayers: 8,
   init(players, seed) {
     const [pair, r1] = shuffle([...DARK.keys()], seed | 0); // which dark face is on the back of each light face
     const [deck, rng] = shuffle([...LIGHT.keys()], r1);

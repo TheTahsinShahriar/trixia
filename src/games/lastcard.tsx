@@ -125,7 +125,7 @@ function clone(s: S): S {
 export const game: TurnGame<S, M> = {
   id: "last-card",
   minPlayers: 2,
-  maxPlayers: 4,
+  maxPlayers: 8,
   init: (players, seed) => ({
     players, mode: null, rng: seed | 0, hands: Array.from({ length: players }, () => []), pile: [], discard: [],
     color: 0, turn: 0, dir: 1, penalty: 0, stackMin: 0, drew: null, out: Array(players).fill(false), winner: null, log: "",
@@ -345,10 +345,11 @@ function Face({ k, small }: { k: Kind; small?: boolean }) {
 
 const GOLD = "#d9a441";
 /** The card back: deep charcoal, a fine gold frame, a guilloché rosette and the Trixia mark in a medallion. */
-function CardBack() {
+/** The Trixia card back, drawn to the deck's card shape: `h` is the height when the width is 100. */
+function CardBack({ h = 140 }: { h?: number }) {
   const id = useId().replace(/:/g, "");
   return (
-    <svg viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden>
+    <svg viewBox={`0 0 100 ${h}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden>
       <defs>
         <radialGradient id={`bg${id}`} cx="50%" cy="50%" r="75%">
           <stop offset="0" stopColor="#262b33" /><stop offset="0.6" stopColor="#181b20" /><stop offset="1" stopColor="#0e1013" />
@@ -363,14 +364,15 @@ function CardBack() {
           <stop offset="0" stopColor={GOLD} stopOpacity="0.22" /><stop offset="1" stopColor={GOLD} stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width="100" height="140" fill={`url(#bg${id})`} />
-      <rect width="100" height="140" fill={`url(#hatch${id})`} />
+      <rect width="100" height={h} fill={`url(#bg${id})`} />
+      <rect width="100" height={h} fill={`url(#hatch${id})`} />
       {/* Double frame with diamond corners. */}
-      <rect x="4" y="4" width="92" height="132" rx="5" fill="none" stroke={GOLD} strokeOpacity="0.6" strokeWidth="0.6" />
-      <rect x="6.6" y="6.6" width="86.8" height="126.8" rx="3.4" fill="none" stroke={GOLD} strokeOpacity="0.28" strokeWidth="0.3" />
-      {[[6.6, 6.6], [93.4, 6.6], [6.6, 133.4], [93.4, 133.4]].map(([x, y], i) => (
+      <rect x="4" y="4" width="92" height={h - 8} rx="5" fill="none" stroke={GOLD} strokeOpacity="0.6" strokeWidth="0.6" />
+      <rect x="6.6" y="6.6" width="86.8" height={h - 13.2} rx="3.4" fill="none" stroke={GOLD} strokeOpacity="0.28" strokeWidth="0.3" />
+      {[[6.6, 6.6], [93.4, 6.6], [6.6, h - 6.6], [93.4, h - 6.6]].map(([x, y], i) => (
         <rect key={i} x={x - 1.3} y={y - 1.3} width="2.6" height="2.6" transform={`rotate(45 ${x} ${y})`} fill={GOLD} opacity="0.85" />
       ))}
+      <g transform={`translate(0 ${h / 2 - 70})`}>
       {/* Guilloché rosette behind the medallion. */}
       <circle cx="50" cy="70" r="40" fill={`url(#glow${id})`} />
       <g fill="none" stroke={GOLD} strokeWidth="0.22" opacity="0.32">
@@ -392,9 +394,13 @@ function CardBack() {
       <path d="M41 77.6H47.4M52.6 77.6H59" stroke={GOLD} strokeOpacity="0.6" strokeWidth="0.25" />
       <rect x="49.3" y="76.9" width="1.4" height="1.4" transform="rotate(45 50 77.6)" fill={GOLD} />
       <text x="50.5" y="81.6" textAnchor="middle" fontFamily="var(--font-geist-sans), sans-serif" fontWeight="500" fontSize="2.3" letterSpacing="1.1" fill="#e6d3a3">CAFÉ</text>
+      </g>
     </svg>
   );
 }
+
+/** Card height for a width of 100, from the deck's aspect ("5/7" → 140). */
+const deckHeight = (deck?: Deck) => { const [w, h] = (deck?.aspect ?? "5/7").split("/").map(Number); return (100 * h) / w; };
 
 export function CardView({ card, onClick, lift, dim, className = "", style }: { card?: Card; onClick?: () => void; lift?: boolean; dim?: boolean; className?: string; style?: React.CSSProperties }) {
   const base = "relative w-[var(--cw)] aspect-[var(--ca,5/7)] rounded-[10px] shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150";
@@ -414,7 +420,7 @@ export function CardView({ card, onClick, lift, dim, className = "", style }: { 
     );
   }
   if (!card) return (
-    <div className={`${base} overflow-hidden ${className}`} style={style}><CardBack /></div>
+    <div className={`${base} overflow-hidden ${className}`} style={style}><CardBack h={deckHeight(deck)} /></div>
   );
   const wild = card.c === -1;
   // A plain element unless it can be clicked, so cards can sit inside other buttons.

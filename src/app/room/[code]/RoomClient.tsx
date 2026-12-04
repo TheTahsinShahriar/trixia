@@ -16,7 +16,7 @@ import { play } from "@/lib/sound";
 import { hashSeed } from "@/lib/rng";
 import { RoomChat, mentions, type ChatRow } from "@/components/RoomChat";
 
-type Room = { members: string[]; game: string | null; match: number; seats: number };
+type Room = { members: string[]; game: string | null; match: number; seats: number; lineup: number[] };
 type MoveRow = { idx: number; seat: number; data: unknown };
 
 const POLL_MS = 1000;
@@ -30,6 +30,8 @@ export function RoomFromUrl() {
 export function RoomClient({ code, initialGame }: { code: string; initialGame?: string }) {
   const [token, setToken] = useState<string | null>(null);
   const [seat, setSeat] = useState<number | null>(null);
+  // Host only: members sitting out the next game (everyone else plays, up to the game's limit).
+  const [benched, setBenched] = useState<number[]>([]);
   const [room, setRoom] = useState<Room | null>(null);
   const [moves, setMoves] = useState<MoveRow[]>([]);
   const [error, setError] = useState("");
@@ -158,8 +160,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
     return () => { stop(); document.removeEventListener("visibilitychange", wake); };
   }, [token, poll]);
 
-  const start = useCallback(async (game: string, seats: number) => {
-    await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "start", token, game, seats }) });
+  const start = useCallback(async (game: string, lineup: number[]) => {
+    await fetch(`/api/rooms/${code}`, { method: "POST", body: JSON.stringify({ action: "start", token, game, lineup }) });
     poll();
   }, [code, token, poll]);
 
@@ -167,7 +169,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   useEffect(() => {
     if (autoStarted.current || seat !== 0 || !room || room.game || !initialGame || room.members.length < 2) return;
     autoStarted.current = true;
-    start(initialGame, Math.min(room.members.length, gameMeta(initialGame)?.players?.[1] ?? 2));
+    start(initialGame, [...room.members.keys()].slice(0, gameMeta(initialGame)?.players?.[1] ?? 2));
   }, [room, seat, initialGame, start]);
 
   const g = room?.game ? VERSUS[room.game] : null;
@@ -220,7 +222,9 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   if (!room || seat === null) return <p className="text-center text-muted mt-24 text-sm">Joining {code}…</p>;
 
   const isHost = seat === 0;
-  const playing = seat < room.seats;
+  const mySeat = room.lineup.indexOf(seat); // my seat in the game, -1 when watching
+  const playing = mySeat >= 0;
+  const pickable = [...room.members.keys()].filter((i) => !benched.includes(i));
   const meta = room.game ? gameMeta(room.game) : null;
 
   return (
@@ -228,9 +232,9 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
       <section className="min-w-0">
         {g && state && meta ? (
           <GameStage title={meta.name} rules={{ id: meta.id, name: meta.name }}>
-            <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [seat] : []}
-              names={room.members.slice(0, room.seats)} onMove={send}
-              onRematch={isHost ? () => start(room.game!, room.seats) : undefined} rematchHint="Waiting for the host…" />
+            <MatchView key={room.match} g={g} state={state} players={room.seats} mySeats={playing ? [mySeat] : []}
+              names={room.lineup.map((i) => room.members[i])} onMove={send}
+              onRematch={isHost ? () => start(room.game!, room.lineup) : undefined} rematchHint="Waiting for the host…" />
           </GameStage>
         ) : (
           <div className="rounded-xl border border-dashed border-line-strong min-h-[50vh] flex flex-col items-center justify-center text-center gap-3 p-8">
@@ -256,7 +260,8 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
           <button onClick={share} className="btn-primary w-full"><Icon name={copied ? "check" : "person_add"} size={18} />{copied ? "Link copied" : "Invite friends"}</button>
         </div>
         <div>
-          <div className="label px-4 pt-4 pb-2">Players · {room.members.length}/4</div>
+          <div className="label px-4 pt-4 pb-2">People · {room.members.length}/10</div>
+          {isHost && room.members.length > 2 && <p className="px-4 pb-2 text-xs text-faint">Tap someone to have them play or watch the next game.</p>}
           <ul className="pb-2">
             {room.members.map((m, i) => (
               <li key={i} className="flex items-center gap-2.5 px-4 h-9 text-sm">
@@ -275,8 +280,16 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
                     )}
                   </>
                 )}
-                <span className="ml-auto text-xs text-faint">
-                  {i === 0 ? <Icon name="crown" size={16} className="text-amber-400" fill /> : room.game && i >= room.seats ? "watching" : ""}
+                <span className="ml-auto flex items-center gap-2 text-xs text-faint">
+                  {room.game && !room.lineup.includes(i) && <span className="flex items-center gap-1"><Icon name="visibility" size={14} />watching</span>}
+                  {isHost && room.members.length > 2 && (
+                    <button onClick={() => setBenched((b) => (b.includes(i) ? b.filter((x) => x !== i) : [...b, i]))} aria-pressed={!benched.includes(i)}
+                      title={benched.includes(i) ? "Sits out the next game" : "Plays the next game"}
+                      className={`h-6 px-2 rounded-full border text-[11px] transition-colors ${benched.includes(i) ? "border-line text-faint" : "border-emerald-500/40 text-emerald-400 bg-emerald-500/10"}`}>
+                      {benched.includes(i) ? "Sits out" : "Plays"}
+                    </button>
+                  )}
+                  {i === 0 && <Icon name="crown" size={16} className="text-amber-400" fill />}
                 </span>
               </li>
             ))}
@@ -291,14 +304,15 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
                 <div key={grp.id} className="flex flex-col">
                   <div className="px-2 pt-3 pb-1 text-xs text-faint">{grp.title}</div>
               {gamesIn(grp.id).map((x) => {
-                const seats = Math.min(room.members.length, x.players![1]);
-                const short = room.members.length < Math.max(2, x.players![0]); // e.g. Hearts and Spades need four
+                const lineup = pickable.slice(0, x.players![1]); // anyone past the game's limit watches
+                const short = pickable.length < Math.max(2, x.players![0]); // e.g. Hearts and Spades need four
                 return (
-                  <button key={x.id} disabled={short} onClick={() => start(x.id, seats)} title={short ? `Needs ${x.players![0]} players` : undefined}
+                  <button key={x.id} disabled={short} onClick={() => start(x.id, lineup)} title={short ? `Needs ${x.players![0]} players` : undefined}
                     className={`h-9 px-2 rounded-md flex items-center gap-2.5 text-sm text-left disabled:opacity-40 transition-colors ${room.game === x.id ? "bg-white/[0.07]" : "hover:bg-white/[0.04] text-muted hover:text-fg"}`}>
                     <GameIcon id={x.id} size={17} className="shrink-0 opacity-80" />
                     {x.name}
-                    {short && x.players![0] > 2 && <span className="ml-auto text-xs text-faint">{x.players![0]} players</span>}
+                    {short && x.players![0] > 2 ? <span className="ml-auto text-xs text-faint">{x.players![0]} players</span>
+                      : pickable.length > x.players![1] && <span className="ml-auto text-xs text-faint">{x.players![1]} play</span>}
                   </button>
                 );
               })}

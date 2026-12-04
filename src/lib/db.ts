@@ -37,6 +37,8 @@ export async function db() {
       target int,
       at timestamptz NOT NULL DEFAULT now()
     )`;
+    // Which members play the current match, in seat order (null: the first `seats` members).
+    await q`ALTER TABLE rooms ADD COLUMN IF NOT EXISTS lineup jsonb`;
     await q`CREATE INDEX IF NOT EXISTS chat_code_id ON chat (code, id)`;
   })().catch((e) => { ready = null; throw e; });
   await ready;

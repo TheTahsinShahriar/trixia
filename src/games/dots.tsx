@@ -9,7 +9,7 @@ const E = H * 2;       // vertical edges after them: row r (0..N-1), col c (0..N
 type S = { players: number; lines: (number | null)[]; boxes: (number | null)[]; turn: number; last: number | null };
 type M = number;
 
-export const COLORS = [PLAYER.blue, PLAYER.red, PLAYER.green, PLAYER.amber];
+export const COLORS = [PLAYER.blue, PLAYER.red, PLAYER.green, PLAYER.amber, "#2fa8b8", "#d4689a"];
 
 const edgesOf = (b: number) => {
   const r = Math.floor(b / N), c = b % N;
@@ -32,7 +32,7 @@ function outcome(s: S): Outcome {
 export const game: TurnGame<S, M> = {
   id: "dots-boxes",
   minPlayers: 2,
-  maxPlayers: 4,
+  maxPlayers: 6,
   init: (players) => ({ players, lines: Array(E).fill(null), boxes: Array(N * N).fill(null), turn: 0, last: null }),
   current: (s) => s.turn,
   apply(s, e) {
@@ -64,7 +64,7 @@ export const game: TurnGame<S, M> = {
 };
 
 export function Board({ state, onMove, disabled, players, colors }: BoardProps<S, M>) {
-  const COL = [0, 1, 2, 3].map((p) => colors?.[p] ?? COLORS[p]);
+  const COL = COLORS.map((_, p) => p).map((p) => colors?.[p] ?? COLORS[p]);
   const U = 100 / (N + 0.6), o = U * 0.3, at = (k: number) => o + k * U;
   const score = (p: number) => state.boxes.filter((b) => b === p).length;
   const line = (e: number) => {

@@ -81,7 +81,7 @@ function bestCat(d: number[], open: Cat[]): Cat {
 export const game: TurnGame<S, M> = {
   id: "yacht",
   minPlayers: 2,
-  maxPlayers: 4,
+  maxPlayers: 6,
   init: (players) => ({ players, dice: [1, 2, 3, 4, 5], rolls: 0, scores: Array.from({ length: players }, () => ({})), turn: 0, round: 0 }),
   current: (s) => s.turn,
   apply(s, m) {

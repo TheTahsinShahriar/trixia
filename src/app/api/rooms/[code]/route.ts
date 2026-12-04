@@ -1,16 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { db, ROOM_TTL, type Member } from "@/lib/db";
 
-const MAX_MEMBERS = 4;
+const MAX_MEMBERS = 10;
+type RoomRow = { code: string; members: Member[]; game: string | null; match: number; seats: number; lineup: number[] | null };
+/** Member indices playing, in seat order. Everyone else watches. */
+const lineupOf = (r: RoomRow) => r.lineup ?? [...Array(Math.min(r.seats, r.members.length)).keys()];
 
 async function load(code: string) {
   const q = await db();
   const rows = await q`SELECT * FROM rooms WHERE code = ${code.toUpperCase()} AND updated_at > now() - ${ROOM_TTL}::interval`;
-  return { q, room: rows[0] as { code: string; members: Member[]; game: string | null; match: number; seats: number } | undefined };
+  return { q, room: rows[0] as RoomRow | undefined };
 }
 
-const publicRoom = (r: { members: Member[]; game: string | null; match: number; seats: number }) => ({
-  members: r.members.map((m) => m.name), game: r.game, match: r.match, seats: r.seats,
+const publicRoom = (r: RoomRow) => ({
+  members: r.members.map((m) => m.name), game: r.game, match: r.match, seats: r.seats, lineup: lineupOf(r),
 });
 
 /** Poll: room info plus moves of the current match after `since`. */
@@ -62,14 +65,17 @@ export async function POST(req: Request, ctx: RouteContext<"/api/rooms/[code]">)
 
   if (body.action === "start") {
     if (seat !== 0) return Response.json({ error: "Only the host picks the game" }, { status: 403 });
-    const seats = Math.max(2, Math.min(Number(body.seats) || 2, room.members.length));
-    await q`UPDATE rooms SET game = ${String(body.game)}, seats = ${seats}, match = match + 1, updated_at = now() WHERE code = ${room.code}`;
+    // The host picks who plays: `lineup` lists member indices in seat order.
+    const picked = Array.isArray(body.lineup) ? body.lineup : [...Array(Number(body.seats) || 2).keys()];
+    const lineup = [...new Set((picked as unknown[]).map(Number))].filter((i: number) => Number.isInteger(i) && i >= 0 && i < room.members.length) as number[];
+    if (lineup.length < 2) return Response.json({ error: "Pick at least two players" }, { status: 400 });
+    await q`UPDATE rooms SET game = ${String(body.game)}, seats = ${lineup.length}, lineup = ${JSON.stringify(lineup)}, match = match + 1, updated_at = now() WHERE code = ${room.code}`;
     return Response.json({ ok: true });
   }
 
   if (body.action === "move") {
     if (body.match !== room.match) return Response.json({ error: "Stale match" }, { status: 409 });
-    if (seat >= room.seats) return Response.json({ error: "Spectators cannot move" }, { status: 403 });
+    if (!lineupOf(room).includes(seat)) return Response.json({ error: "Spectators cannot move" }, { status: 403 });
     try {
       await q`INSERT INTO moves (code, match, idx, seat, data) VALUES (${room.code}, ${room.match}, ${Number(body.idx)}, ${seat}, ${JSON.stringify(body.data)})`;
     } catch {

@@ -33,7 +33,7 @@ function settle(s: S): S {
 export const game: TurnGame<S, M> = {
   id: "go-fish",
   minPlayers: 2,
-  maxPlayers: 4,
+  maxPlayers: 6,
   init(players, seed) {
     const [deck, rng] = shuffle([...Array(52).keys()], seed | 0);
     const per = players === 2 ? 7 : 5;
