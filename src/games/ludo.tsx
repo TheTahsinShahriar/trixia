@@ -4,6 +4,11 @@ import { SEAT_COLORS, SEAT_DEEP } from "@/lib/palette";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { play } from "@/lib/sound";
 import { ColorPicker } from "@/components/ColorPicker";
+import { useAsset, useAssetSet } from "@/lib/assets";
+
+/** Artwork names in the ludo set: a token per colour, the six die faces and the board. */
+export const LUDO_KEYS = ["token-red", "token-green", "token-yellow", "token-blue", "die-1", "die-2", "die-3", "die-4", "die-5", "die-6", "board"];
+const TOKEN_KEYS = ["token-red", "token-green", "token-yellow", "token-blue"];
 
 // Token progress: -1 = yard, 0..50 = main track (relative to the seat's start), 51..56 = home column, 57 = finished.
 // `seats[p]` is the colour/yard player p chose; `picking` is who is choosing a colour (null once everyone has).
@@ -150,19 +155,24 @@ export function Die({ value, rolling, color, size = "w-16 h-16" }: { value: numb
     return () => clearInterval(t);
   }, [rolling]);
   const v = rolling ? face : value;
+  const art = useAsset("ludo", `die-${v}`);
   return (
     <div className={`${size} shrink-0 ${rolling ? "anim-tumble" : value ? "anim-land" : ""}`} key={rolling ? "r" : `v${value}`}>
-      <svg viewBox="0 0 100 100" className="w-full h-full">
+      {art ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={art} alt={`Die showing ${v}`} draggable={false} className="w-full h-full object-contain" />
+      ) : <svg viewBox="0 0 100 100" className="w-full h-full">
         <rect x="3" y="3" width="94" height="94" rx="22" fill="#eef1f4" stroke={color} strokeWidth="6" />
         {(v ? PIPS[v] : []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="8.5" fill="#1f2328" />)}
         {!v && <circle cx="50" cy="50" r="6" fill="#b9c1c9" />}
-      </svg>
+      </svg>}
     </div>
   );
 }
 
 /** A Ludo token: a map-pin, white rim around a glossy coloured dome, standing on a coloured ring. */
-function Pawn({ color, deep, size }: { color: string; deep: string; size: number }) {
+function Pawn({ color, deep, size, art }: { color: string; deep: string; size: number; art?: string }) {
+  if (art) return <image href={art} x={-36 * size} y={-44 * size} width={72 * size} height={72 * size} />;
   return (
     <g transform={`scale(${size})`}>
       <ellipse cy="26" rx="27" ry="10" fill={deep} opacity="0.35" />
@@ -183,6 +193,7 @@ const BOARD = { cell: "#efede7", line: "#c4bfb4", star: "#a29d92", yardInner: "#
 
 export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S, M>) {
   const [roll, setRoll] = useState<number | null>(null);
+  const art = useAssetSet("ludo");
   const [rolling, setRolling] = useState(false);
   const opts = roll !== null ? movable(state, roll) : [];
 
@@ -276,6 +287,8 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
           const c = 7.5 * u, pts = [[[6, 6], [6, 9]], [[6, 6], [9, 6]], [[9, 6], [9, 9]], [[6, 9], [9, 9]]][s];
           return <polygon key={s} points={`${pts[0][0] * u},${pts[0][1] * u} ${pts[1][0] * u},${pts[1][1] * u} ${c},${c}`} fill={COLORS[s]} />;
         })}
+        {/* A custom board image, when there is one, covers the drawn board. */}
+        {art.board && <image href={art.board} width="100" height="100" preserveAspectRatio="xMidYMid slice" />}
         {/* Tokens: flat discs. Each hop bounces; a captured token glides back to its yard. */}
         {placed.map((o, k) => {
           const stack = stacks.get(keyOf(o.c))!;
@@ -289,7 +302,7 @@ export function Board({ state, onMove, disabled, mySeats, names }: BoardProps<S,
               style={{ cursor: clickable ? "pointer" : "default", transition: `transform ${toYard ? ".55s cubic-bezier(.45,0,.25,1)" : ".14s ease-out"}`, transform: `translate(${(x + 0.5 + off) * u}px, ${(y + 0.5) * u}px)` }}>
               {clickable && <circle r={u * 0.56} fill="none" stroke="#1f2328" strokeWidth="0.45"><animate attributeName="r" values={`${u * 0.48};${u * 0.62};${u * 0.48}`} dur="1.1s" repeatCount="indefinite" /></circle>}
               <g key={o.p} className={o.p >= 0 ? "anim-hop" : ""}>
-                <Pawn color={COLORS[o.seat]} deep={SEAT_DEEP[o.seat]} size={u * 0.016} />
+                <Pawn color={COLORS[o.seat]} deep={SEAT_DEEP[o.seat]} size={u * 0.016} art={art[TOKEN_KEYS[o.seat]]} />
               </g>
             </g>
           );

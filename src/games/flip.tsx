@@ -4,6 +4,7 @@ import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
 import { shuffle } from "@/lib/rng";
 import { PLAYER } from "@/lib/palette";
 import { Icon } from "@/components/Icon";
+import { useAsset } from "@/lib/assets";
 
 // Flip: a colour-matching shedding game played with two-sided cards. Every card has a light face and a dark face.
 // Everyone plays the side that's showing; a Flip card turns over every hand, the deck and the discard pile.
@@ -165,10 +166,31 @@ function Mark({ k, small }: { k: Kind; small?: boolean }) {
   return <span className="font-bold leading-none tracking-tight" style={{ fontSize: small ? "calc(var(--cw) * 0.16)" : "calc(var(--cw) * 0.36)" }}>{txt}</span>;
 }
 
+const COLOR_KEYS = [["red", "yellow", "green", "blue"], ["pink", "teal", "orange", "lime"]];
+/** Artwork name for a face: "light-red-7", "dark-teal-draw5", "light-wild-wild2". */
+export const flipKey = (face: Face, side: 0 | 1) => `${side ? "dark" : "light"}-${face.c === -1 ? "wild" : COLOR_KEYS[side][face.c]}-${face.k}`;
+/** Every distinct face on both sides, for the artwork editor. */
+export const FLIP_FACES: { key: string; face: Face; side: 0 | 1 }[] = ([0, 1] as const).flatMap((side) => {
+  const seen = new Set<string>();
+  return (side ? DARK : LIGHT).filter((f) => !seen.has(flipKey(f, side)) && !!seen.add(flipKey(f, side))).map((face) => ({ key: flipKey(face, side), face, side }));
+});
+
 /** One face of a card. Light faces are colour cards; dark faces are near-black with coloured ink. */
 export function FlipCard({ face, side, onClick, lift, dim, selected, className = "", style }: {
   face: Face; side: 0 | 1; onClick?: () => void; lift?: boolean; dim?: boolean; selected?: boolean; className?: string; style?: React.CSSProperties;
 }) {
+  const art = useAsset("flip-cards", flipKey(face, side));
+  if (art) {
+    const Tag = onClick ? "button" : "div";
+    return (
+      <Tag {...(onClick ? { type: "button" as const, onClick } : {})} aria-label={label(face.k)}
+        className={`relative w-[var(--cw)] aspect-[5/7] rounded-[10px] overflow-hidden shrink-0 select-none shadow-[0_2px_6px_rgb(0_0_0/0.35)] transition-transform duration-150
+          ${lift ? "-translate-y-3 hover:-translate-y-4 cursor-pointer" : ""} ${selected ? "-translate-y-5 ring-2 ring-white" : ""} ${dim ? "brightness-[0.55]" : ""} ${className}`} style={style}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={art} alt="" draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+      </Tag>
+    );
+  }
   const wild = face.c === -1;
   const col = side === 0 ? LIGHT_COLORS : DARK_COLORS;
   const ink = wild ? "#fff" : side === 0 ? "#fff" : col[face.c];

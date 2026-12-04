@@ -21,6 +21,14 @@ export default function Page() {
           </div>
           <Icon name="arrow_forward" className="text-faint group-hover:text-fg group-hover:translate-x-0.5 transition" />
         </Link>
+        <Link href="/dev/assets" className="group py-5 flex items-center gap-4">
+          <Icon name="palette" size={24} className="text-muted group-hover:text-fg transition-colors" />
+          <div className="flex-1">
+            <div className="font-medium">Game artwork</div>
+            <div className="text-sm text-muted">Flip cards, standard playing cards, chess pieces, and Ludo tokens, dice and board. Replace any piece with your own image.</div>
+          </div>
+          <Icon name="arrow_forward" className="text-faint group-hover:text-fg group-hover:translate-x-0.5 transition" />
+        </Link>
         <div className="py-5 flex items-center gap-4">
           <Icon name="photo_library" size={24} className="text-muted" />
           <div className="flex-1">

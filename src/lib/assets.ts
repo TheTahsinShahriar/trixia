@@ -30,3 +30,20 @@ export function useAsset(set: string, key: string): string | null {
     () => null,
   );
 }
+
+/** Every image in a set at once (key → url), for components that draw many pieces. */
+export function useAssetSet(set: string): Record<string, string> {
+  const m = useSyncExternalStore(
+    (cb) => { loadAssets(set); listeners.add(cb); return () => listeners.delete(cb); },
+    () => manifests.get(set) ?? EMPTY,
+    () => EMPTY,
+  );
+  return urlsOf(set, m);
+}
+const EMPTY: Manifest = {};
+const urlCache = new WeakMap<Manifest, Record<string, string>>();
+function urlsOf(set: string, m: Manifest) {
+  let u = urlCache.get(m);
+  if (!u) { u = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, `/assets/${set}/${k}.png?v=${v}`])); urlCache.set(m, u); }
+  return u;
+}

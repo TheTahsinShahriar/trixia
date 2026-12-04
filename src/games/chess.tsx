@@ -3,6 +3,10 @@ import { useState } from "react";
 import { Chess, type Move, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import type { BoardProps, Outcome, TurnGame } from "@/lib/types";
+import { useAssetSet } from "@/lib/assets";
+
+/** Artwork names for the chess-pieces set: colour then piece, as react-chessboard names them. */
+export const PIECE_KEYS = ["wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP"];
 
 type S = { fen: string; last?: [string, string] };
 type M = { from: string; to: string; promotion?: string };
@@ -82,6 +86,7 @@ const LIGHT = "#d9dee4", DARK = "#7d8b99", ACCENT = "rgb(59 130 246 / 0.38)";
 
 export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
   const [sel, setSel] = useState<string | null>(null);
+  const art = useAssetSet("chess-pieces");
   const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
   const c = new Chess(state.fen);
   const flip = mySeats.length === 1 && mySeats[0] === 1;
@@ -129,6 +134,10 @@ export function Board({ state, onMove, disabled, mySeats }: BoardProps<S, M>) {
       <div className="relative rounded-lg overflow-hidden border border-line-strong">
         <Chessboard options={{
           id: "trixia-chess",
+          ...(Object.keys(art).length ? { pieces: Object.fromEntries(Object.entries(art).filter(([k]) => PIECE_KEYS.includes(k)).map(([k, url]) => [k, () => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt="" draggable={false} className="w-full h-full object-contain" />
+          )])) } : {}),
           position: state.fen,
           boardOrientation: flip ? "black" : "white",
           allowDragging: !disabled,
