@@ -1,4 +1,5 @@
 {
+  "aspect": [409, 635],
   "back": "back.png",
   "cards": [
     {"card": "red-0", "count": 2, "image": "red-0.png"},
