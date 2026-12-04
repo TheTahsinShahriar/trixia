@@ -261,7 +261,8 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
   const balls = [...Array(state.players)].map((_, p) => p).filter((p) => (anim ? p !== anim.who && anim.hole === state.hole : !state.done[p] || false));
 
   return (
-    <div className="flex flex-col items-center gap-3 w-[min(100cqw,1000px,calc((100cqh-150px)*1.79))] min-w-[300px]">
+    <div className="flex flex-col wide-row items-center gap-3 [@container(min-aspect-ratio:8/5)]:gap-5">
+      <div className="field-col flex flex-col gap-3 [--ar:1.79]">
       <div className="w-full flex items-center justify-between text-sm">
         <span className="font-medium">Hole {Math.min(state.hole, HOLES.length - 1) + 1} <span className="text-faint">of {HOLES.length} · par {HOLES[Math.min(state.hole, HOLES.length - 1)].par}</span></span>
         <span className="text-muted h-5">{note || (over ? "" : busy ? "" : "Drag back from anywhere, let go to putt")}</span>
@@ -285,19 +286,20 @@ export function Board({ state, onMove, disabled, names, colors }: BoardProps<S, 
         )}
         {!busy && !aim && <circle cx={me[0]} cy={me[1]} r={BALL + 8} fill="none" stroke="white" strokeWidth="2.5" opacity="0.7"><animate attributeName="r" values={`${BALL + 6};${BALL + 14};${BALL + 6}`} dur="1.4s" repeatCount="indefinite" /></circle>}
       </svg>
-      <div className="w-full overflow-x-auto">
+      </div>
+      <div className="field-side overflow-x-auto">
         <table className="w-full text-sm tabular-nums">
           <thead>
             <tr className="text-faint text-xs">
               <th className="text-left font-normal py-1">Hole</th>
-              {HOLES.map((h, i) => <th key={i} className={`font-normal w-8 ${i === state.hole ? "text-fg" : ""}`}>{i + 1}</th>)}
+              {HOLES.map((h, i) => <th key={i} className={`font-normal w-6 ${i === state.hole ? "text-fg" : ""}`}>{i + 1}</th>)}
               <th className="font-normal w-12 text-right">Total</th>
             </tr>
           </thead>
           <tbody>
             {[...Array(state.players)].map((_, p) => (
               <tr key={p} className={`border-t border-line ${p === state.turn && !over ? "text-fg" : "text-muted"}`}>
-                <td className="py-1.5 pr-2"><span className="inline-flex items-center gap-2 max-w-36 truncate"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colorOf(p) }} />{nameOf(p)}</span></td>
+                <td className="py-1.5 pr-2"><span className="inline-flex items-center gap-2 max-w-28 truncate"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: colorOf(p) }} />{nameOf(p)}</span></td>
                 {HOLES.map((h, i) => {
                   const v = state.strokes[p][i], played = i < state.hole || (i === state.hole && state.done[p]);
                   return <td key={i} className={`text-center ${played && v < h.par ? "text-emerald-400" : played && v > h.par ? "text-amber-300/80" : ""}`}>{i < state.hole || v ? v : "·"}</td>;

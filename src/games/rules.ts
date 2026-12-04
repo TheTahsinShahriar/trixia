@@ -354,6 +354,17 @@ export const RULES: Record<string, Rules> = {
     ],
     controls: ["Drag back from anywhere on the course, the further the harder, and let go to putt. Let go where you started to cancel."],
   },
+  stones: {
+    goal: "Score the most points over four ends.",
+    rules: [
+      "Each end, both players slide four stones down the ice, taking turns.",
+      "When all eight are down, whoever has the stone nearest the centre scores a point for each of their stones nearer than the other player's best.",
+      "Stones knock each other about, so you can clear a stone out of the way or guard your own.",
+      "Stones that stop short of the red line, or slide off the ice, are taken off.",
+      "Whoever scores an end throws first in the next, so the other player gets the last stone.",
+    ],
+    controls: ["Drag back from anywhere and let go to slide. The further you pull, the harder it goes; the ghost ring shows where it would stop on open ice."],
+  },
   "tic-tac-toe": {
     goal: "Get three of your marks in a row.",
     rules: ["Take turns marking an empty square. Rows, columns and diagonals all count. A full board with no line is a draw."],

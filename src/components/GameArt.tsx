@@ -72,6 +72,17 @@ const ART: Record<string, React.ReactNode> = {
       <circle cx="20" cy="22" r="2.6" fill="#f8f9fa" />
     </g>
   ),
+  stones: (
+    <g transform="translate(26 30)">
+      <rect width="108" height="40" rx="8" fill="#dfe8ef" />
+      <circle cx="86" cy="20" r="17" fill="#4b6fd6" opacity="0.85" /><circle cx="86" cy="20" r="11" fill="#f4f7fa" /><circle cx="86" cy="20" r="5.5" fill="#dc5350" opacity="0.85" />
+      <path d="M48 0v40" stroke="#dc5350" strokeWidth="1.2" opacity="0.6" />
+      <path d="M14 20Q50 18 74 22" fill="none" stroke="#1f2328" strokeWidth="0.8" strokeDasharray="1.5 3" opacity="0.5" />
+      {[[80, 14, "#dc5350"], [92, 27, "#4b6fd6"], [14, 20, "#dc5350"]].map(([x, y, c], i) => (
+        <g key={i} transform={`translate(${x} ${y})`}><circle r="4.6" fill="#9aa3ad" /><circle r="3" fill={c as string} /><rect x="-2" y="-0.7" width="4" height="1.4" rx="0.7" fill="white" /></g>
+      ))}
+    </g>
+  ),
   "connect-four": (
     <g transform="translate(46 22)">
       <rect width="68" height="58" rx="4" fill="none" stroke={S} strokeWidth="0.75" />
