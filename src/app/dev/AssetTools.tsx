@@ -29,7 +29,20 @@ export function centreCrop(w: number, h: number, x0 = 0, y0 = 0, [W, H]: Size = 
 
 /** Pick the framing: drag to move, scroll or use the slider to zoom. The frame is always the card's 5:7 shape. */
 /** `onOwnShape`: offered when the image's shape differs from `size`; saves the whole image uncropped. */
-export function Cropper({ img, title, onSave, onCancel, onOwnShape, size = CARD }: { img: HTMLImageElement; title: string; onSave: (b: Blob) => void; onCancel: () => void; onOwnShape?: (b: Blob, shape: Size) => void; size?: Size }) {
+/** The image turned a quarter turn (dir 1 = clockwise, -1 = anticlockwise). */
+function rotate(img: HTMLImageElement, dir: 1 | -1) {
+  const c = document.createElement("canvas");
+  c.width = img.height; c.height = img.width;
+  const g = c.getContext("2d")!;
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate((dir * Math.PI) / 2);
+  g.drawImage(img, -img.width / 2, -img.height / 2);
+  return new Promise<HTMLImageElement>((res) => c.toBlob((b) => loadImage(b!).then(res), "image/png"));
+}
+
+export function Cropper({ img: original, title, onSave, onCancel, onOwnShape, size = CARD }: { img: HTMLImageElement; title: string; onSave: (b: Blob) => void; onCancel: () => void; onOwnShape?: (b: Blob, shape: Size) => void; size?: Size }) {
+  const [img, setImg] = useState(original);
+  const turn = async (dir: 1 | -1) => { setImg(await rotate(img, dir)); setZoom(1); setPos({ x: 0, y: 0 }); };
   const FW = 300, FH = Math.round((300 * size[1]) / size[0]);
   const cover = Math.max(FW / img.width, FH / img.height);
   const [zoom, setZoom] = useState(1);
@@ -64,6 +77,8 @@ export function Cropper({ img, title, onSave, onCancel, onOwnShape, size = CARD 
             style={{ width: iw, height: ih, left: FW / 2 - iw / 2 + pos.x, top: FH / 2 - ih / 2 + pos.y }} />
         </div>
         <div className="flex items-center gap-3 w-full text-muted">
+          <button onClick={() => turn(-1)} aria-label="Rotate left" title="Rotate left" className="w-8 h-8 rounded-md hover:bg-white/10 hover:text-fg flex items-center justify-center"><Icon name="rotate_left" size={18} /></button>
+          <button onClick={() => turn(1)} aria-label="Rotate right" title="Rotate right" className="w-8 h-8 rounded-md hover:bg-white/10 hover:text-fg flex items-center justify-center mr-1"><Icon name="rotate_right" size={18} /></button>
           <Icon name="zoom_out" size={18} />
           <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => setZ(Number(e.target.value))} className="flex-1 accent-white" aria-label="Zoom" />
           <Icon name="zoom_in" size={18} />
