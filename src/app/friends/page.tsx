@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { Footer } from "@/components/Footer";
 import { JoinRoom } from "@/components/JoinRoom";
 import { Icon } from "@/components/Icon";
 
-export const metadata = { title: "Play with friends", description: "Create a private room, share the code and play with up to 9 friends. Chat, poke and switch games without re-pairing.", alternates: { canonical: "/online" } };
+export const metadata = { title: "Play with friends", description: "Create a private room, share the code and play with up to 9 friends. Chat, poke and switch games without re-pairing.", alternates: { canonical: "/friends" } };
 
 const STEPS = [
   ["Create a room", "You get a private 5-letter code. There's no lobby and no public list."],
@@ -12,6 +13,7 @@ const STEPS = [
 
 export default function Page() {
   return (
+    <>
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-20 flex flex-col items-center text-center gap-8">
       <div className="flex flex-col gap-3">
         <span className="label">Friends</span>
@@ -33,5 +35,7 @@ export default function Page() {
         ))}
       </ol>
     </div>
+      <Footer />
+    </>
   );
 }

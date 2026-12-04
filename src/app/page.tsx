@@ -4,6 +4,7 @@ import { GameGrid } from "@/components/GameGrid";
 import { GameIcon } from "@/components/GameIcon";
 import { Icon } from "@/components/Icon";
 import { ContinuePlaying, FeaturedGame } from "@/components/HomeLive";
+import { Footer } from "@/components/Footer";
 
 // One representative icon per genre for the jump links.
 const GROUP_ICON: Record<string, string> = { strategy: "chess", family: "ludo", card: "last-card", paper: "tic-tac-toe", dice: "yacht", puzzle: "sudoku" };
@@ -13,6 +14,7 @@ const WAYS = [
   { icon: "smart_toy", title: "Against the computer", text: "Every game has a computer opponent. Pick your side and play right away." },
   { icon: "group", title: "On one device", text: "Pass and play with the people next to you. Card games hide each hand until it's that player's turn." },
   { icon: "public", title: "Online with friends", text: "Open a room, share the code, and play anything together. Chat, @mention and poke built in." },
+  { icon: "wifi_tethering", title: "Nearby, no internet", text: "On the same Wi-Fi or a phone hotspot, scan each other in and play offline." },
 ];
 
 export default function Home() {
@@ -30,7 +32,7 @@ export default function Home() {
             Your place.<br />Your people.<br /><span className="text-muted">Your games.</span>
           </h1>
           <p className="fade-up text-muted text-lg max-w-xl" style={{ animationDelay: "120ms" }}>
-            {versus} games to play together and {puzzles} puzzles to play alone, from chess to card games. Play the computer, pass the device around, or open a room for your friends.
+            {versus} games to play together and {puzzles} puzzles to play alone, from chess to card games. Play the computer, pass the device around, open a room for friends, or play nearby with no internet.
           </p>
           <div className="fade-up mt-2" style={{ animationDelay: "180ms" }}><JoinRoom /></div>
 
@@ -48,11 +50,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Three ways to play: no cards, just columns divided by hairlines. */}
+      {/* Four ways to play: no cards, just columns divided by hairlines (the 1px gaps show the line colour). */}
       <section className="border-b border-line">
-        <div className="max-w-6xl mx-auto grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line">
+        <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-line">
           {WAYS.map((w, i) => (
-            <div key={w.title} className="px-6 py-8 flex gap-4 fade-up" style={{ animationDelay: `${300 + i * 60}ms` }}>
+            <div key={w.title} className="bg-bg px-6 py-8 flex gap-4 fade-up" style={{ animationDelay: `${300 + i * 60}ms` }}>
               <Icon name={w.icon} size={22} className="text-muted mt-0.5" />
               <div>
                 <h2 className="font-medium">{w.title}</h2>
@@ -68,12 +70,7 @@ export default function Home() {
         <FeaturedGame />
         {GROUPS.map((g) => <GameGrid key={g.id} id={anchor(g.id)} title={g.title} desc={g.desc} games={gamesIn(g.id)} />)}
       </div>
-      <footer className="border-t border-line">
-        <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between text-sm text-faint">
-          <span>Trixia Café · MIT licensed</span>
-          <a className="hover:text-fg transition-colors flex items-center gap-1.5" href="https://github.com/TheTahsinShahriar/trixia"><Icon name="code" size={16} />Source on GitHub</a>
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }

@@ -203,7 +203,7 @@ export function RoomClient({ code, initialGame }: { code: string; initialGame?: 
   if (error) return (
     <div className="flex flex-col items-center gap-4 mt-16">
       <p className="text-muted">{error}</p>
-      <Link href="/online" className="btn-secondary">Back</Link>
+      <Link href="/friends" className="btn-secondary">Back</Link>
     </div>
   );
   if (asking) return (

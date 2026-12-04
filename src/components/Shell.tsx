@@ -44,7 +44,7 @@ function Sidebar() {
       <nav className="flex-1 overflow-y-auto px-3 pt-2 pb-6 flex flex-col gap-7">
         <Group>
           <Item href="/" active={path === "/"}><Icon name="home" size={20} fill={path === "/"} /> Home</Item>
-          <Item href="/online" active={path === "/online" || path.startsWith("/room") || path === "/local"}><Icon name="group" size={20} fill={path === "/online" || path.startsWith("/room") || path === "/local"} /> Friends</Item>
+          <Item href="/friends" active={path === "/friends" || path.startsWith("/room") || path === "/local"}><Icon name="group" size={20} fill={path === "/friends" || path.startsWith("/room") || path === "/local"} /> Friends</Item>
           <Item href="/profile" active={path === "/profile"}><Icon name="person" size={20} fill={path === "/profile"} /> Profile</Item>
           {/* Developer tools: only exists while running the dev server. */}
           {process.env.NODE_ENV === "development" && <Item href="/dev" active={path.startsWith("/dev")}><Icon name="build" size={20} fill={path.startsWith("/dev")} /> Maintenance</Item>}
@@ -99,7 +99,7 @@ function MobileTabs() {
     { href: "/", label: "Home", icon: "home", on: path === "/" },
     { href: "/games", label: "Games", icon: "grid_view", on: path === "/games" || (path.startsWith("/play/") && GAMES.find((g) => path.endsWith(g.id))?.kind === "versus") },
     { href: "/puzzles", label: "Puzzles", icon: "extension", on: path === "/puzzles" || (path.startsWith("/play/") && GAMES.find((g) => path.endsWith(g.id))?.kind === "puzzle") },
-    { href: "/online", label: "Friends", icon: "group", on: path === "/online" || path.startsWith("/room") || path === "/local" },
+    { href: "/friends", label: "Friends", icon: "group", on: path === "/friends" || path.startsWith("/room") || path === "/local" },
     { href: "/profile", label: "Profile", icon: "account_circle", on: path === "/profile" },
   ];
   const at = tabs.findIndex((t) => t.on);
